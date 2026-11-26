@@ -771,11 +771,14 @@ kein stilles No-Op). Ausgang immer geclippt (§7.4).
 
 Operationalisierung von §G188–§G189 (GEBOTE.md) für den Phasen-Kern:
 
-- **Kompensationsgrad 1,0 bei belastbarer Messung.** Ist die Defekt-Messung
-  deterministisch belastbar (z. B. Sinus-Fit r² ≥ 0,90 oder Scanner+IF-
-  Evidenzkette §7.4c), kompensiert die Phase die GEMESSENE Defekttiefe
-  vollständig. Feste Stärke-Multiplikatoren je Medium/Inhalt (0,7-Pauschalen,
-  „10 % aggressiver"/„30 % konservativer") sind verboten.
+- **Kompensationsgrad 1,0 bis zum Zielformel-Ziel bei belastbarer Messung.** Ist die
+  Defekt-Messung deterministisch belastbar (z. B. Sinus-Fit r² ≥ 0,90 oder
+  Scanner+IF-Evidenzkette §7.4c), kompensiert die Phase die GEMESSENE,
+  **hörbare** Defekttiefe vollständig bis Rest ≤ Maskierungsschwelle − 6 dB
+  (Zielformel, §G13 (copilot-instructions.md)); darüber hinaus ist kein Eingriff
+  nötig (§G195 (GEBOTE.md)) und wäre ein Verstoß. Feste Stärke-Multiplikatoren
+  je Medium/Inhalt (0,7-Pauschalen, „10 % aggressiver"/„30 % konservativer")
+  sind verboten.
 - **Evidenz skaliert, nicht heuristisch.** Bei unklarer Messung skaliert die
   Evidenzqualität (mittlere Pitch-Konfidenz, Estimator-Implausibilität) den
   Kompensationsgrad als Posterior. Selektions-Guards (Melodie-Guard,
@@ -790,7 +793,7 @@ Operationalisierung von §G188–§G189 (GEBOTE.md) für den Phasen-Kern:
   (`DETECTION_THRESHOLD`, Warp-Anstieg `max_stretch_delta`), Chain-Injection
   (§G171 (GEBOTE.md)), PMGG-Ziel-Skalar `strength` (§7.4c). Sie bestimmen
   Ziel, Schwelle und Warp-Grenze mit — nie den Kompensationsgrad eines
-  gemessenen Defekts.
+  gemessenen, hörbaren Defekts.
 - **Zielfunktion & Meldeauftrag (§G190 (GEBOTE.md)).** Höchstes Ziel ist der
   maximal mögliche Wohlklang bei natürlichem Klang und unhörbaren Defekten
   (Hörordnung §8a). Physikalische Grenzen (Warp-Anstieg, Mess-Auflösung,

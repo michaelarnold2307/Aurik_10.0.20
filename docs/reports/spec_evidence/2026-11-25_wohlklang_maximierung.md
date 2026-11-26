@@ -25,6 +25,7 @@ von Aurik herausholt."
 | `.github/GEBOTE.md` | **§G198 (neu, Kategorie XXVII):** Wohlklang-Maximierungs-Pflicht (entspricht §G14 (copilot-instructions.md)); **§G196 erweitert:** last-unabhängige Phasen-RAM-Planung als Implementierung der Determinismus-Regel; **§G195 erweitert:** Feed-Forward-Dosierung (Hörordnung §5b). Kategorie-Header §G192–§G198. |
 | `.github/ID_REGISTRY.md` | `§G1[0-3]` → `§G1[0-4]` (copilot-instructions.md), Ambiguity-Hinweis §G1–§G14. |
 | `AGENTS.md` | §3 Schnell-Referenz: neue Spitzen-Bullet „Wohlklang-Maximierungs-Pflicht (§G14)". |
+| `.github/specs/06_phases_system.md` | §7.4d an die Zielformel angeglichen: Kompensationsgrad 1,0 **bis zum Zielformel-Ziel** (Rest ≤ Maskierungsschwelle − 6 dB, hörbar statt messbar) — kein Über-Eingriff unter der Hörschwelle mehr im Wortlaut. |
 | `.github/SOTA_DEFICIT_REGISTER.md` | **D-K3-109 (Rollback), D-K3-110 (Kombinations-Audit), D-K3-111 (Feed-Forward-Schutz), D-K3-112 (Cache-Isolation)** — als geführte Defizite mit Fix-Plan und Erfolgskriterien (in-arbeit). |
 | `.github/GEBOTE_INTEGRATION_MATRIX.md` | Regeneriert (`scripts/gen_integration_matrix.py`, 244 IDs). |
 | `reports/spec_drift_baseline.json` | Neu gebaselined (bewusste Änderung, kein Drift). |

@@ -6,7 +6,7 @@
   ".github/specs/03_cognitive_modules.md": "c427219f359f5ab5a6c72b2903c3c264c774f44297f3182369270b9222d2c222",
   ".github/specs/04_dsp_standards.md": "e345576566bc6030957078d798870e646652ca1310e5faa265d68059226654b2",
   ".github/specs/05_material_system.md": "8069152229c01401c26bde6aebcc2740b50f99fbd96d00f295910145880828af",
-  ".github/specs/06_phases_system.md": "f143da15b7a0669d648396c5298bbd882d243a2d339f78f3e25b9ac19b95f2ed",
+  ".github/specs/06_phases_system.md": "39a83d806f8fe69187e4d0d3a30690f29008255156cf28b187fd40d475102bd0",
   ".github/specs/07_quality_and_tests.md": "8d02e5c95ae3c823893e232ce241cac70bb04b11597c1e148c32aa416c8e7d20",
   ".github/specs/08_architecture_and_distribution.md": "016bb109c9d9560c996dd01d5e810ef643a9589ddd569458ec07616bbc7771d4",
   "tests/normative/test_amrb_ci_gate.py": "434310e84aa33a06f176e3e8d8a83b624f62a8d499c50e6539cab429a9eb6a3a",
