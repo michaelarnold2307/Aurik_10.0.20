@@ -45,6 +45,24 @@ auf Kosten authentizitaet/natuerlichkeit/timbre_authentizitaet).
    die kumulative Prüfung fängt die kleinen kumulierenden Stufe-1-Drops.
 4. **Re-Sweep** → Zähler → 0.
 
+## 3b. Präzisierung: Phase-67-Effekt ist TITEL-ABHÄNGIG (per-Titel-Analyse)
+
+Der Mittelwert +0.1415 täuscht über die Verteilung hinweg — der Effekt
+konzentriert sich auf **2 von 10 Titeln**:
+
+| Titel | p67 brillanz | p67 transparenz | violiert |
+|---|---|---|---|
+| Snowmine - Curfews (kassette)_restauriert | **+1.0000** | −0.0995 | ja |
+| Snowmine - Curfews (verzerrung) | **+0.1321** | +0.0436 | ja |
+| Snowmine - Curfews (vinyl) | +0.0000 | −0.0535 | ja |
+| übrige 7 Titel | +0.0000 | ≤ ±0.012 | teils |
+
+**Konsequenz:** Die Ablation wurde deshalb auf dem **kassette-Titel**
+(stärkster Effekt + Verletzung) gestartet — auf einem Titel mit p67 ≈ 0
+(z. B. hum) wäre sie uninformativ gewesen. Kausalitäts-Erwartung:
+verschwindet mit `AURIK_PHASE_AUSLASSEN=phase_67_crackle_texture_removal`
+die brillanz-Verletzung (+1.0) dieses Titels, ist die Attribution bestätigt.
+
 ## 4. Hinweise zur Datenlage
 
 - Werte sind Mittel |Δ| (signed) über alle 10 Titel; pro-Titel-Varianz ist hoch
