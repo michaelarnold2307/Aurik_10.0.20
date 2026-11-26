@@ -12,7 +12,7 @@ import logging
 import math
 import threading
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -481,7 +481,7 @@ def reparatur_erlaubnis_aus_smr(
     schutz: float,
     ziel_marge_db: float = REPARATUR_ZIEL_MARGE_DB,
 ) -> float:
-    """Feed-Forward-Reparatur-Erlaubnis je Bark×Frame-Kachel (reine Funktion, §G5).
+    """Feed-Forward-Reparatur-Erlaubnis je Bark×Frame-Kachel (reine Funktion, §G5 (copilot-instructions.md)).
 
     Muster „Maskierungslücke statt Pauschal-Stärke“ (2026-11-25, §G14-Audit):
     die Reparatur-Stärke wird je Kachel VOR der Aktion aus der Hörbarkeits-Lücke
@@ -492,7 +492,7 @@ def reparatur_erlaubnis_aus_smr(
     - smr_db ≤ 0 → 0.0 (maskiert = kein Eingriff, Hörordnung Ebene 2)
     - schutz ∈ [0,1] drosselt multiplikativ (1 = voll geschützt, z. B.
       Gesangs-Formanten/intentionale Musik — §AID-1 intentionality)
-    - 0 < smr_db ≤ ziel_marge_db → proportional (Ziel: Rest ≤ −Marge, §G13)
+    - 0 < smr_db ≤ ziel_marge_db → proportional (Ziel: Rest ≤ −Marge, §G13 (copilot-instructions.md))
     - smr_db > ziel_marge_db → 1.0 (klar hörbarer Defekt, volle Stärke)
 
     Deterministisch, Ausgang ∈ [0,1]. Die Kurve ist eine Dosierungs-Konvention;
@@ -529,13 +529,13 @@ def reparatur_erlaubnis_karte(
     marge = max(float(ziel_marge_db), 1e-6)
     erlaubnis = np.where(smr > marge, 1.0, np.clip(smr / marge, 0.0, 1.0))
     erlaubnis = np.where(smr <= 0.0, 0.0, erlaubnis)
-    return np.clip(erlaubnis * (1.0 - schutz_c), 0.0, 1.0).astype(np.float32)
+    return cast(np.ndarray, np.clip(erlaubnis * (1.0 - schutz_c), 0.0, 1.0).astype(np.float32))
 
 
 def smr_karte(band_energie_db: np.ndarray, masking_threshold_db: np.ndarray) -> np.ndarray:
     """Hörbarkeits-Lücke je Kachel: SMR = Band-Energie − Maskierungsschwelle.
 
-    Reine Funktion (§G5), Shape-Wache. Die Eingangs-Quelle (Signal- oder
+    Reine Funktion (§G5 (copilot-instructions.md)), Shape-Wache. Die Eingangs-Quelle (Signal- oder
     Defekt-Energie je Kachel) bestimmt der Aufrufer — die Karte ist der
     neutrale Hörbarkeits-Differenz-Kanal für den Feed-Forward-Schutz
     (Hörordnung §5b, D-K3-111).
@@ -544,7 +544,7 @@ def smr_karte(band_energie_db: np.ndarray, masking_threshold_db: np.ndarray) -> 
     thr = np.asarray(masking_threshold_db, dtype=np.float64)
     if band.shape != thr.shape:
         raise ValueError(f"Shape-Mismatch band {band.shape} vs. threshold {thr.shape}")
-    return (band - thr).astype(np.float32)
+    return cast(np.ndarray, (band - thr).astype(np.float32))
 
 
 def schutz_karte_aus_signalen(vocal: np.ndarray, intentionalitaet: np.ndarray) -> np.ndarray:
@@ -552,13 +552,13 @@ def schutz_karte_aus_signalen(vocal: np.ndarray, intentionalitaet: np.ndarray) -
 
     Schützenswert ist, was gesungen ODER als intentionale Musik erkannt ist
     (§AID-1, panns_singing) — konservative Maximal-Kombination, reine
-    Funktion (§G5), Shape-Wache.
+    Funktion (§G5 (copilot-instructions.md)), Shape-Wache.
     """
     v = np.clip(np.asarray(vocal, dtype=np.float64), 0.0, 1.0)
     i = np.clip(np.asarray(intentionalitaet, dtype=np.float64), 0.0, 1.0)
     if v.shape != i.shape:
         raise ValueError(f"Shape-Mismatch vocal {v.shape} vs. intent {i.shape}")
-    return np.maximum(v, i).astype(np.float32)
+    return cast(np.ndarray, np.maximum(v, i).astype(np.float32))
 
 
 __all__ = [
