@@ -31,7 +31,8 @@ Eingriff der maximale Wohlklang.
 Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehler.
 
 ### §G1 — Kategorie I: Individuelle Song-Maximierung
-**Jeder importierte Song wird individuell maximal für das menschliche Ohr verbessert.**
+**Jeder importierte Song wird individuell optimal im Sinne der Zielformel restauriert — Hörbarkeits-Reduktion bis zur Maskierungsschwelle − 6 dB, ohne Musik, Gesang oder natürlichen Klang anzutasten.**
+- „Maximierung" meint das Maximum INNERHALB der Zielformel-Schranken, nie zusätzliche Bearbeitung (mehr Bearbeitung als nötig = Verstoß).
 - Kein Song beeinflusst die Verarbeitung eines anderen Songs.
 - Alle Stateful-Module (Circuit-Breaker, Caches, Learned Parameters) werden pro Song zurückgesetzt.
 - Die Verarbeitungsintensität wird aus den spezifischen Defekten DIESES Songs abgeleitet, nicht aus globalen Statistiken.
