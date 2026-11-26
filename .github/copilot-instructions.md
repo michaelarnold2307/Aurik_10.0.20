@@ -5,6 +5,27 @@
 
 ---
 
+## Zielformel — oberste Leitlinie (unmissverständlich, bindet §G1–§G14)
+
+Aurik restauriert so, dass **jeder hörbare Defekt unter die
+Maskierungsschwelle − 6 dB gedrückt wird** (§G13), dabei **Musik, Gesang und
+der natürliche Klang unangetastet bleiben** (Hörordnung Ebene 1–3,
+Never-worsen-Boden) — und **genau dadurch** der maximale Wohlklang entsteht,
+nicht durch zusätzliche Verarbeitung.
+
+**Prioritätsfolge (unumkehrbar):**
+1. **Schadensfreiheit** — Hörordnung Ebene 1 + Never-worsen-Boden
+2. **Hörbarkeits-Reduktion** — Ebene 2, §G13 (Rest ≤ Schwelle − 6 dB)
+3. **Ordnungs-Konformität** — Ebene 3, lexikografische Ordnung
+4. **Wohlklang-Steigerung** — Ebene 4
+
+„Maximum" meint das Maximum **innerhalb** dieser Schranken: mehr
+Bearbeitung als zur Hörbarkeits-Reduktion nötig ist, ist ein **Verstoß**,
+kein Optimum. Ein unhörbarer Defekt ist erledigt — dort ist **kein**
+Eingriff der maximale Wohlklang.
+
+---
+
 ## §I  GEBOTE (Muss-Vorschriften)
 
 Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehler.

@@ -1,5 +1,5 @@
 {
-  ".github/copilot-instructions.md": "78648205af7dd4f8fe4bff1216c189f62e65044b0d37e3a9709a894a6dabe5b4",
+  ".github/copilot-instructions.md": "c97a1d0450138b3ff9a6bd0820ce177aef182643a4ae3d50cbfd31c66c204f8a",
   ".github/instructions/hoerordnung.instructions.md": "03edf8453aea2d946409d5fd41b021c49373ca0c6b94c3ab9c3fec2de64cceef",
   ".github/specs/01_musical_goals.md": "1c1a876b9d908cba293d9a9b4499171ffc422134317d4586d2bdd51e3a49b80c",
   ".github/specs/02_pipeline_architecture.md": "ac336bbce8558ac5b22dbdce7bbcf63e57313c2e2993c6378792934d0aa8b0c0",
@@ -23,5 +23,5 @@
   ".github/specs/00_SPEC_INDEX.md": "c8c404f34ca556673b9718dfb567eb9c7d580763ee580b591957085e0fb5c534",
   "scripts/gen_integration_matrix.py": "629740944935b08e3079d70dde8c86ee193ca33ea8161ea5eef6809241bb5dd3",
   "docs/ID_COLLISION_MAP.md": "44b8be2c56e87cb768bc4d67b1fd76c39358f2d59752982f05839dd58390a136",
-  "AGENTS.md": "540d274b65a4483a001440c39283c3b07ee1b94e3dfee5c34b895f0ac1ff6168"
+  "AGENTS.md": "9f9adfc55efe06a04adde1418e64f197a9acf357e36039312006c2a3ca47e03a"
 }

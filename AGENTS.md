@@ -97,6 +97,11 @@ Details immer in der normativen Kette (§1) nachlesen.
   §5a), maschinelles Erfolgskriterium: Verletzungs-/Rollback-Zähler → 0
   (`scripts/wohlklang_ordnungs_sweep.py`), unter den harten Leitplanken
   (§G5 Determinismus, Never-worsen-Boden, Hörordnung Ebene 1–3, §4-Verfahren).
+- **⛔ Zielformel (oberste Leitlinie, copilot-instructions.md):** Defekte unter
+  die Maskierungsschwelle − 6 dB, Musik/Gesang/Naturklang unangetastet —
+  „Maximum" = Maximum INNERHALB der Schranken; Prioritätsfolge unumkehrbar:
+  Schadensfreiheit → Hörbarkeits-Reduktion → Ordnungs-Konformität →
+  Wohlklang-Steigerung. Mehr Bearbeitung als nötig ist ein Verstoß, kein Optimum.
 - **⛔ ML-Domänen-Registry — häufigster KI-Fehlschluss**: Die Behauptung
   „die meisten lokal verfügbaren Modelle sind Sprachmodelle" ist **FALSCH**.
   Belegt: von **61** Verzeichnissen in `models/` sind **37 musik-trainiert**
