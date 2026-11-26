@@ -18,6 +18,7 @@ Verwendung:
       scripts/wohlklang_modul_audit.py --paare 10 --seed 42
 Beleg: docs/reports/current/<datum>_wohlklang_modul_audit.jsonl (Resume-fähig).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,8 +35,8 @@ if str(_ROOT) not in sys.path:
 os.environ.setdefault("AURIK_FORCE_CPU", "1")
 os.environ.setdefault("AURIK_NO_RT_LIMIT", "1")
 
-import numpy as np  # noqa: E402
-from scipy.io import wavfile  # noqa: E402
+import numpy as np
+from scipy.io import wavfile
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             try:
                 fertig.add(json.loads(line)["stamm"])
-            except Exception as exc:  # noqa: BLE001 - Resume-Zeilen sind Belegdaten
+            except Exception as exc:
                 logger.debug("Modul-Audit-Resume: unlesbare Zeile übersprungen: %s", exc)
     if fertig:
         print(f"MODUL-AUDIT-RESUME: {len(fertig)} Titel bereits fertig", flush=True)
@@ -92,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         ensure_librosa_ready()
-    except Exception:  # noqa: BLE001 - degradiert, nie den Produktionspfad blockieren
+    except Exception:
         logger.debug("librosa/numba-Bootstrap nicht verfügbar — Ersatzpfade aktiv")
 
     denker = get_aurik_denker_instance()
@@ -129,6 +130,18 @@ def main(argv: list[str] | None = None) -> int:
             )
             meta = dict(getattr(result, "metadata", None) or {})
             phasen_deltas = dict(meta.get("phase_deltas") or {})
+            # Schema §v10.14 P3: {phase_id: {"delta": {goal: float}, …}} —
+            # robust auch gegen flaches {phase_id: {goal: float}}.
+            flach: dict[str, dict[str, float]] = {}
+            for pid, dvals in phasen_deltas.items():
+                if not isinstance(dvals, dict):
+                    continue
+                inner = dvals.get("delta") if isinstance(dvals.get("delta"), dict) else dvals
+                flach[str(pid)] = {
+                    str(g): float(v)
+                    for g, v in inner.items()
+                    if isinstance(v, (int, float)) and not isinstance(v, bool)
+                }
             wo = dict(meta.get("wohlklang_ordnung") or {})
             woe = dict(meta.get("wohlklang_ordnung_enforcement") or {})
             violiert = str(wo.get("status", "")) == "VIOLATION"
@@ -137,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
                 "stamm": stamm,
                 "rezept": _rezept_aus_namen(stamm),
                 "material": str(getattr(result, "material", "")),
-                "phase_deltas": {k: {g: float(v) for g, v in (dvals.items() if isinstance(dvals, dict) else {})} for k, dvals in phasen_deltas.items()},
+                "phase_deltas": flach,
                 "wohlklang_ordnung": wo,
                 "wohlklang_ordnung_enforcement": woe,
                 "violiert": violiert,
@@ -145,13 +158,9 @@ def main(argv: list[str] | None = None) -> int:
             }
             with ausgang.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(zeile, ensure_ascii=False) + "\n")
-            for pid, dvals in phasen_deltas.items():
-                if isinstance(dvals, dict):
-                    for goal, val in dvals.items():
-                        try:
-                            phasen_beitrag[str(pid)][str(goal)].append(float(val))
-                        except (TypeError, ValueError):
-                            pass
+            for pid, goals in flach.items():
+                for goal, val in goals.items():
+                    phasen_beitrag[str(pid)][str(goal)].append(float(val))
             if violiert:
                 verletzungen += 1
                 for pid in phasen_deltas:
@@ -163,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"VIOLATION={violiert} ROLLBACK={rollback}",
                 flush=True,
             )
-        except Exception as exc:  # noqa: BLE001 - Titel überspringen statt Audit abbrechen
+        except Exception as exc:
             logger.warning("Modul-Audit: Titel %s fehlgeschlagen (%s) — übersprungen", stamm, exc)
 
     print("MODUL-AUDIT AGGREGAT (Mittel |Δ| je Phase über die wichtigsten Ziele):", flush=True)
@@ -172,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
         top = sorted(row.items(), key=lambda kv: -np.mean(np.abs(kv[1])))[:4]
         if top:
             print(
-                f"  {pid}: " + ", ".join(f"{g}={np.mean(np.abs(v)):+.4f}" for g, v in top)
+                f"  {pid}: "
+                + ", ".join(f"{g}={np.mean(np.abs(v)):+.4f}" for g, v in top)
                 + f" | in Verletzungs-Läufen: {verletzungs_phasen.get(pid, 0)}",
                 flush=True,
             )
