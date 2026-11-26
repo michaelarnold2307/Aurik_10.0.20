@@ -135,6 +135,14 @@ fixiertem Code neu gestartet; Vor-Fix-Paare 1–9 gesichert als
 - **Cache-Fix-Verifikation (25.11. ~22:00):** Paar 1 stabil mit **exakt
   B1≡B2** — die deepcopy-Isolation (D-K3-112) wirkt; die Kanal↔Bestand-
   Vergleiche sind ab hier echt.
+- **Kampagne bewusst bei 12/18 beendet (25.11. ~23:30, Zwischenergebnis-Steuerung):**
+  Alle 12 Paare stabil mit Kanal↔Bestand Δ ≈ 0.000 (Satz inert auf echtem
+  Material) — der Hebel ist die Default-Pfad-Rekalibrierung, nicht der
+  Witness-Satz. Die bevorstehenden Default-Änderungen (Rekalibrierung,
+  Feed-Forward-Wiring) machen einen 18/18-Abschluss des ALTEN Systems zur
+  Momentaufnahme; die Messung wird nach der Rekalibrierung am NEUEN System
+  wiederholt. Beleg gesichert: `data/gepaarte_messung_11von18_nullbefund.jsonl`
+  (12 Zeilen). Ordnungs-Sweep sofort gestartet (`/tmp/sweep_2511.log`).
 
 ## 6. B3-Verlauf (Kontext aus der Fix-Kette)
 
