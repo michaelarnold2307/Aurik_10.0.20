@@ -665,6 +665,18 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: aurik-zielformel-check
+        name: "Zielformel-Pin (oberste Leitlinie fail-closed, Prioritätsfolge)"
+        entry: .venv_aurik/bin/python scripts/zielformel_check.py
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: aurik-wohlklang-system-gate
+        name: "Wohlklang-System-Gate (Sweep-Beleg: Zähler -> 0, fail-closed auf Evidenz)"
+        entry: .venv_aurik/bin/python scripts/wohlklang_system_gate.py
+        language: system
+        pass_filenames: false
+        always_run: true
 
       # Wohlklang-Vertrag: jede klangverändernde Stufe braucht fünf Belege UND
       # einen zum Vertrag passenden Code-Schalter (§v10.802/§G9 — verhindert den

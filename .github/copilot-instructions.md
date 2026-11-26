@@ -220,7 +220,8 @@ korrekten Modulen, nie einzelne korrekte Module.**
   Reibungs-Inventar geprüft (`docs/reports/current/2026-11-25_zahnrad_audit.md`)
   und darf keine neue Friktion erzeugen (Rollback-Zähler, Stabilität B1≡B2,
   Kanal-Deltas ≥ 0 oder begründet deaktiviert, Last-Unabhängigkeit §G5,
-  Lauf-Unabhängigkeit §G5).
+  Lauf-Unabhängigkeit §G5). Der durchgeführte Reibungs-Check wird im
+  Commit dokumentiert (welche Kriterien geprüft, mit welchem Beleg).
 - **System-Abnahme vor Modul-Abnahme:** Modul-Tests sind notwendig, aber
   nicht hinreichend — ein Fix gilt erst als erledigt, wenn die System-Kriterien
   am Gesamtpfad belegt sind (Verletzungs-/Rollback-Zähler, Stabilität,
