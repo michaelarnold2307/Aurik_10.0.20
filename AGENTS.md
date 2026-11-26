@@ -44,7 +44,7 @@ Musikwiederherstellung mit deterministischer Reproduzierbarkeit und natürlichem
    KI-Fehlschluss „die meisten Modelle sind Sprache", siehe §3).
 5. **`.github/specs/`** — Nummerierte Specs 01–22 plus versionierte v10.xx
    (92 Dateien). Änderungen hier lösen den CI-Evidenzblock-Zwang aus (§4).
-6. **`.github/GEBOTE.md`** — Katalog §G1–§G187 (Kategorien I–XXIV und XI-b). Hat
+6. **`.github/GEBOTE.md`** — Katalog §G1–§G199 (Kategorien I–XXVII und XI-b). Hat
    Referenzcharakter: Der Pre-Commit-Verifier prüft nur eine hartkodierte
    Teilmenge. Der Katalog hebt die Vorrangregel aus §1 nicht auf. Bei
    Konflikten: nicht stillschweigend entscheiden, sondern im PR-Evidenzblock
@@ -72,7 +72,7 @@ Die Markdown-Dokumente beschreiben die Regeln; die Gates sind:
   `commit-msg`-Stage (dort real die `always_run: true`-Hooks, also doppelte
   Ganz-Repo-Scans) und bei `pre-push` erneut.
 - **CI** (`.github/workflows/ci-lite.yml`, `nightly-quality.yml`,
-  `solo-release-gate.yml`): `scripts/compliance_check.py` (R01–R18),
+  `solo-release-gate.yml`): `scripts/compliance_check.py` (R01–R19),
   `scripts/release_must_coverage_check.py` (jeder `[RELEASE_MUST]`-Header in
   copilot-instructions.md braucht einen Test), `scripts/spec_drift_check.py`
   (Hash-Drift für copilot-instructions.md, Specs 01–08, ID-Registry,
