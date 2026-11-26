@@ -208,6 +208,27 @@ Eingriff ist das Minimum, nicht das Ziel.**
   Deterministische Reproduzierbarkeit, §G10/§G13 Never-worsen-Boden,
   Hörordnung Ebene 1–3, §4-Verfahren für Flag-Flips).
 
+### §G15 — Kategorie II: System-Kohärenz-Pflicht bei jeder Fehlerbehebung
+**Jede Fehlerbehebung stellt das harmonische Zusammenspiel ALLER Module im
+Sinne der Zielformel her — das Ziel ist ein korrektes Gesamtsystem aus
+korrekten Modulen, nie einzelne korrekte Module.**
+- **Wurzel vor Symptom (§V7):** Behoben wird die Ursache im Zusammenspiel —
+  nie wird ein Modul isoliert zurechtgebogen.
+- **Zielformel-Präzision:** Der Fix dient nachweislich einer
+  Zielformel-Priorität und verletzt keine höhere (Prioritätsfolge unumkehrbar).
+- **Reibungs-Check (Zahnrad-Audit):** Jeder Fix wird gegen das
+  Reibungs-Inventar geprüft (`docs/reports/current/2026-11-25_zahnrad_audit.md`)
+  und darf keine neue Friktion erzeugen (Rollback-Zähler, Stabilität B1≡B2,
+  Kanal-Deltas ≥ 0 oder begründet deaktiviert, Last-Unabhängigkeit §G5,
+  Lauf-Unabhängigkeit §G5).
+- **System-Abnahme vor Modul-Abnahme:** Modul-Tests sind notwendig, aber
+  nicht hinreichend — ein Fix gilt erst als erledigt, wenn die System-Kriterien
+  am Gesamtpfad belegt sind (Verletzungs-/Rollback-Zähler, Stabilität,
+  Never-worsen).
+- **Ehrlichkeit (§V6/§G8):** Ein am System-Kriterium gescheiterter Fix bleibt
+  im SOTA-Defizit-Register als offen geführt — er wird nicht durch
+  Modul-Test-Erfolge kaschiert.
+
 ---
 
 ## §II VERBOTE (Muss-Nicht-Vorschriften)

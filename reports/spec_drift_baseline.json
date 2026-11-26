@@ -1,5 +1,5 @@
 {
-  ".github/copilot-instructions.md": "a50f493b12a94453707007ee9ac98a66fa98e260454a51bbcd7a970c1207bf2e",
+  ".github/copilot-instructions.md": "ac75744c3a28b718cb48cf5f81af594d745ae7272128713a4fd3f7e0a1a667cd",
   ".github/instructions/hoerordnung.instructions.md": "03edf8453aea2d946409d5fd41b021c49373ca0c6b94c3ab9c3fec2de64cceef",
   ".github/specs/01_musical_goals.md": "1c1a876b9d908cba293d9a9b4499171ffc422134317d4586d2bdd51e3a49b80c",
   ".github/specs/02_pipeline_architecture.md": "ac336bbce8558ac5b22dbdce7bbcf63e57313c2e2993c6378792934d0aa8b0c0",
@@ -17,11 +17,11 @@
   "scripts/release_must_coverage_check.py": "d81acc70c2dae8351e7602d20cc8a06e94f8e0a3e60fb954a90b912972c5ae40",
   "scripts/compliance_check.py": "db37afbb38754f2e404eda5c0966de7bb5dbb04d36f30ef4f33330585d97df06",
   "scripts/check_musical_goals.py": "2a2665955188401c25d457cd5e1a40255c28d92b8a2f510ebf1a3e1689b3241b",
-  ".github/ID_REGISTRY.md": "91c9333d07bb9fc0c668320b46c7afe15db330d592f39ae2d11dca9e34ff4c2f",
+  ".github/ID_REGISTRY.md": "1570d62da1d7935333195514be275571ec8ce50f253d16bb6964b5bbbefb5e33",
   ".github/FILE_REGISTRY.md": "26e32b5a5cb25651277cb110a04258210975a164e6d29e80615f41b11e902025",
-  ".github/GEBOTE_INTEGRATION_MATRIX.md": "d49a9f5725ac1e0180a84bf86697b05412050091c829d0d1c6a3ed566cbdaf19",
+  ".github/GEBOTE_INTEGRATION_MATRIX.md": "bfa4f6a0bf5364b4f4a40128a32d310f60bad83ab1217a89f8b4a70de8f91f11",
   ".github/specs/00_SPEC_INDEX.md": "c8c404f34ca556673b9718dfb567eb9c7d580763ee580b591957085e0fb5c534",
   "scripts/gen_integration_matrix.py": "629740944935b08e3079d70dde8c86ee193ca33ea8161ea5eef6809241bb5dd3",
   "docs/ID_COLLISION_MAP.md": "44b8be2c56e87cb768bc4d67b1fd76c39358f2d59752982f05839dd58390a136",
-  "AGENTS.md": "9f9adfc55efe06a04adde1418e64f197a9acf357e36039312006c2a3ca47e03a"
+  "AGENTS.md": "22153e69499842ec362cdffed51a61e07ca766664483a2e10ec5003d70e4feb6"
 }

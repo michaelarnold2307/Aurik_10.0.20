@@ -8,7 +8,7 @@
 > Fehlerprotokoll. `katalog` = Referenzkatalog-Eintrag ohne externes Zitat;
 > `integriert` = extern zitiert; VERBOTEN-IDs zusätzlich mit Linter-Status.
 
-Stand: 244 IDs (190 integriert, 54 katalog).
+Stand: 245 IDs (190 integriert, 55 katalog).
 Regeneriert mit `python scripts/gen_integration_matrix.py`.
 
 | ID | Kategorie | Titel | Status |
@@ -200,13 +200,14 @@ Regeneriert mit `python scripts/gen_integration_matrix.py`.
 | §G189 | Kategorie XXV — Autonome Wirkungs-Kalibrierung (§G188–§G189) | Dokumentierte Ausnahmen & Rest-Autonomie | integriert |
 | §G190 | Kategorie XXV — Autonome Wirkungs-Kalibrierung (§G188–§G189) | Zielfunktion, physikalische Grenzen & Meldeauftrag | integriert |
 | §G191 | Kategorie XXVI — Reparatur-Nachweis je Defektklasse (§G191) | Reparatur-Nachweis je Defektklasse | integriert |
-| §G192 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Clean-Referenz-Kalibrierung (q ≈ 1,0) | integriert |
-| §G193 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Zurückhaltung durch Detektor-Präzision | integriert |
-| §G194 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Wahrnehmungs-Lehrer im Loss | katalog |
-| §G195 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Audibility statt Mess-Null | katalog |
-| §G196 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Determinismus als Klang-Stabilität | integriert |
-| §G197 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Daten-Authentizität | integriert |
-| §G198 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G198) | Wohlklang-Maximierungs-Pflicht (alle Module, jede Programmier-KI) | katalog |
+| §G192 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Clean-Referenz-Kalibrierung (q ≈ 1,0) | integriert |
+| §G193 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Zurückhaltung durch Detektor-Präzision | integriert |
+| §G194 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Wahrnehmungs-Lehrer im Loss | katalog |
+| §G195 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Audibility statt Mess-Null | katalog |
+| §G196 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Determinismus als Klang-Stabilität | integriert |
+| §G197 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Daten-Authentizität | integriert |
+| §G198 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | Wohlklang-Maximierungs-Pflicht (alle Module, jede Programmier-KI) | katalog |
+| §G199 | Kategorie XXVII — Klang-Muster + Wohlklang-Pflicht (Natürlichkeits-Kalibrierung, §G192–§G199) | System-Kohärenz bei Fehlerbehebung (Zahnrad-Prinzip) | katalog |
 | V01 | VERBOTEN.md | `backend/`, `plugins/` | integriert (Linter) |
 | V02 | VERBOTEN.md | `backend/`, `plugins/` | integriert (Linter) |
 | V03 | VERBOTEN.md | `plugins/` | integriert (Linter) |

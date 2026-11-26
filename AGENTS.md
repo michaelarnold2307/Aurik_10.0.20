@@ -102,6 +102,11 @@ Details immer in der normativen Kette (§1) nachlesen.
   „Maximum" = Maximum INNERHALB der Schranken; Prioritätsfolge unumkehrbar:
   Schadensfreiheit → Hörbarkeits-Reduktion → Ordnungs-Konformität →
   Wohlklang-Steigerung. Mehr Bearbeitung als nötig ist ein Verstoß, kein Optimum.
+- **⛔ System-Kohärenz bei Bugfixes (§G15 (copilot-instructions.md)):** Jede
+  Fehlerbehebung stellt das Zusammenspiel ALLER Module her — Wurzel vor
+  Symptom, Zielformel-Präzision, Reibungs-Check gegen das Zahnrad-Audit,
+  **System-Abnahme vor Modul-Abnahme** (Modul-Tests nötig, nicht hinreichend);
+  gescheiterte Fixes bleiben im Defizit-Register offen.
 - **⛔ ML-Domänen-Registry — häufigster KI-Fehlschluss**: Die Behauptung
   „die meisten lokal verfügbaren Modelle sind Sprachmodelle" ist **FALSCH**.
   Belegt: von **61** Verzeichnissen in `models/` sind **37 musik-trainiert**
