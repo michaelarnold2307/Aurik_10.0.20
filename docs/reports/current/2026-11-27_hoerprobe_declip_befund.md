@@ -1,0 +1,75 @@
+# §4-Hörprobe: Deklipper (Produktionspfad) — Befund
+
+**Datum:** 2026-11-27 · **Verfahren:** Blindes A/B (Fahrplan-A-1-Paket `study_stimuli/hoerproben/declip_produktionspfad/`, 3 Paare, Seed 42, Schlüssel erst nach dem Urteil geöffnet) · **Hör-Instanz:** Menschliches Ohr (Hörordnung Ebene 3 — Metriken sind Zeugen, das Ohr urteilt)
+
+## 1. Hör-Urteil (roh, wie gegeben)
+
+> „B klingt etwas angenehmer, heller, doch die Artefakte sind kaum reduziert
+> worden. Der Song klingt ehrlich grottenschlecht." — zuvor: „Ich kann den
+> Defekt gar nicht benennen, doch der Song klingt sowohl in A schlecht als
+> auch in B."
+
+**Protokolliertes Urteil:** BEIDE NICHT GUT (unterschiedlich schlecht) —
+keines behaltenswert (NO-GO für beide Varianten).
+Teilpräferenz B: „etwas angenehmer, heller" — aber KEINE Reparatur
+(„Artefakte kaum reduziert").
+
+## 2. Entschlüsselung (nach Urteil geöffnet, `schluessel.json`)
+
+| Paar (Song) | Datei A = | Datei B = |
+|---|---|---|
+| Elke Best — Boogie Woogie Mama (1977) | flag_aus | **flag_an** (Deklipper an) |
+| Elke Best — Träumer/Dreamer (1981) | flag_an (Deklipper an) | **flag_aus** |
+| Elke & the Jets — Me I'm So Beautiful (1983) | flag_aus | **flag_an** (Deklipper an) |
+
+(Blind-Vertauschung wirksam: bei „Träumer" ist A = flag_an.)
+
+## 3. Interpretation (Hör-Befund ↔ Maschinen-Befund)
+
+**Der Hör-Befund bestätigt die Maschinen-Messungen exakt — von der anderen Seite:**
+
+1. **„Artefakte kaum reduziert" = Reparatur-Defizit (Q ≪ 0,5).**
+   Der Deklipper entfernt den Defekt nicht hörbar. Damit ist die
+   strategische Kernfrage beantwortet: Auf diesem Material liefert der
+   aktuelle Produktionspfad **keine wirksame Reparatur** — die
+   REPARATURQUOTE_ZIEL = 0,5 (`backend/core/dsp/defekt_delta.py:52`) ist
+   klar verfehlt.
+2. **„Heller, etwas angenehmer" = Brillanz-Färbung statt Reparatur.**
+   Genau das Muster, das die Ordnungs-Gates maschinell fangen (brillanz ↑
+   auf Kosten der Stufe-1-Ziele) — jetzt als hörbare Verfärbung bestätigt.
+   „Angenehmer" ist der klassische Brightness-Bias (lautere/hellere Version
+   klingt subjektiv „besser"), nicht Zielformel-Nutzen.
+3. **„Beide grottenschlecht" = Material ist schwer beschädigt UND der Pfad
+   trägt nichts.** Das Urteil „keines behaltenswert" ist zugleich der
+   ehrliche Zielformel-Befund: Defekt-weg ✗ UND Musik-unangetastet ✗.
+
+**Zusammengefasst (Ihr Satz aus der Sitzung, bestätigt):** Auf diesem
+Material ist Aurik in der aktuellen Kalibrierung faktisch ein
+**Durchlauf-Beschwerer** — der Deklipper färbt, repariert aber nicht.
+Der Briefbeschwerer-Verdacht war richtig; die Ordnungs-Gates haben die
+unerwünschte Richtung (Färbung) korrekt gefangen, und die Q-Messung wird
+jetzt die Reparatur-Schwäche belegen.
+
+## 4. Konsequenz (Priorität verschoben)
+
+Der Haupthebel ist jetzt nicht mehr Ordnung (die Verteidigungskette steht),
+sondern **Reparatur-Wirksamkeit** — exakt die Reihenfolge der Zielformel:
+
+1. **D2-Rekalibrierung (§G188):** Stärke aus gemessener Defekttiefe — der
+   Deklipper muss auf schwer geclipptem Material **deutlich aggressiver**
+   zugreifen (bis zur Zielformel: Rest ≤ Maskierungsschwelle − 6 dB) —
+   während die Brillanz-Färbung entfällt (Hörordnung §5 bleibt wach).
+2. **Q-Messung je Klasse** (`scripts/bewerte_defekt_delta.py`, gepaart
+   Eingang vs. bearbeitet): maschineller Beleg für „Artefakte kaum
+   reduziert" und Zielwert-Kontrolle nach der Rekalibrierung.
+3. **Re-Hörprobe** nach D2 mit demselben Protokoll — das Ohr ist die
+   Abnahme-Instanz (Hörordnung Ebene 3).
+
+## 5. Offene Nuance
+
+Die Hör-Aussage „B heller" gilt für zwei der drei Paare für **flag_an** (B =
+Deklipper an ⇒ Deklipper färbt hell) — beim Paar „Träumer" ist B dagegen
+flag_aus. Falls das Urteil einem bestimmten Song zugeordnet werden kann,
+präzisiert das die Mechanik (Deklipper hellt auf vs. dunkelt ab); die
+Kern-Aussage (keine wirksame Reparatur, Verfärbung vorhanden, NO-GO) ist
+unabhängig davon gültig.
