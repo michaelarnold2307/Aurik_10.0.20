@@ -15228,7 +15228,7 @@ class UnifiedRestorerV3:
                             # Im Hauptdurchlauf capped bei 0.25 — FeedbackChain muss identisch cappen.
                             _fc_strength = 1.0
                             _fc_pid_check = str(getattr(_ph, "phase_id", ""))
-                            if "phase_07" in _fc_pid_check:
+                            if "phase_07_harmonic_restoration" in _fc_pid_check:
                                 _fc_strength = 0.25
                             _res = self._profiled_phase_call(
                                 _ph,
@@ -35360,8 +35360,11 @@ class UnifiedRestorerV3:
                         _p03_cap = 0.60 if _td >= 4 else 0.45 if _td >= 3 else 0.35
                     kwargs.setdefault("phase03_strength_cap", _p03_cap)
                     kwargs["strength"] = min(kwargs["strength"], float(_p03_cap))
-                # Phase 07: Harmonic Restoration Safety
-                if "phase_07" in _pid_kw and "strength" in kwargs and not _strength_explicit:
+                # Phase 07: Harmonic Restoration Safety (nur harmonic_restoration —
+                # der Deklipper darf NICHT mitgedrosselt werden: Befund 27.11.,
+                # Q-Messung clipping +0.095 bei Viertel-Staerke; §G188 (GEBOTE.md)
+                # verbietet feste Staerke-Kappen, die Reparatur-Pfade drosseln.)
+                if "phase_07_harmonic_restoration" in _pid_kw and "strength" in kwargs and not _strength_explicit:
                     kwargs.setdefault("phase07_strength_cap", _calib.phase07_strength_cap)
                     kwargs["strength"] = min(kwargs["strength"], _calib.phase07_strength_cap)
                 # Phase 19/43: MP3-Adaptive De-Essing
