@@ -82,7 +82,29 @@ Ausschnitte so wählen, dass sie (a) den Song identifizierbar machen
 (Refrain/Hook) UND (b) die hörbarste Defekt-Region enthalten — beides in
 einem 10-s-Fenster ist möglich und erhöht die Urteils-Sicherheit.
 
-## 7. Offene Nuance
+## 7. Q-Messung (maschineller Beleg, 27.11., `scripts/bewerte_defekt_delta.py`)
+
+Gepaarte Defekt-Delta-Messung auf denselben Paaren (metrik = defektlast_lang,
+niedriger besser; delta = Schaden − Reparatur, POSITIV = Verbesserung):
+
+| Paar | clipping | Neben-Klassen (Auswahl) |
+|---|---|---|
+| **Boogie Woogie Mama** (das beurteilte Paar) | **+0.095** (klein) | dynamic_compression +0.233, wow +0.122, transient_smearing +0.120 — ABER hum −0.039, sticky_shed −0.045, transport_bump −0.041, tape_head_clog −0.033 (verschlechtert) |
+| Träumer/Dreamer | — (keine clipping-Regionen) | alle ≈ 0.000 (Deklipper wirkungslos, da nichts zu tun) |
+| Me I'm So Beautiful | +0.004 (vernachlässigbar) | alle +0.003…+0.008 (minimal) |
+
+**Bestätigung des Hör-Urteils mit Zahlen:**
+1. „Artefakte kaum reduziert" = clipping-Delta nur +0.095 (bzw. +0.004)
+   — die Reparatur ist quantitativ **unterdosiert** (Q-Ziel 0,5 klar
+   verfehlt; Q=None, da kein Clean-Referenzmaterial vorlag — für die
+   vollständige §G191-Auswertung sind die unbeschädigten Quellen nötig).
+2. Die Verarbeitung **stört Neben-Klassen** (hum/sticky_shed/transport_bump
+   verschlechtert) = maschinelles Korrelat zu „grottenschlecht/anders
+   schlecht" — sie greift hörbar ein, ohne den Ziel-Defekt zu lösen.
+3. Regions-Ebene: mehrfach `jnd_klasse: verschlechtert` (u. a. jitter,
+   groove_echo) — die Bearbeitung hinterlässt Spuren.
+
+## 8. Offene Nuance
 
 Die Hör-Aussage „B heller" gilt für zwei der drei Paare für **flag_an** (B =
 Deklipper an ⇒ Deklipper färbt hell) — beim Paar „Träumer" ist B dagegen
