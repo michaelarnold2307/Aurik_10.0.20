@@ -7046,11 +7046,24 @@ class DefectScanner:
                             _sub_ceil_level,
                             _sub_sev,
                         )
+                        # Locations aus den Nah-Peak-Plateaus (Regionen fuer die
+                        # Q-Messung, §G191 (GEBOTE.md)) — ohne sie bleibt die
+                        # Klasse fuer bewerte_defekt_delta --scanne-regionen leer.
+                        _sub_mask = np.abs(audio_norm) >= _sub_ceil_level * 0.97
+                        _sub_idx = np.where(_sub_mask)[0]
+                        _sub_locs: list[tuple[float, float]] = []
+                        if len(_sub_idx) > 0:
+                            _sub_groups = np.split(
+                                _sub_idx,
+                                np.where(np.diff(_sub_idx) > int(0.005 * self.sample_rate))[0] + 1,
+                            )
+                            for _g in _sub_groups:
+                                _sub_locs.append((float(_g[0]) / self.sample_rate, float(_g[-1]) / self.sample_rate))
                         return DefectScore(
                             defect_type=DefectType.CLIPPING,
                             severity=_sub_sev,
                             confidence=0.88,
-                            locations=[],
+                            locations=_sub_locs,
                             metadata={
                                 "clipping_type": "SUB_CEILING",
                                 "sub_ceiling_level": _sub_ceil_level,
@@ -7073,6 +7086,19 @@ class DefectScanner:
                 threshold_factor = float(self.thresholds.get(DefectType.CLIPPING, 0.5))
                 severity = min(1.0, (hard_clip_ratio * 10) / max(threshold_factor, 1e-6))
                 clip_indices = np.where(hard_clip_mask)[0]
+                # Sub-Ceiling-Fall (Peak < 0.999, z. B. tanh(8x)-Korpus-Rezept):
+                # Severity + Locations aus den Nah-Peak-Plateaus — sonst bleibt die
+                # Klasse trotz korrekter THD-Klassifikation severity-0 ohne
+                # Regionen (Messblindstelle, Q-Bilanz 2026-11-27).
+                if len(clip_indices) == 0:
+                    _sc_detected, _sc_level = _detect_sub_ceiling_clipping(audio)
+                    if _sc_detected:
+                        severity = min(
+                            1.0,
+                            max(0.1, (1.0 - _sc_level) * 3.0) / max(threshold_factor, 1e-6),
+                        )
+                        _sc_mask = np.abs(audio / peak) >= _sc_level * 0.97
+                        clip_indices = np.where(_sc_mask)[0]
                 locations: list[tuple[float, float]] = []
                 if len(clip_indices) > 0:
                     groups = np.split(

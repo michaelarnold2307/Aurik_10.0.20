@@ -266,7 +266,14 @@ def schaden_rezept(x: np.ndarray, rezept: str, rng) -> np.ndarray:
         y = defekt_variante(y, "wowflutter", rng)
         return defekt_variante(y, "bandlimit", rng)
     if rezept == "clipping":
-        y = np.tanh(8.0 * x) / np.tanh(8.0)
+        # Befund 2026-11-27 (Q-Bilanz/D2-Kette): tanh(8x) ist SAETTIGUNG,
+        # kein Clipping — der Scanner klassifiziert es korrekt als
+        # SOFT_SATURATION (Vertragstests test_10), der Deklipper kann
+        # Sättigung nicht reparieren (PCHIP +0,0004), und Q(Clipping) blieb
+        # unmessbar. Echtes Clipping = Samples an der Decke PINNEN (np.clip):
+        # M1-Erkennung (identische Samples) greift, Interpolation ist
+        # wirksam, die Klasse entspricht ihrem Label.
+        y = np.clip(x * 2.0, -1.0, 1.0)
         return (y / (float(np.abs(y).max()) + 1e-9) * 0.9).astype(np.float32)
     if rezept == "mp3_128":
         return _mp3_128(x)

@@ -48,6 +48,21 @@ Damit ist die Standortbestimmung vollständig: Die Verteidigungskette verhindert
 Schaden (Passthrough statt Verschlechterung), aber **repariert wird nirgends**.
 Zwischen Q=0 (heute) und Q≥0,5 (Ziel) liegt die gesamte Reparatur-Offensive.
 
+## 3b. Ehrlichkeits-Korrektur (27.11., späterer Befund — die Zuschreibung war falsch)
+
+Der Abschnitt 2 nennt eine „Messblindstelle des Scanners" — das war der
+falsche Adressat. Die Kettenaufklärung (abends) zeigte: **das REZEPT ist die
+Wurzel, nicht der Scanner.** `tanh(8·x)` erzeugt SAETTIGUNG (Peak-Schulter,
+kein Pile — Band-Pile-Ratio 0,87 vs. Limiter 23), und der Scanner
+klassifiziert das korrekt als SOFT_SATURATION („erhalten, nicht reparieren")
+— gestützt durch die Vertragstests test_10/test_53 (tanh ≠ Clipping). Drei
+unabhängige Befunde bestätigen dieselbe Wahrheit: der Deklipper repariert
+tanh-Schaden nicht (PCHIP +0,0004), der Scanner findet kein Clipping (korrekt),
+Q(Clipping) ist unmessbar (weil keines da ist). **Fix:** das Rezept erzeugt
+jetzt echtes Clipping (np.clip an der Decke — identische Samples, M1-Erkennung,
+interpolierbar); validiert: DefectType.CLIPPING severity 0,500, 2364 Regionen.
+Die Vertragstests blieben grün (53/53).
+
 ## 4. Konsequenz (die Reparatur muss neu gebaut werden — nicht nur gesteuert)
 
 Die bisherige Kette (PCHIP/Sparse/ASPADE/CQT-Diff) erreicht selbst erzwungen
