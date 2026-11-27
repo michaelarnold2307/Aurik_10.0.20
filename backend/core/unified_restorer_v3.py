@@ -37342,6 +37342,45 @@ class UnifiedRestorerV3:
                     except Exception as _d3_exc:
                         logger.debug("D3-Beitrag '%s' nicht vorgemerkt: %s", _phase_delta_pid, _d3_exc)
 
+                    # D3-Phasenschutz (Befund 27.11.): kumulative Ordnungs-
+                    # Konformitaet gegen den PIPELINE-URSPRUNG (nicht schritt-
+                    # relativ). Die Verletzung wird an der Phase abgefangen, die
+                    # sie AUSLOEST — die Ruecknahme stellt den verifiziert
+                    # konformen Vor-Zustand exakt wieder her (keine Lineare-
+                    # Naeherung wie beim Enforcement-Greedy, der bei Interaktionen
+                    # scheitert; Beleg Re-Sweep 2: 7/8 ROLLBACK).
+                    try:
+                        from backend.core.strength_calibration_hub import (
+                            ordnungs_faehige_staerke as _ofs_ps,
+                        )
+
+                        if not hasattr(self, "_d3_ursprung_snap"):
+                            self._d3_ursprung_snap: dict[str, float] = {}  # type: ignore[no-redef]
+                        if not self._d3_ursprung_snap and isinstance(_pre_snap, dict) and _pre_snap:
+                            self._d3_ursprung_snap = dict(_pre_snap)
+                        if self._d3_ursprung_snap and isinstance(_post_snap, dict) and _post_snap:
+                            _delta_kum_ps = {
+                                _g: float(_post_snap.get(_g, 0.0)) - float(self._d3_ursprung_snap.get(_g, 0.0))
+                                for _g in (_post_snap.keys() | self._d3_ursprung_snap.keys())
+                            }
+                            if _ofs_ps(_delta_kum_ps) == 0.0:
+                                _pre_audio_ps = getattr(self, "_d3_pre_audio", None)
+                                if (
+                                    isinstance(_pre_audio_ps, np.ndarray)
+                                    and isinstance(_post_audio, np.ndarray)
+                                    and _pre_audio_ps.shape == _post_audio.shape
+                                ):
+                                    # Ausloesende Phase zuruecknehmen (exakt).
+                                    result.audio = _pre_audio_ps
+                                    if isinstance(getattr(self, "_phase_deltas", None), dict):
+                                        self._phase_deltas[_phase_delta_pid]["d3_revert"] = True
+                                    logger.warning(
+                                        "D3-Phasenschutz: '%s' loest kumulativ eine Ordnungs-Verletzung aus — Phase zurueckgenommen",
+                                        _phase_delta_pid,
+                                    )
+                    except Exception as _ps_exc:
+                        logger.debug("D3-Phasenschutz '%s' fehlgeschlagen: %s", _phase_delta_pid, _ps_exc)
+
                     # §8.6g-III Laufende Psycho-Delta-Metriken: negative Delten auf
                     # natuerlichkeit/Authentizitaet/Emotion/Mikrodynamik/Transparenz
                     # werden als fruehes Anti-Klinik-Risiko akkumuliert.
@@ -38657,6 +38696,7 @@ class UnifiedRestorerV3:
         self._d3_beitraege = {}
         self._d3_prio = {}
         self._d3_pre_audio = None
+        self._d3_ursprung_snap = {}
         self._mas_fully_achieved = False
         # §Lücke-C HNR-Budget-Tracker: kumulativer HNR-Verlust durch NR-Phasen
         self._cumulative_hnr_loss_db = 0.0
