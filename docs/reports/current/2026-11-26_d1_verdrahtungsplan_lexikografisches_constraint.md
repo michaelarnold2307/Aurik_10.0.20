@@ -94,7 +94,7 @@ und dasselbe kanonische Gate — es gibt EINE Ordnungs-Logik im System (§G9
 | T3 | Maßnahme, die nur Tier-4 ohne Kosten verbessert ⇒ bleibt unverändert |
 | T4 | Determinismus: gleiche Eingabe ⇒ gleiche Stärke-Entscheidung (§G5 (copilot-instructions.md)) |
 | T5 | Never-worsen: nach der Schrittkette liegt kein Goal unter seiner Ursprungs-Basis |
-| T14 (NEU) | Kumulativ-Check: zwei je einzeln zulässige Schritte, die zusammen verletzen ⇒ zweiter Schritt wird verworfen/gedrosselt |
+| T14 (NEU, revidiert 27.11. nach Re-Sweep-Befund) | Kumulativ-Check: zwei je einzeln zulässige Schritte, die zusammen verletzen ⇒ der zweite Schritt bleibt UNVERÄNDERT (erbt nur die Verletzung; Kassieren unschuldiger Schritte deckte neue Verletzungen auf, Zähler 5→8) — kumulative Reparatur via D3-T14-Greedy im Enforcer |
 | T15 (NEU) | `_core_regressions_between`-Verhalten unverändert (T6-1(A)-Regression) |
 
 Test-Datei: `tests/unit/test_excellence_optimizer_ordnung.py` (neu).

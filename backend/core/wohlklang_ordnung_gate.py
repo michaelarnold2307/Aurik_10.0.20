@@ -335,6 +335,23 @@ class OrdnungEnforcementResult:
         }
 
 
+def _tier3_push(deltas: dict[str, float]) -> float:
+    """Größter Tier-3/4-Push eines Delta-Vektors (Ranking-Hilfe für den
+    T14-Greedy; keine Stärke-Entscheidung — nur Reihenfolge §V7 (copilot-instructions.md))."""
+    if not deltas:
+        return 0.0
+    from backend.core.goal_priority_protocol import GoalPriorityProtocol
+
+    return max(
+        (
+            float(_v)
+            for _g, _v in deltas.items()
+            if float(_v) > 0 and int(GoalPriorityProtocol.HEARING_TIER_MAP.get(str(_g), 3)) >= 3
+        ),
+        default=0.0,
+    )
+
+
 class WohlklangOrdnungEnforcer:
     """Zentrale Durchsetzung der lexikografischen Wohlklang-Ordnung (Ebene 3).
 
@@ -429,29 +446,43 @@ class WohlklangOrdnungEnforcer:
                 staerken[str(_name)] = float(
                     kalibriere({str(_name): dict(beitrag_deltas[_name])}, threshold=threshold).get(str(_name), 0.0)
                 )
-            probe = _clean_deltas(beitrags_probe(dict(staerken)))
-            if probe:
-                probe_audit = self._gate.evaluate(probe, threshold=threshold)
-                never_worsen = not any(_v < -_EPSILON for _v in probe.values())
-                if probe_audit.status != VIOLATION and never_worsen:
-                    gedrosselt = {k: v for k, v in staerken.items() if v < 1.0}
-                    return OrdnungEnforcementResult(
-                        action=REWEIGHT,
-                        blend_factor=1.0,
-                        tier1_violated=tier1_violated,
-                        violated_goals=violated,
-                        violations=violations,
-                        enforced_deltas=dict(probe),
-                        residual_violations=0,
-                        gedrosselte_beitraege=dict(gedrosselt),
-                        events=[
-                            "Ordnung erzwungen: konstruktive Per-Kontributor-Drosselung "
-                            f"(blend_factor=1.0) — {', '.join(sorted(gedrosselt)) or 'keine'} "
-                            f"gedrosselt/entfernt ({len(staerken)} Beiträge geprüft); "
-                            f"übrige Beiträge bleiben erhalten{_tier1_note}"
-                        ],
-                        detail=f"{audit.detail} — erzwungen: REWEIGHT (konstruktiv)",
-                    )
+            # T14-Greedy (Befund 27.11.): einzeln zulaessige Beitraege koennen
+            # kumulativ verletzen — nach fehlgeschlagener Erst-Probe werden die
+            # verbleibenden Tier-3/4-Pusher absteigend einzeln genullt, bis die
+            # gemessene Probe konform ist. Deterministische Reihenfolge
+            # (§G5 (copilot-instructions.md)), bounded: max. ein Versuch je
+            # verbleibendem Beitrag.
+            kandidaten = sorted(
+                (_n for _n, _s in staerken.items() if _s > 0.0),
+                key=lambda _n: (-_tier3_push(beitrag_deltas[_n]), _n),
+            )
+            for _runde in range(len(kandidaten) + 1):
+                probe = _clean_deltas(beitrags_probe(dict(staerken)))
+                if probe:
+                    probe_audit = self._gate.evaluate(probe, threshold=threshold)
+                    never_worsen = not any(_v < -_EPSILON for _v in probe.values())
+                    if probe_audit.status != VIOLATION and never_worsen:
+                        gedrosselt = {k: v for k, v in staerken.items() if v < 1.0}
+                        return OrdnungEnforcementResult(
+                            action=REWEIGHT,
+                            blend_factor=1.0,
+                            tier1_violated=tier1_violated,
+                            violated_goals=violated,
+                            violations=violations,
+                            enforced_deltas=dict(probe),
+                            residual_violations=0,
+                            gedrosselte_beitraege=dict(gedrosselt),
+                            events=[
+                                "Ordnung erzwungen: konstruktive Per-Kontributor-Drosselung "
+                                f"(blend_factor=1.0) — {', '.join(sorted(gedrosselt)) or 'keine'} "
+                                f"gedrosselt/entfernt ({len(staerken)} Beitraege geprueft, "
+                                f"Runde {_runde + 1}/{len(kandidaten) + 1}); "
+                                f"uebrige Beitraege bleiben erhalten{_tier1_note}"
+                            ],
+                            detail=f"{audit.detail} — erzwungen: REWEIGHT (konstruktiv)",
+                        )
+                if _runde < len(kandidaten):
+                    staerken[kandidaten[_runde]] = 0.0
 
         # Kappung: feste, absteigende Blend-Stufen (zentrale Stärke-Logik).
         if blend_probe is not None:

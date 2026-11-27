@@ -116,10 +116,12 @@ def test_t5_verwerfung_kehrt_bitgenau_zum_vor_zustand_zurueck() -> None:
     assert goals == goals_pre
 
 
-def test_t14_kumulative_verletzung_durch_einzeln_zulaessige_schritte() -> None:
-    """T14: Schritt 1 einzeln zulässig (Tier-1-Tausch), Schritt 2 einzeln
-    zulässig — kumulativ verletzend ⇒ Schritt 2 wird nicht unverändert gehalten."""
-    checker = _FakeChecker([{"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.45}])
+def test_t14_geerbte_verletzung_laesst_massnahme_unberuehrt() -> None:
+    """T14 (Befund 27.11.): Schritt 1 einzeln zulaessig (Tier-1-Tausch),
+    Schritt 2 einzeln zulaessig — kumulativ verletzend. Da Schritt 2 die
+    Verletzung nur ERBT (lokal unschuldig), bleibt er UNVERAENDERT; die
+    kumulative Reparatur liegt bei D3 (Enforcer, REWEIGHT)."""
+    checker = _FakeChecker([])  # darf nicht gerufen werden (kein Skalierungs-Pfad mehr)
     result = ExcellenceResult()
     pre2 = _audio(0.5)
     new2 = _audio(0.7)
@@ -128,35 +130,25 @@ def test_t14_kumulative_verletzung_durch_einzeln_zulaessige_schritte() -> None:
     out, goals = _d1_kumulativer_ordnungs_guard(
         result, "harmonic_boost", pre2, new2, goals_pre2, goals_new2, URSPRUNG, checker, 48000
     )
-    # Schritt 2 ist nicht unverändert: entweder gedrosselt (Skalierungs-Pfad)
-    # oder verworfen (T14-Fallback) — nie roh übernommen.
-    assert not (np.array_equal(out, new2) and goals == goals_new2)
-    assert result.step_rejections or checker.aufrufe == 1
+    assert np.array_equal(out, new2)  # Maßnahme bleibt unverändert
+    assert goals == goals_new2
+    assert result.step_rejections == []  # kein Kassieren unschuldiger Maßnahmen
+    assert checker.aufrufe == 0  # kein Re-Anwendungs-Versuch
 
 
-def test_t14_skalierungspfad_akzeptiert_konformes_ergebnis() -> None:
-    """T14 positiver Pfad: der gedrosselte Zustand ist ordnungskonform ⇒ akzeptiert."""
-    # Ursprung mit natuerlichkeit 0.83; der Schritt-Zustand liegt bei 0.82
-    # (kumulativer Drop) und pusht brillanz 0.40 → 0.50 ⇒ kumulativ verletzend.
-    # Lokal ändert der Schritt nur brillanz ⇒ Skalierungs-Pfad.
-    goals_ursprung = {"authentizitaet": 0.85, "natuerlichkeit": 0.83, "brillanz": 0.40}
-    goals_pre = {"authentizitaet": 0.85, "natuerlichkeit": 0.82, "brillanz": 0.40}
-    goals_new = {"authentizitaet": 0.85, "natuerlichkeit": 0.82, "brillanz": 0.50}  # lokal: nur brillanz↑
-    # Der gedrosselte Zustand stellt natuerlichkeit auf Ursprungs-Niveau wieder
-    # her (0.83) und lässt brillanz moderat steigen (0.42) ⇒ konform.
-    goals_gedrosselt = {"authentizitaet": 0.85, "natuerlichkeit": 0.83, "brillanz": 0.42}
-    checker = _FakeChecker([goals_gedrosselt])
+def test_t14_nur_lokal_verletzende_werden_kassiert() -> None:
+    """T14-Gegenprobe: eine lokal verletzende Maßnahme WIRD weiterhin kassiert
+    (die Verschärfung betrifft nur geerbte Verletzungen)."""
     result = ExcellenceResult()
     pre = _audio(0.5)
     new = _audio(0.7)
+    goals_pre = dict(URSPRUNG)
+    goals_new = {"authentizitaet": 0.70, "natuerlichkeit": 0.80, "brillanz": 0.50}  # lokal verletzend
     out, goals = _d1_kumulativer_ordnungs_guard(
-        result, "harmonic_boost", pre, new, goals_pre, goals_new, goals_ursprung, checker, 48000
+        result, "harmonic_boost", pre, new, goals_pre, goals_new, URSPRUNG, _FakeChecker([]), 48000
     )
-    assert checker.aufrufe == 1
-    assert goals == goals_gedrosselt
-    assert not np.array_equal(out, pre)  # gedrosselt statt verworfen
-    assert "harmonic_boost:gedrosselt" in result.massnahmen_deltas
-    assert result.step_rejections == []
+    assert np.array_equal(out, pre)
+    assert "harmonic_boost[d1_ordnung]" in result.step_rejections
 
 
 def test_t15_core_guard_unveraendert() -> None:

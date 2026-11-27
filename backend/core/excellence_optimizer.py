@@ -460,26 +460,20 @@ def _d1_kumulativer_ordnungs_guard(
         step_name,
     )
     if delta_lokal and _ordnung_verletzt_kumulativ(delta_lokal):
-        # Die Maßnahme selbst trägt das Verletzungs-Muster ⇒ Stärke 0 (§G188 (GEBOTE.md)).
+        # Die Massnahme selbst traegt das Verletzungs-Muster => Staerke 0 (§G188 (GEBOTE.md)).
         result.step_rejections.append(f"{step_name}[d1_ordnung]")
         return pre_out, goals_pre
-    # T14-Fall: einzeln zulässig, kumulativ verletzend ⇒ Hub-Faktor, genau EIN
-    # Re-Anwendungs-Versuch (deterministisch, §G5 (copilot-instructions.md)).
-    from backend.core.strength_calibration_hub import evidenz_skalierte_staerke
-
-    faktor = evidenz_skalierte_staerke(1.0)  # Posterior bei maximaler Konflikt-Unsicherheit (Dosierungs-Konvention)
-    out_skaliert = pre_out + faktor * (out_new - pre_out)
-    try:
-        goals_skaliert = checker.measure_all(out_skaliert.astype(pre_out.dtype), sample_rate)
-        delta_kum_s = compute_goal_deltas(goals_ursprung, goals_skaliert)
-        if not _ordnung_verletzt_kumulativ(delta_kum_s):
-            if isinstance(getattr(result, "massnahmen_deltas", None), dict):
-                result.massnahmen_deltas[f"{step_name}:gedrosselt"] = compute_goal_deltas(goals_pre, goals_skaliert)
-            return out_skaliert, goals_skaliert
-    except Exception as _d1_exc:
-        logger.debug("D1 Re-Anwendung '%s' fehlgeschlagen: %s", step_name, _d1_exc)
-    result.step_rejections.append(f"{step_name}[d1_kumulativ]")
-    return pre_out, goals_pre
+    # T14-Fall (erbte Verletzung): die Massnahme selbst ist unschuldig — der
+    # Verstoss ist von frueheren Beitraegen geerbt. Befund 27.11. (Re-Sweep):
+    # Kassieren unschuldiger Massnahmen DECKT neue Verletzungen auf
+    # (Veraetzungszähler 5→8) — die Massnahme bleibt daher UNVERAENDERT; die
+    # kumulative Reparatur liegt beim Per-Kontributor-Pfad D3 (Enforcer,
+    # REWEIGHT). Dokumentiert statt eingegriffen (§V6 (copilot-instructions.md)).
+    logger.debug(
+        "D1 '%s': kumulative Verletzung geerbt (lokal unschuldig) — Massnahme bleibt, Reparatur via D3",
+        step_name,
+    )
+    return out_new, goals_new
 
 
 def _t61_guarded_transition(

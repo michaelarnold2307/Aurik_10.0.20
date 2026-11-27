@@ -1954,6 +1954,7 @@ class UnifiedRestorerV3:
         # D3: Per-Kontributor-Beiträge für die konstruktive Ordnungs-Reparatur
         # (§G188 (GEBOTE.md)) — Reset pro Pipeline-Lauf (§V8 (copilot-instructions.md)).
         self._d3_beitraege: dict[str, np.ndarray] = {}
+        self._d3_prio: dict[str, tuple[int, float]] = {}
         self._d3_pre_audio: Any = None
         # §2.64/§2.65 MAS convergence state (reset per restore() call)
         self._phase_pre_snapshot: dict[str, float] = {}
@@ -37288,33 +37289,58 @@ class UnifiedRestorerV3:
                     # Verursacher (lexikografisch verletzend ODER Tier-3/4-Push);
                     # Speicher-Begrenzung max. 8 Beiträge (fehlende ⇒
                     # Fallback-Pfad im Enforcer).
-                    if len(getattr(self, "_d3_beitraege", {})) < 8:
-                        try:
-                            from backend.core.goal_priority_protocol import (
-                                GoalPriorityProtocol as _GPP_d3,
-                            )
-                            from backend.core.strength_calibration_hub import (
-                                ordnungs_faehige_staerke as _ofs_d3,
-                            )
+                    try:
+                        from backend.core.goal_priority_protocol import (
+                            GoalPriorityProtocol as _GPP_d3,
+                        )
+                        from backend.core.strength_calibration_hub import (
+                            ordnungs_faehige_staerke as _ofs_d3,
+                        )
 
-                            _d3_flag = _ofs_d3(_delta) == 0.0 or any(
-                                float(_delta.get(_g, 0.0)) > 0.0 and int(_GPP_d3.HEARING_TIER_MAP.get(_g, 3)) >= 3
+                        _d3_viol = _ofs_d3(_delta) == 0.0
+                        _d3_push = max(
+                            (
+                                float(_delta.get(_g, 0.0))
                                 for _g in _delta
-                            )
-                            if _d3_flag:
-                                _pre_audio_d3 = getattr(self, "_d3_pre_audio", None)
+                                if float(_delta.get(_g, 0.0)) > 0.0 and int(_GPP_d3.HEARING_TIER_MAP.get(_g, 3)) >= 3
+                            ),
+                            default=0.0,
+                        )
+                        if _d3_viol or _d3_push > 0.0:
+                            _pre_audio_d3 = getattr(self, "_d3_pre_audio", None)
+                            if (
+                                isinstance(_pre_audio_d3, np.ndarray)
+                                and isinstance(_post_audio, np.ndarray)
+                                and _pre_audio_d3.shape == _post_audio.shape
+                            ):
+                                if not hasattr(self, "_d3_beitraege"):
+                                    self._d3_beitraege: dict[str, np.ndarray] = {}  # type: ignore[no-redef]
+                                    self._d3_prio: dict[str, tuple[int, float]] = {}  # type: ignore[no-redef]
+                                # Slot-Politik (Befund 27.11.): die 8 groessten
+                                # Pusher behalten (Replace-Smallest, deterministisch
+                                # nach (Prio, Name)) — nicht die ersten 8, sonst
+                                # kassieren Rausch-Pusher die Slots vor den
+                                # Verursachern (Beleg: phase_67 an Position 9
+                                # abgeschnitten). Verletzende Beitraege haben
+                                # Vorrang (Prio 1) vor Pushern (Prio 0).
+                                _d3_prio_neu = (1 if _d3_viol else 0, _d3_push)
+                                _d3_alt = getattr(self, "_d3_prio", {}) or {}
                                 if (
-                                    isinstance(_pre_audio_d3, np.ndarray)
-                                    and isinstance(_post_audio, np.ndarray)
-                                    and _pre_audio_d3.shape == _post_audio.shape
+                                    _phase_delta_pid not in self._d3_beitraege
+                                    and len(self._d3_beitraege) >= 8
+                                    and _d3_alt
                                 ):
-                                    if not hasattr(self, "_d3_beitraege"):
-                                        self._d3_beitraege: dict[str, np.ndarray] = {}  # type: ignore[no-redef]
+                                    _d3_slot = min(_d3_alt, key=lambda _k: (_d3_alt[_k], _k))
+                                    if _d3_alt[_d3_slot] < _d3_prio_neu:
+                                        del self._d3_beitraege[_d3_slot]
+                                        del self._d3_prio[_d3_slot]
+                                if _phase_delta_pid in self._d3_beitraege or len(self._d3_beitraege) < 8:
                                     self._d3_beitraege[_phase_delta_pid] = _post_audio.astype(
                                         np.float32
                                     ) - _pre_audio_d3.astype(np.float32)
-                        except Exception as _d3_exc:
-                            logger.debug("D3-Beitrag '%s' nicht vorgemerkt: %s", _phase_delta_pid, _d3_exc)
+                                    self._d3_prio[_phase_delta_pid] = _d3_prio_neu
+                    except Exception as _d3_exc:
+                        logger.debug("D3-Beitrag '%s' nicht vorgemerkt: %s", _phase_delta_pid, _d3_exc)
 
                     # §8.6g-III Laufende Psycho-Delta-Metriken: negative Delten auf
                     # natuerlichkeit/Authentizitaet/Emotion/Mikrodynamik/Transparenz
@@ -38629,6 +38655,7 @@ class UnifiedRestorerV3:
         self._phase_deltas = {}
         # D3: Per-Kontributor-Beiträge zurücksetzen (§V8 (copilot-instructions.md))
         self._d3_beitraege = {}
+        self._d3_prio = {}
         self._d3_pre_audio = None
         self._mas_fully_achieved = False
         # §Lücke-C HNR-Budget-Tracker: kumulativer HNR-Verlust durch NR-Phasen

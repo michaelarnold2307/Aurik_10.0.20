@@ -150,3 +150,36 @@ def test_probe_die_verletzung_behaelt_wird_abgelehnt() -> None:
         beitrags_probe=lambda _s: dict(VOLL_DELTAS),  # Reparatur ohne Wirkung
     )
     assert res.action == ROLLBACK
+
+
+def test_t14_greedy_nullt_pusher_und_dropper() -> None:
+    """T14-Greedy: kumulative Verletzung aus einzeln zulaessigen Beitraegen.
+    Die Runden nullen erst den groessten Tier-3/4-Pusher (brillanz), dann den
+    Tier-1-Dropper (Never-worsen), bis die gemessene Probe konform ist —
+    unschaedliche Beitraege bleiben erhalten."""
+    deltas = {
+        "pusher": {"brillanz": 0.10},
+        "dropper": {"authentizitaet": 0.10, "natuerlichkeit": -0.003},
+        "helfer": {"authentizitaet": 0.02},
+    }
+    res = WohlklangOrdnungEnforcer().enforce(
+        {"brillanz": 0.10, "authentizitaet": 0.12, "natuerlichkeit": -0.003},
+        beitraege=_beitraege(["pusher", "dropper", "helfer"]),
+        beitrag_deltas=deltas,
+        beitrags_probe=_linear_probe(deltas),
+    )
+    assert res.action == REWEIGHT
+    assert res.gedrosselte_beitraege == {"pusher": 0.0, "dropper": 0.0}
+    assert "helfer" not in res.gedrosselte_beitraege
+
+
+def test_t14_greedy_bounded_faellt_auf_rollback() -> None:
+    """T14-Greedy bounded: hilft kein Nullen (Probe immer verletzend),
+    faellt der alte Fallback (ROLLBACK) ein — keine Endlosschleife."""
+    res = WohlklangOrdnungEnforcer().enforce(
+        VOLL_DELTAS,
+        beitraege=_beitraege(["pusher", "helfer"]),
+        beitrag_deltas=DELTA_SET,
+        beitrags_probe=lambda _s: dict(VOLL_DELTAS),
+    )
+    assert res.action == ROLLBACK
