@@ -59,6 +59,7 @@ _EPSILON = 1e-9
 # keine phasen-individuellen Schwellwerte).
 ACCEPT = "ACCEPT"
 CAP = "CAP"
+REWEIGHT = "REWEIGHT"
 ROLLBACK = "ROLLBACK"
 
 # Feste, deterministische Blend-Stufen für die Kappung des verletzenden
@@ -290,6 +291,8 @@ class OrdnungEnforcementResult:
 
     Attributes:
         action: "ACCEPT" (kein Verstoß — Kandidat bit-identisch unverändert),
+            "REWEIGHT" (D3: konstruktive Per-Kontributor-Drosselung — verletzende
+            Beiträge entfernt, der Rest bleibt; blend_factor 1.0),
             "CAP" (verletzender Anteil gekappt, blend_factor < 1) oder
             "ROLLBACK" (verletzender Anteil zurückgeworfen, blend_factor 0.0,
             Muster: ExcellenceOptimizer-Rollback).
@@ -313,6 +316,7 @@ class OrdnungEnforcementResult:
     enforced_deltas: dict[str, float] = field(default_factory=dict)
     residual_violations: int = 0
     events: list[str] = field(default_factory=list)
+    gedrosselte_beitraege: dict[str, float] = field(default_factory=dict)
     detail: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -326,6 +330,7 @@ class OrdnungEnforcementResult:
             "enforced_deltas": dict(self.enforced_deltas),
             "residual_violations": self.residual_violations,
             "events": list(self.events),
+            "gedrosselte_beitraege": dict(self.gedrosselte_beitraege),
             "detail": self.detail,
         }
 
@@ -364,6 +369,9 @@ class WohlklangOrdnungEnforcer:
         *,
         threshold: float | None = None,
         blend_probe: Callable[[float], dict[str, float] | None] | None = None,
+        beitraege: dict[str, Any] | None = None,
+        beitrag_deltas: dict[str, dict[str, float]] | None = None,
+        beitrags_probe: Callable[[dict[str, float]], dict[str, float] | None] | None = None,
     ) -> OrdnungEnforcementResult:
         """Setzt die Wohlklang-Ordnung für einen Kandidaten durch.
 
@@ -375,6 +383,14 @@ class WohlklangOrdnungEnforcer:
             blend_probe: Optionaler Mess-Callback ``alpha → Deltas bei
                 Blend-Faktor alpha`` für die Kappung. Ohne Probe greift der
                 vollständige Rollback (ExcellenceOptimizer-Muster).
+            beitraege: Optional (D3): {name: Audio-Beitrag} der einzelnen
+                Phasen-/Maßnahmen-Beiträge — Grundlage der Per-Kontributor-
+                Drosselung. Ohne vollständige Beiträge greift der
+                CAP→ROLLBACK-Pfad (unverändert).
+            beitrag_deltas: Optional (D3): {name: Goal-Delta-Vektor} je Beitrag.
+            beitrags_probe: Optional (D3): Mess-Callback
+                ``Stärken → Deltas des rekonstruierten Kandidaten`` für die
+                Akzeptanz-Prüfung des gedrosselten Zustands.
 
         Returns:
             OrdnungEnforcementResult mit Aktion, Blend-Faktor, erzwungenen
@@ -397,6 +413,45 @@ class WohlklangOrdnungEnforcer:
         tier1_goals = sorted({str(v.get("at_cost_of", "")) for v in violations if int(v.get("cost_tier", 0)) == 1})
         tier1_violated = bool(tier1_goals)
         _tier1_note = f"; Ebene-1-Schutz aktiv (nie gegen Ebene 1): {', '.join(tier1_goals)}" if tier1_violated else ""
+
+        # D3: konstruktiver Per-Kontributor-Pfad (Hörordnung §5a
+        # (hoerordnung.instructions.md)) — VOR der Kappung, weil uniformes
+        # Blenden Richtungs-Verletzungen mathematisch nie beheben kann
+        # (Befund 26.11.: Vorzeichen-Muster bleibt bei jedem alpha erhalten).
+        # Stärke-Entscheidung ausschließlich über den zentralen Kalibrierungs-
+        # Hub (§G188 (GEBOTE.md), §V7 (copilot-instructions.md)); Akzeptanz nur
+        # bei Gate-PASS + Never-worsen + Restverletzungen == 0 (streng).
+        if beitraege and beitrag_deltas and beitrags_probe is not None and set(beitrag_deltas) <= set(beitraege):
+            from backend.core.strength_calibration_hub import kalibriere
+
+            staerken: dict[str, float] = {}
+            for _name in sorted(beitrag_deltas):
+                staerken[str(_name)] = float(
+                    kalibriere({str(_name): dict(beitrag_deltas[_name])}, threshold=threshold).get(str(_name), 0.0)
+                )
+            probe = _clean_deltas(beitrags_probe(dict(staerken)))
+            if probe:
+                probe_audit = self._gate.evaluate(probe, threshold=threshold)
+                never_worsen = not any(_v < -_EPSILON for _v in probe.values())
+                if probe_audit.status != VIOLATION and never_worsen:
+                    gedrosselt = {k: v for k, v in staerken.items() if v < 1.0}
+                    return OrdnungEnforcementResult(
+                        action=REWEIGHT,
+                        blend_factor=1.0,
+                        tier1_violated=tier1_violated,
+                        violated_goals=violated,
+                        violations=violations,
+                        enforced_deltas=dict(probe),
+                        residual_violations=0,
+                        gedrosselte_beitraege=dict(gedrosselt),
+                        events=[
+                            "Ordnung erzwungen: konstruktive Per-Kontributor-Drosselung "
+                            f"(blend_factor=1.0) — {', '.join(sorted(gedrosselt)) or 'keine'} "
+                            f"gedrosselt/entfernt ({len(staerken)} Beiträge geprüft); "
+                            f"übrige Beiträge bleiben erhalten{_tier1_note}"
+                        ],
+                        detail=f"{audit.detail} — erzwungen: REWEIGHT (konstruktiv)",
+                    )
 
         # Kappung: feste, absteigende Blend-Stufen (zentrale Stärke-Logik).
         if blend_probe is not None:
@@ -457,6 +512,7 @@ __all__ = [
     "ROLLBACK",
     "VIOLATION",
     "OrdnungEnforcementResult",
+    "REWEIGHT",
     "WohlklangOrdnungEnforcer",
     "WohlklangOrdnungGate",
     "WohlklangOrdnungResult",

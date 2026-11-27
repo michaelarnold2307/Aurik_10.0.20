@@ -1951,6 +1951,10 @@ class UnifiedRestorerV3:
         self._closed_loop_last_strength: float = 1.0
         # §0/§2.46 HF-Hallucination-Guard: per-phase metadata (initialized in _execute_pipeline reset).
         self._phase_metadata_accumulator: dict[str, Any] = {}
+        # D3: Per-Kontributor-Beiträge für die konstruktive Ordnungs-Reparatur
+        # (§G188 (GEBOTE.md)) — Reset pro Pipeline-Lauf (§V8 (copilot-instructions.md)).
+        self._d3_beitraege: dict[str, np.ndarray] = {}
+        self._d3_pre_audio: Any = None
         # §2.64/§2.65 MAS convergence state (reset per restore() call)
         self._phase_pre_snapshot: dict[str, float] = {}
         self._phase_deltas: dict[str, dict] = {}
@@ -17645,18 +17649,62 @@ class UnifiedRestorerV3:
                                         )
                                         return None
 
+                                # D3: Per-Kontributor-Beiträge (Phase-Loop-Sammlung)
+                                # für den konstruktiven Pfad (§G188 (GEBOTE.md),
+                                # Hörordnung §5a (hoerordnung.instructions.md)).
+                                _wo_d3_beitraege = dict(getattr(self, "_d3_beitraege", {}) or {})
+                                _wo_d3_deltas = {
+                                    _pid: dict(_entry.get("delta", {}))
+                                    for _pid, _entry in (getattr(self, "_phase_deltas", {}) or {}).items()
+                                    if _pid in _wo_d3_beitraege and isinstance(_entry, dict)
+                                }
+                                _wo_d3_kandidat: dict[str, Any] = {}
+
+                                def _wo_beitrags_probe(_staerken: dict[str, float]) -> dict[str, float] | None:
+                                    # Rekonstruktion K' = K − Σⱼ(1−sⱼ)·bⱼ; die Probe
+                                    # misst den tatsächlichen rekonstruierten Zustand.
+                                    try:
+                                        _kand = np.array(restored_audio, copy=True, dtype=np.float64)
+                                        for _bname, _bstaerke in sorted(_staerken.items()):
+                                            _b = _wo_d3_beitraege.get(_bname)
+                                            if isinstance(_b, np.ndarray) and _b.shape == _kand.shape:
+                                                _kand -= (1.0 - float(_bstaerke)) * _b.astype(np.float64)
+                                        _kand = _kand.astype(restored_audio.dtype, copy=False)
+                                        _probe_scores = _mg_checker.measure_all(_kand, sample_rate, reference=None)
+                                        if not isinstance(_probe_scores, dict) or not _probe_scores:
+                                            return None
+                                        _wo_d3_kandidat["audio"] = _kand
+                                        return _wo_score_deltas(_input_scores_for_wo, _probe_scores)
+                                    except Exception as _wo_d3_exc:
+                                        logger.debug("D3-Beitrags-Probe fehlgeschlagen: %s", _wo_d3_exc)
+                                        return None
+
                                 _wo_enf = _WOEnforcer_pipeline().enforce(
                                     _wo_pipeline_deltas,
                                     blend_probe=_wo_blend_probe if _wo_shapes_ok else None,
+                                    beitraege=_wo_d3_beitraege or None,
+                                    beitrag_deltas=_wo_d3_deltas or None,
+                                    beitrags_probe=(
+                                        _wo_beitrags_probe
+                                        if _wo_shapes_ok and _wo_d3_beitraege and _wo_d3_deltas
+                                        else None
+                                    ),
                                 )
                                 _wo_applied = False
                                 if _wo_enf.action != "ACCEPT":
                                     if _wo_shapes_ok:
-                                        restored_audio = _wo_blend_ref(
-                                            restored_audio,
-                                            original_audio_for_goals,
-                                            _wo_enf.blend_factor,
-                                        )
+                                        if _wo_enf.action == "REWEIGHT" and isinstance(
+                                            _wo_d3_kandidat.get("audio"), np.ndarray
+                                        ):
+                                            # D3: konstruktiv rekonstruierter Zustand
+                                            # (Per-Kontributor-Drosselung) statt Blend.
+                                            restored_audio = _wo_d3_kandidat["audio"]
+                                        else:
+                                            restored_audio = _wo_blend_ref(
+                                                restored_audio,
+                                                original_audio_for_goals,
+                                                _wo_enf.blend_factor,
+                                            )
                                         # Goal-Scores in den erzwungenen Zustand
                                         # übernehmen — die Scorecard zeigt dann
                                         # den ERZWUNGENEN Zustand (§G8 (copilot-instructions.md)).
@@ -34738,6 +34786,13 @@ class UnifiedRestorerV3:
                 self._phase_pre_snapshot = {}
         else:
             self._phase_pre_snapshot = {}
+        # D3: Pre-Phase-Audio für die Per-Kontributor-Beiträge vormerken
+        # (Kopie — Phasen können in-place mutieren; §G188 (GEBOTE.md)).
+        try:
+            self._d3_pre_audio = audio.copy() if isinstance(audio, np.ndarray) else None
+        except Exception as _d3_pre_exc:
+            logger.debug("D3-Pre-Audio nicht vorgemerkt: %s", _d3_pre_exc)
+            self._d3_pre_audio = None
 
         # §SFT capture_pre_phase — Referenz vor phase.process() für record_phase (non-blocking)
         try:
@@ -37227,6 +37282,40 @@ class UnifiedRestorerV3:
                         "delta": _delta,
                     }
 
+                    # D3: Per-Kontributor-Beitrag für die konstruktive
+                    # Ordnungs-Reparatur vormerken (§G188 (GEBOTE.md), Hörordnung
+                    # §5a (hoerordnung.instructions.md)) — nur potenzielle
+                    # Verursacher (lexikografisch verletzend ODER Tier-3/4-Push);
+                    # Speicher-Begrenzung max. 8 Beiträge (fehlende ⇒
+                    # Fallback-Pfad im Enforcer).
+                    if len(getattr(self, "_d3_beitraege", {})) < 8:
+                        try:
+                            from backend.core.goal_priority_protocol import (
+                                GoalPriorityProtocol as _GPP_d3,
+                            )
+                            from backend.core.strength_calibration_hub import (
+                                ordnungs_faehige_staerke as _ofs_d3,
+                            )
+
+                            _d3_flag = _ofs_d3(_delta) == 0.0 or any(
+                                float(_delta.get(_g, 0.0)) > 0.0 and int(_GPP_d3.HEARING_TIER_MAP.get(_g, 3)) >= 3
+                                for _g in _delta
+                            )
+                            if _d3_flag:
+                                _pre_audio_d3 = getattr(self, "_d3_pre_audio", None)
+                                if (
+                                    isinstance(_pre_audio_d3, np.ndarray)
+                                    and isinstance(_post_audio, np.ndarray)
+                                    and _pre_audio_d3.shape == _post_audio.shape
+                                ):
+                                    if not hasattr(self, "_d3_beitraege"):
+                                        self._d3_beitraege: dict[str, np.ndarray] = {}  # type: ignore[no-redef]
+                                    self._d3_beitraege[_phase_delta_pid] = _post_audio.astype(
+                                        np.float32
+                                    ) - _pre_audio_d3.astype(np.float32)
+                        except Exception as _d3_exc:
+                            logger.debug("D3-Beitrag '%s' nicht vorgemerkt: %s", _phase_delta_pid, _d3_exc)
+
                     # §8.6g-III Laufende Psycho-Delta-Metriken: negative Delten auf
                     # natuerlichkeit/Authentizitaet/Emotion/Mikrodynamik/Transparenz
                     # werden als fruehes Anti-Klinik-Risiko akkumuliert.
@@ -38538,6 +38627,9 @@ class UnifiedRestorerV3:
         # §2.64/§2.65 MAS convergence state reset per pipeline run
         self._phase_pre_snapshot = {}
         self._phase_deltas = {}
+        # D3: Per-Kontributor-Beiträge zurücksetzen (§V8 (copilot-instructions.md))
+        self._d3_beitraege = {}
+        self._d3_pre_audio = None
         self._mas_fully_achieved = False
         # §Lücke-C HNR-Budget-Tracker: kumulativer HNR-Verlust durch NR-Phasen
         self._cumulative_hnr_loss_db = 0.0
