@@ -331,6 +331,9 @@ if "ExcellenceResult" not in globals():
         core_guard_regressions: list[str] = field(default_factory=list)
         step_rejections: list[str] = field(default_factory=list)  # §T6-1(A)
         pareto_conflicts: list[str] = field(default_factory=list)
+        massnahmen_deltas: dict[str, dict[str, float]] = field(
+            default_factory=dict
+        )  # D1: Attribution je Maßnahme (§G188 (GEBOTE.md))
 
         def summary(self) -> str:
             return (
@@ -385,6 +388,98 @@ def _core_regressions_between(before: Any, after: Any) -> list[str]:
         if np.isfinite(_b) and np.isfinite(_a) and (_a < _b - _CORE_DROP_THRESHOLD):
             regs.append(f"{_g}:{_b:.3f}->{_a:.3f}")
     return regs
+
+
+def _ordnung_verletzt_kumulativ(ziel_deltas: dict[str, float]) -> bool:
+    """Lexikografische Ordnung des Delta-Vektors verletzt? (D1, §G188/§G190 (GEBOTE.md, Kat. XXV)).
+
+    Nutzt ausschließlich die zentrale Stärke-Logik des Kalibrierungs-Hubs —
+    keine zweite Tier-Tabelle, keine neuen Schwellwerte (§V7 (copilot-instructions.md)),
+    Layout-EINE-Quelle §G9 (copilot-instructions.md).
+    """
+    if not ziel_deltas:
+        return False
+    from backend.core.strength_calibration_hub import ordnungs_faehige_staerke
+
+    return ordnungs_faehige_staerke(ziel_deltas) == 0.0
+
+
+def _d1_kumulativer_ordnungs_guard(
+    result: ExcellenceResult,
+    step_name: str,
+    pre_out: np.ndarray,
+    out_new: np.ndarray,
+    goals_pre: Any,
+    goals_new: Any,
+    goals_ursprung: Any,
+    checker: Any,
+    sample_rate: int,
+) -> tuple[np.ndarray, Any]:
+    """D1: kumulativer lexikografischer Ordnungs-Check nach jeder Maßnahme.
+
+    Prüft den kumulativen Goal-Delta-Vektor (gegen den Zustand vor Maßnahme 1)
+    über das kanonische Gate (Hörordnung §5 (hoerordnung.instructions.md),
+    §G188/§G190 (GEBOTE.md, Kat. XXV), §V7 (copilot-instructions.md)). Verletzt
+    eine Maßnahme die lexikografische Dominanz kumulativ, wird sie verworfen
+    (Stärke 0) oder ihr Beitrag einmalig mit dem Hub-Faktor gedrosselt
+    (Posterior-Zuverlässigkeit bei Konflikt-Unsicherheit, §G188 (GEBOTE.md)) —
+    nie über feste Prozent-Kappen je Medium/Inhalt.
+
+    Ergänzt den T6-1(A)-Kernziel-Guard (`_core_regressions_between`) um die
+    lexikografische Dominanz (brillanz/separation/transparenz waren dort
+    nicht getrackt — D1-Ist-Lücke); beide Guards greifen, ohne einander zu
+    ersetzen (T15). Deterministisch (§G5 (copilot-instructions.md)): genau ein
+    Re-Anwendungs-Versuch, kein RNG, kein Zeitbezug.
+    """
+    if checker is None or goals_new is None or goals_ursprung is None:
+        return out_new, goals_new
+    from backend.core.wohlklang_ordnung_gate import compute_goal_deltas
+
+    try:
+        delta_kum = compute_goal_deltas(goals_ursprung, goals_new)
+    except Exception as _d1_exc:
+        logger.debug("D1 kumulative Ordnungs-Prüfung fehlgeschlagen: %s", _d1_exc)
+        return out_new, goals_new
+    if not delta_kum:
+        return out_new, goals_new
+    # Maßnahmen-Beitrag für die Attribution aufzeichnen (§V6 (copilot-instructions.md)):
+    # die Deltas JE Maßnahme werden sichtbar —
+    # schließt das Attribution-Gap der Modul-Audit-Auswertung (26.11.:
+    # Verletzungs-Push ohne sichtbaren Phasen-Eintrag).
+    delta_lokal: dict[str, float] = {}
+    try:
+        delta_lokal = compute_goal_deltas(goals_pre, goals_new)
+        if isinstance(getattr(result, "massnahmen_deltas", None), dict):
+            result.massnahmen_deltas[str(step_name)] = delta_lokal
+    except Exception as _d1_attr_exc:
+        logger.debug("D1 Maßnahmen-Attribution '%s' nicht aufgezeichnet: %s", step_name, _d1_attr_exc)
+    if not _ordnung_verletzt_kumulativ(delta_kum):
+        return out_new, goals_new
+    logger.warning(
+        "D1 Ordnungs-Prüfung: '%s' verletzt kumulativ die lexikografische Ordnung — Drosselung/Verwerfung",
+        step_name,
+    )
+    if delta_lokal and _ordnung_verletzt_kumulativ(delta_lokal):
+        # Die Maßnahme selbst trägt das Verletzungs-Muster ⇒ Stärke 0 (§G188 (GEBOTE.md)).
+        result.step_rejections.append(f"{step_name}[d1_ordnung]")
+        return pre_out, goals_pre
+    # T14-Fall: einzeln zulässig, kumulativ verletzend ⇒ Hub-Faktor, genau EIN
+    # Re-Anwendungs-Versuch (deterministisch, §G5 (copilot-instructions.md)).
+    from backend.core.strength_calibration_hub import evidenz_skalierte_staerke
+
+    faktor = evidenz_skalierte_staerke(1.0)  # Posterior bei maximaler Konflikt-Unsicherheit (Dosierungs-Konvention)
+    out_skaliert = pre_out + faktor * (out_new - pre_out)
+    try:
+        goals_skaliert = checker.measure_all(out_skaliert.astype(pre_out.dtype), sample_rate)
+        delta_kum_s = compute_goal_deltas(goals_ursprung, goals_skaliert)
+        if not _ordnung_verletzt_kumulativ(delta_kum_s):
+            if isinstance(getattr(result, "massnahmen_deltas", None), dict):
+                result.massnahmen_deltas[f"{step_name}:gedrosselt"] = compute_goal_deltas(goals_pre, goals_skaliert)
+            return out_skaliert, goals_skaliert
+    except Exception as _d1_exc:
+        logger.debug("D1 Re-Anwendung '%s' fehlgeschlagen: %s", step_name, _d1_exc)
+    result.step_rejections.append(f"{step_name}[d1_kumulativ]")
+    return pre_out, goals_pre
 
 
 def _t61_guarded_transition(
@@ -1077,6 +1172,9 @@ class ExcellenceOptimizer:
             except Exception as _gm_exc:
                 logger.warning("T6-1(A): Initiale Kernziel-Messung fehlgeschlagen: %s", _gm_exc)
 
+        # D1: kumulativer Referenz-Zustand vor Maßnahme 1 (§G188 (GEBOTE.md), §V7 (copilot-instructions.md))
+        _goals_ursprung = _goals_step
+
         # 1. Spectral Continuity Enhancement
         if self.apply_continuity and ctx.needs_continuity_fix:
             _pre_step = out.copy()
@@ -1102,6 +1200,17 @@ class ExcellenceOptimizer:
                 logger.warning("ExcellenceOptimizer: continuity fehlgeschlagen: %s", exc)
             out, _goals_step = _t61_guarded_transition(
                 result, "spectral_continuity", _pre_step, out, _goals_pre_step, _step_checker, self.sample_rate
+            )
+            out, _goals_step = _d1_kumulativer_ordnungs_guard(
+                result,
+                "spectral_continuity",
+                _pre_step,
+                out,
+                _goals_pre_step,
+                _goals_step,
+                _goals_ursprung,
+                _step_checker,
+                self.sample_rate,
             )
 
         # 2. Micro-Dynamic Re-injection
@@ -1140,6 +1249,17 @@ class ExcellenceOptimizer:
             out, _goals_step = _t61_guarded_transition(
                 result, "micro_dynamics", _pre_step, out, _goals_pre_step, _step_checker, self.sample_rate
             )
+            out, _goals_step = _d1_kumulativer_ordnungs_guard(
+                result,
+                "micro_dynamics",
+                _pre_step,
+                out,
+                _goals_pre_step,
+                _goals_step,
+                _goals_ursprung,
+                _step_checker,
+                self.sample_rate,
+            )
 
         # 3. Harmonic Reinforcement
         if self.apply_harmonic_boost and ctx.needs_harmonic_boost:
@@ -1166,6 +1286,17 @@ class ExcellenceOptimizer:
             out, _goals_step = _t61_guarded_transition(
                 result, "harmonic_boost", _pre_step, out, _goals_pre_step, _step_checker, self.sample_rate
             )
+            out, _goals_step = _d1_kumulativer_ordnungs_guard(
+                result,
+                "harmonic_boost",
+                _pre_step,
+                out,
+                _goals_pre_step,
+                _goals_step,
+                _goals_ursprung,
+                _step_checker,
+                self.sample_rate,
+            )
 
         # 4. OLA Edge Crossfade
         if self.apply_ola_edges:
@@ -1180,6 +1311,17 @@ class ExcellenceOptimizer:
                 logger.warning("ExcellenceOptimizer: ola_crossfade fehlgeschlagen: %s", exc)
             out, _goals_step = _t61_guarded_transition(
                 result, "ola_crossfade", _pre_step, out, _goals_pre_step, _step_checker, self.sample_rate
+            )
+            out, _goals_step = _d1_kumulativer_ordnungs_guard(
+                result,
+                "ola_crossfade",
+                _pre_step,
+                out,
+                _goals_pre_step,
+                _goals_step,
+                _goals_ursprung,
+                _step_checker,
+                self.sample_rate,
             )
 
         # §2.34 GoalPriorityProtocol: Pareto-Konflikt-Logging (MOO, §2.5)

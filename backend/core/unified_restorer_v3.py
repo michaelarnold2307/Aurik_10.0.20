@@ -92,14 +92,14 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-# §G14/D-K3-110 Modus B (Ablations-Audit, research-only): Umgebungs-Variable
+# §G14 (copilot-instructions.md)/D-K3-110 Modus B (Ablations-Audit, research-only): Umgebungs-Variable
 # zum deterministischen Auslassen einzelner Phasen im Phasen-Plan. Ohne die
 # Variable ist das Produktionsverhalten bit-identisch unverändert.
 _AUSLASSUNG_ENV = "AURIK_PHASE_AUSLASSEN"
 
 
 def phase_auslassungen_anwenden(selected_phases: list[str], roh: str) -> list[str]:
-    """Entfernt die per Komma getrennten Phasen-IDs aus der Auswahl (reine Funktion, §G5).
+    """Entfernt die per Komma getrennten Phasen-IDs aus der Auswahl (reine Funktion, §G5 (copilot-instructions.md)).
 
     Research-only für das Ablations-Audit (D-K3-110): gleicher Input ⇒ gleiche
     Auswahl; Reihenfolge bleibt erhalten; unbekannte IDs werden gewarnt und
@@ -120,6 +120,7 @@ def phase_auslassungen_anwenden(selected_phases: list[str], roh: str) -> list[st
     if unbekannt:
         logger.warning("§AUSLASSUNG: unbekannte Phasen-IDs ignoriert: %s", unbekannt)
     return [p for p in selected_phases if p not in namen]
+
 
 # §Perf: Session-scoped Cache für _fast_goal_snapshot — wird zu Beginn jedes restore()-Aufrufs
 # geleert. Schlüssel = (id(audio), shape, sr, material_type); id() ist innerhalb einer
@@ -14979,7 +14980,7 @@ class UnifiedRestorerV3:
             transfer_chain=_bw_transfer_chain or None,
         )
 
-        # §2.60 + §G14 STCG Post-Pipeline: Final inter-channel verification after all phases.
+        # §2.60 + §G14 (copilot-instructions.md) STCG Post-Pipeline: Final inter-channel verification after all phases.
         # Multi-Point-Verifikation + Retry-Loop (bis zu 3 Versuche, G14/G48/G49).
         # Integriert StereoDriftState: akkumuliert Lag-Deltas über Chunk-basierte Phasen.
         # §v10.15: Measurement uses STCG._verify_lag_multi_point (25%/50%/75% windows,
@@ -15026,7 +15027,7 @@ class UnifiedRestorerV3:
                     # 195 ms lag variation across a single recording.
                     if _lag_spread > 1000:
                         logger.info(
-                            "§G14 Post-Pipeline STCG: spread=%d samples (%.0f ms) > 1000 — "
+                            "§G14 (copilot-instructions.md) Post-Pipeline STCG: spread=%d samples (%.0f ms) > 1000 — "
                             "FALSE POSITIVE, skipping correction",
                             int(_lag_spread),
                             _lag_spread / sample_rate * 1000,
@@ -15035,14 +15036,14 @@ class UnifiedRestorerV3:
 
                     if abs(_lag_pre) <= _RESIDUAL_THRESHOLD_SAMPLES:
                         logger.debug(
-                            "§G14 Post-Pipeline STCG: residual lag=%d samples (%.1f ms) — below Schwelle, ueberspringen",
+                            "§G14 (copilot-instructions.md) Post-Pipeline STCG: residual lag=%d samples (%.1f ms) — below Schwelle, ueberspringen",
                             _lag_pre,
                             _lag_pre / sample_rate * 1000,
                         )
                         break
 
                     logger.info(
-                        "§G14 Post-Pipeline STCG Wiederholung %d/%d: pre-lag=%d samples (%.1f ms, spread=%d) — correcting",
+                        "§G14 (copilot-instructions.md) Post-Pipeline STCG Wiederholung %d/%d: pre-lag=%d samples (%.1f ms, spread=%d) — correcting",
                         _retry_g14 + 1,
                         _MAX_RETRIES_G14,
                         _lag_pre,
@@ -15060,7 +15061,7 @@ class UnifiedRestorerV3:
                     _lag_post = _lag_profile_post["median_lag"]
 
                     logger.info(
-                        "§G14 Post-Pipeline STCG: post-lag=%d samples (%.1f ms, spread=%d)",
+                        "§G14 (copilot-instructions.md) Post-Pipeline STCG: post-lag=%d samples (%.1f ms, spread=%d)",
                         _lag_post,
                         _lag_post / sample_rate * 1000,
                         _lag_profile_post.get("max_spread", 0),
@@ -15071,7 +15072,7 @@ class UnifiedRestorerV3:
 
                     if _retry_g14 == _MAX_RETRIES_G14 - 1:
                         logger.warning(
-                            "§G14 Post-Pipeline STCG: %d retries exhausted — residual lag=%d samples (%.1f ms)",
+                            "§G14 (copilot-instructions.md) Post-Pipeline STCG: %d retries exhausted — residual lag=%d samples (%.1f ms)",
                             _MAX_RETRIES_G14,
                             _lag_post,
                             _lag_post / sample_rate * 1000,
@@ -16719,6 +16720,15 @@ class UnifiedRestorerV3:
                             logger.debug("ExcellenceOptimizer: Musical Goals re-verification passed")
                     except Exception as _ex_rv_exc:
                         logger.debug("ExcellenceOptimizer re-verification uebersprungen: %s", _ex_rv_exc)
+                # D1-Attribution: Maßnahmen-Deltas je Excellence-Schritt sichtbar
+                # machen (§V6 (copilot-instructions.md), §G188 (GEBOTE.md)) —
+                # schließt das Attribution-Gap der Modul-Audit-Auswertung
+                # (26.11.: Verletzungs-Push ohne sichtbaren Phasen-Eintrag).
+                if _excellence_result is not None and getattr(_excellence_result, "massnahmen_deltas", None):
+                    if not hasattr(self, "_phase_deltas"):
+                        self._phase_deltas: dict[str, dict] = {}  # type: ignore[no-redef]
+                    for _ex_step, _ex_delta in _excellence_result.massnahmen_deltas.items():
+                        self._phase_deltas[f"excellence:{_ex_step}"] = {"delta": dict(_ex_delta)}
             except Exception as _ex_exc:
                 logger.warning("ExcellenceOptimizer nicht verfügbar — DSP-Ersatzpfad aktiv: %s", _ex_exc)
                 # Guaranteed DSP-Fallback: Presence enhancement + NaN-Guard (§Checkliste §3.x)
@@ -23288,8 +23298,6 @@ class UnifiedRestorerV3:
                 "frisson_goosebumps_recovery": (self._phase_metadata_accumulator or {}).get(
                     "frisson_goosebumps_recovery"
                 ),
-                # §2.64 Per-Phase Goal-Deltas (DSP-proxy, non-blocking)
-                "phase_deltas": dict(getattr(self, "_phase_deltas", {})),
                 "wall_budget_quality_guard_events": list(
                     (self._phase_metadata_accumulator or {}).get("wall_budget_quality_guard_events", [])
                 ),
@@ -40665,7 +40673,7 @@ class UnifiedRestorerV3:
                     _forbidden_final_hits,
                 )
 
-        # §G14/D-K3-110 Modus B (Ablations-Audit, research-only): Einzel-Phasen
+        # §G14 (copilot-instructions.md)/D-K3-110 Modus B (Ablations-Audit, research-only): Einzel-Phasen
         # über die Umgebung auslassen — kein Produktionsverhalten ohne Variable.
         _auslass_roh = os.environ.get(_AUSLASSUNG_ENV, "").strip()
         if _auslass_roh:
@@ -41492,9 +41500,7 @@ class UnifiedRestorerV3:
                             str(phase_id), _own_rss_gb, float(_vm_pre.total) / (1024.0**3)
                         )
                     except Exception as _ram_plan_exc:
-                        logger.debug(
-                            "§2.24 RAM-Planung nicht verfügbar (unkritisch): %s", _ram_plan_exc
-                        )
+                        logger.debug("§2.24 RAM-Planung nicht verfügbar (unkritisch): %s", _ram_plan_exc)
                     if _soll_ram_defer:
                         logger.warning(
                             "§2.24 RAM-Planung: %s wird deferred (Projektion %.2f GB > Budget) — deterministisch",
@@ -41503,9 +41509,7 @@ class UnifiedRestorerV3:
                         )
                         skipped.append(phase_id)
                         deferred.append(phase_id)
-                        _record_oom_probe(
-                            "phase_deferred_ram_plan", phase_id, projektion_gb=float(_ram_proj_gb)
-                        )
+                        _record_oom_probe("phase_deferred_ram_plan", phase_id, projektion_gb=float(_ram_proj_gb))
                         continue
                     if _avail_pre < 4.0:
                         logger.warning(
@@ -45735,7 +45739,11 @@ class UnifiedRestorerV3:
                     _lag_correction_applied = True
                     _lag_abs = abs(_lp2a_lag)
                     if _lag_abs >= _orig_len:
-                        logger.warning("§G14 Lag-Correction: lag %d ≥ audio length %d — skipping", _lag_abs, _orig_len)
+                        logger.warning(
+                            "§G14 (copilot-instructions.md) Lag-Correction: lag %d ≥ audio length %d — skipping",
+                            _lag_abs,
+                            _orig_len,
+                        )
                         break
                     # §v10.0.4 Crossfade-Padding: verhindert "Ghost-Echo" durch harte Schnittkante
                     _xfade_len = min(_lag_abs // 4, 4800)  # max 100ms Crossfade @ 48kHz
@@ -45756,7 +45764,7 @@ class UnifiedRestorerV3:
                     # §Verifikation: Nach Korrektur erneut messen
                     _lp2a_lag_verify = _gcc_lag(current_audio, sample_rate)
                     logger.info(
-                        "§G14 Lag-Correction Versuch %d/%d: %d→%d samples (%.1f→%.1f ms)",
+                        "§G14 (copilot-instructions.md) Lag-Correction Versuch %d/%d: %d→%d samples (%.1f→%.1f ms)",
                         _lag_attempt + 1,
                         _MAX_LAG_CORRECTION_ATTEMPTS,
                         _lp2a_lag,
@@ -45766,7 +45774,7 @@ class UnifiedRestorerV3:
                     )
                     if abs(_lp2a_lag_verify) <= _MIN_CORRECTABLE_LAG:
                         logger.info(
-                            "§G14 Lag-Correction: VERIFIED — residual %d samples < %d Schwelle",
+                            "§G14 (copilot-instructions.md) Lag-Correction: VERIFIED — residual %d samples < %d Schwelle",
                             _lp2a_lag_verify,
                             _MIN_CORRECTABLE_LAG,
                         )
@@ -45776,7 +45784,7 @@ class UnifiedRestorerV3:
                     _lp2a_lag = _lp2a_lag_verify
                     if _lag_attempt == _MAX_LAG_CORRECTION_ATTEMPTS - 1:
                         logger.warning(
-                            "§G14 Lag-Correction: MAX_ATTEMPTS reached — residual %d samples (%.1f ms). "
+                            "§G14 (copilot-instructions.md) Lag-Correction: MAX_ATTEMPTS reached — residual %d samples (%.1f ms). "
                             "STCG behandelt residuale per-Chunk-Variationen.",
                             _lp2a_lag,
                             _lp2a_lag / sample_rate * 1000,

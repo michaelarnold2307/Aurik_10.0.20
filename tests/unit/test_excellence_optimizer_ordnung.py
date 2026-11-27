@@ -1,0 +1,170 @@
+"""Unit-Tests für D1: lexikografischer kumulativer Ordnungs-Check im ExcellenceOptimizer.
+
+Vertragstests T2–T5, T14–T15 des Rekalibrierungs-Designs
+(`docs/reports/current/2026-11-26_rekalibrierung_design_lexikografische_staerke.md`)
+und des D1-Verdrahtungsplans
+(`docs/reports/current/2026-11-26_d1_verdrahtungsplan_lexikografisches_constraint.md`).
+Rein funktional mit synthetischen Goal-Vektoren — keine Modelle, kein Audio-Content.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from backend.core.excellence_optimizer import (
+    ExcellenceResult,
+    _core_regressions_between,
+    _d1_kumulativer_ordnungs_guard,
+    _ordnung_verletzt_kumulativ,
+)
+
+
+class _FakeChecker:
+    """Goal-Messer mit vordefinierter Folge (für den Re-Anwendungs-Versuch)."""
+
+    def __init__(self, folge: list[dict[str, float]]) -> None:
+        self._folge = list(folge)
+        self.aufrufe = 0
+
+    def measure_all(self, audio: np.ndarray, sample_rate: int) -> dict[str, float]:
+        self.aufrufe += 1
+        if not self._folge:
+            raise AssertionError("unerwarteter measure_all-Aufruf")
+        if len(self._folge) == 1:
+            return dict(self._folge[0])
+        return dict(self._folge.pop(0))
+
+
+def _audio(wert: float = 0.5) -> np.ndarray:
+    return np.full(4, wert, dtype=np.float32)
+
+
+URSPRUNG = {"authentizitaet": 0.80, "natuerlichkeit": 0.80, "brillanz": 0.40}
+
+
+def test_ordnung_verletzt_kumulativ() -> None:
+    """Basis-Helper: Verletzungs-Erkennung über das kanonische Gate."""
+    assert _ordnung_verletzt_kumulativ({"brillanz": 0.10, "authentizitaet": -0.20})
+    assert not _ordnung_verletzt_kumulativ({"brillanz": 0.02})
+    assert not _ordnung_verletzt_kumulativ({})
+
+
+def test_t2_massnahme_selbst_verletzend_wird_verworfen() -> None:
+    """T2: Maßnahme, die kumulativ Stufe 1 senkt ⇒ verworfen (Stärke 0)."""
+    result = ExcellenceResult()
+    pre = _audio(0.5)
+    new = _audio(0.7)
+    goals_pre = dict(URSPRUNG)
+    goals_new = {"authentizitaet": 0.70, "natuerlichkeit": 0.80, "brillanz": 0.50}  # brillanz↑ authentizitaet↓
+    out, goals = _d1_kumulativer_ordnungs_guard(
+        result, "harmonic_boost", pre, new, goals_pre, goals_new, URSPRUNG, _FakeChecker([]), 48000
+    )
+    assert np.array_equal(out, pre)
+    assert goals == goals_pre
+    assert "harmonic_boost[d1_ordnung]" in result.step_rejections
+
+
+def test_t3_reine_verbesserung_bleibt() -> None:
+    """T3: Maßnahme, die nur Tier-4 ohne Kosten verbessert ⇒ unverändert."""
+    result = ExcellenceResult()
+    pre = _audio(0.5)
+    new = _audio(0.7)
+    goals_pre = dict(URSPRUNG)
+    goals_new = {"authentizitaet": 0.80, "natuerlichkeit": 0.80, "brillanz": 0.42}
+    out, goals = _d1_kumulativer_ordnungs_guard(
+        result, "harmonic_boost", pre, new, goals_pre, goals_new, URSPRUNG, _FakeChecker([]), 48000
+    )
+    assert np.array_equal(out, new)
+    assert goals == goals_new
+    assert result.step_rejections == []
+    # Attribution wird trotzdem aufgezeichnet (§V6 (copilot-instructions.md))
+    assert "harmonic_boost" in result.massnahmen_deltas
+
+
+def test_t4_deterministisch() -> None:
+    """T4: identischer Input ⇒ identische Entscheidung (§G5 (copilot-instructions.md))."""
+
+    def einmal() -> tuple[np.ndarray, dict[str, float], list[str]]:
+        result = ExcellenceResult()
+        pre = _audio(0.5)
+        new = _audio(0.7)
+        goals_pre = dict(URSPRUNG)
+        goals_new = {"authentizitaet": 0.70, "natuerlichkeit": 0.80, "brillanz": 0.50}
+        out, goals = _d1_kumulativer_ordnungs_guard(
+            result, "harmonic_boost", pre, new, goals_pre, goals_new, URSPRUNG, _FakeChecker([]), 48000
+        )
+        return out, goals, list(result.step_rejections)
+
+    out_a, goals_a, rej_a = einmal()
+    out_b, goals_b, rej_b = einmal()
+    assert np.array_equal(out_a, out_b)
+    assert goals_a == goals_b
+    assert rej_a == rej_b
+
+
+def test_t5_verwerfung_kehrt_bitgenau_zum_vor_zustand_zurueck() -> None:
+    """T5: Never-worsen — die Projektion fügt keine neuen Drops ein."""
+    result = ExcellenceResult()
+    pre = _audio(0.5)
+    new = _audio(0.7)
+    goals_pre = {"authentizitaet": 0.80, "natuerlichkeit": 0.80, "brillanz": 0.40}
+    goals_new = {"authentizitaet": 0.70, "natuerlichkeit": 0.80, "brillanz": 0.50}
+    out, goals = _d1_kumulativer_ordnungs_guard(
+        result, "micro_dynamics", pre, new, goals_pre, goals_new, goals_pre, _FakeChecker([]), 48000
+    )
+    assert np.array_equal(out, pre)  # bitgenau der Vor-Zustand
+    assert goals == goals_pre
+
+
+def test_t14_kumulative_verletzung_durch_einzeln_zulaessige_schritte() -> None:
+    """T14: Schritt 1 einzeln zulässig (Tier-1-Tausch), Schritt 2 einzeln
+    zulässig — kumulativ verletzend ⇒ Schritt 2 wird nicht unverändert gehalten."""
+    checker = _FakeChecker([{"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.45}])
+    result = ExcellenceResult()
+    pre2 = _audio(0.5)
+    new2 = _audio(0.7)
+    goals_pre2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.40}  # nach Schritt 1
+    goals_new2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.50}  # Schritt 2: brillanz↑
+    out, goals = _d1_kumulativer_ordnungs_guard(
+        result, "harmonic_boost", pre2, new2, goals_pre2, goals_new2, URSPRUNG, checker, 48000
+    )
+    # Schritt 2 ist nicht unverändert: entweder gedrosselt (Skalierungs-Pfad)
+    # oder verworfen (T14-Fallback) — nie roh übernommen.
+    assert not (np.array_equal(out, new2) and goals == goals_new2)
+    assert result.step_rejections or checker.aufrufe == 1
+
+
+def test_t14_skalierungspfad_akzeptiert_konformes_ergebnis() -> None:
+    """T14 positiver Pfad: der gedrosselte Zustand ist ordnungskonform ⇒ akzeptiert."""
+    # Ursprung mit natuerlichkeit 0.83; der Schritt-Zustand liegt bei 0.82
+    # (kumulativer Drop) und pusht brillanz 0.40 → 0.50 ⇒ kumulativ verletzend.
+    # Lokal ändert der Schritt nur brillanz ⇒ Skalierungs-Pfad.
+    goals_ursprung = {"authentizitaet": 0.85, "natuerlichkeit": 0.83, "brillanz": 0.40}
+    goals_pre = {"authentizitaet": 0.85, "natuerlichkeit": 0.82, "brillanz": 0.40}
+    goals_new = {"authentizitaet": 0.85, "natuerlichkeit": 0.82, "brillanz": 0.50}  # lokal: nur brillanz↑
+    # Der gedrosselte Zustand stellt natuerlichkeit auf Ursprungs-Niveau wieder
+    # her (0.83) und lässt brillanz moderat steigen (0.42) ⇒ konform.
+    goals_gedrosselt = {"authentizitaet": 0.85, "natuerlichkeit": 0.83, "brillanz": 0.42}
+    checker = _FakeChecker([goals_gedrosselt])
+    result = ExcellenceResult()
+    pre = _audio(0.5)
+    new = _audio(0.7)
+    out, goals = _d1_kumulativer_ordnungs_guard(
+        result, "harmonic_boost", pre, new, goals_pre, goals_new, goals_ursprung, checker, 48000
+    )
+    assert checker.aufrufe == 1
+    assert goals == goals_gedrosselt
+    assert not np.array_equal(out, pre)  # gedrosselt statt verworfen
+    assert "harmonic_boost:gedrosselt" in result.massnahmen_deltas
+    assert result.step_rejections == []
+
+
+def test_t15_core_guard_unveraendert() -> None:
+    """T15: der T6-1(A)-Kernziel-Guard bleibt unverändert (Regression)."""
+    before = {"authentizitaet": 0.80, "natuerlichkeit": 0.80}
+    after = {"authentizitaet": 0.70, "natuerlichkeit": 0.80}
+    regs = _core_regressions_between(before, after)
+    assert regs == ["authentizitaet:0.800->0.700"]
+    # Kleiner Drop unterhalb der Schwelle (0.05) ⇒ keine Regression
+    after_klein = {"authentizitaet": 0.78, "natuerlichkeit": 0.80}
+    assert _core_regressions_between(before, after_klein) == []
