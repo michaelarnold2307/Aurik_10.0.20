@@ -116,29 +116,52 @@ def test_t5_verwerfung_kehrt_bitgenau_zum_vor_zustand_zurueck() -> None:
     assert goals == goals_pre
 
 
-def test_t14_geerbte_verletzung_laesst_massnahme_unberuehrt() -> None:
-    """T14 (Befund 27.11.): Schritt 1 einzeln zulaessig (Tier-1-Tausch),
-    Schritt 2 einzeln zulaessig — kumulativ verletzend. Da Schritt 2 die
-    Verletzung nur ERBT (lokal unschuldig), bleibt er UNVERAENDERT; die
-    kumulative Reparatur liegt bei D3 (Enforcer, REWEIGHT)."""
-    checker = _FakeChecker([])  # darf nicht gerufen werden (kein Skalierungs-Pfad mehr)
+def test_t14_trigger_wird_zurueckgenommen() -> None:
+    """T14-Trigger: Schritt 2 loest die kumulative Verletzung AUS (Vor-Zustand
+    war konform) ⇒ Ruecknahme stellt den verifiziert konformen Vor-Zustand
+    exakt wieder her — auch wenn der lokale Delta des Schritts unschuldig ist."""
+    checker = _FakeChecker([])  # kein Skalierungs-Pfad mehr
     result = ExcellenceResult()
     pre2 = _audio(0.5)
     new2 = _audio(0.7)
-    goals_pre2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.40}  # nach Schritt 1
-    goals_new2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.50}  # Schritt 2: brillanz↑
+    goals_pre2 = {
+        "authentizitaet": 0.85,
+        "natuerlichkeit": 0.75,
+        "brillanz": 0.40,
+    }  # Vor-Zustand konform (Tier-1-Tausch)
+    goals_new2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.50}  # Schritt 2 loest aus
     out, goals = _d1_kumulativer_ordnungs_guard(
         result, "harmonic_boost", pre2, new2, goals_pre2, goals_new2, URSPRUNG, checker, 48000
     )
-    assert np.array_equal(out, new2)  # Maßnahme bleibt unverändert
+    assert np.array_equal(out, pre2)  # Trigger zurueckgenommen
+    assert goals == goals_pre2
+    assert "harmonic_boost[d1_trigger]" in result.step_rejections
+    assert checker.aufrufe == 0
+
+
+def test_t14_geerbte_verletzung_bleibt() -> None:
+    """T14-Geerbt: der Vor-Zustand ist bereits verletzend und der Schritt ist
+    lokal unschuldig ⇒ die Massnahme bleibt (kein Kassieren Unschuldiger,
+    Re-Sweep-1-Lesson 5→8); Reparatur liegt bei D3."""
+    checker = _FakeChecker([])  # darf nicht gerufen werden
+    result = ExcellenceResult()
+    pre2 = _audio(0.5)
+    new2 = _audio(0.7)
+    # Vor-Zustand bereits verletzend: brillanz↑ auf Kosten natuerlichkeit↓
+    goals_pre2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.50}
+    goals_new2 = {"authentizitaet": 0.85, "natuerlichkeit": 0.75, "brillanz": 0.55}  # lokal: nur brillanz↑
+    out, goals = _d1_kumulativer_ordnungs_guard(
+        result, "harmonic_boost", pre2, new2, goals_pre2, goals_new2, URSPRUNG, checker, 48000
+    )
+    assert np.array_equal(out, new2)  # Massnahme bleibt unveraendert
     assert goals == goals_new2
-    assert result.step_rejections == []  # kein Kassieren unschuldiger Maßnahmen
-    assert checker.aufrufe == 0  # kein Re-Anwendungs-Versuch
+    assert result.step_rejections == []
+    assert checker.aufrufe == 0
 
 
 def test_t14_nur_lokal_verletzende_werden_kassiert() -> None:
-    """T14-Gegenprobe: eine lokal verletzende Maßnahme WIRD weiterhin kassiert
-    (die Verschärfung betrifft nur geerbte Verletzungen)."""
+    """T14-Gegenprobe: eine lokal verletzende Massnahme WIRD kassiert
+    (allein verletzend kann nur schaden)."""
     result = ExcellenceResult()
     pre = _audio(0.5)
     new = _audio(0.7)

@@ -459,18 +459,28 @@ def _d1_kumulativer_ordnungs_guard(
         "D1 Ordnungs-Prüfung: '%s' verletzt kumulativ die lexikografische Ordnung — Drosselung/Verwerfung",
         step_name,
     )
+    # D1-Trigger-Semantik (Re-Sweep 3, 27.11.): drei Faelle, eine Regel —
+    # zurueckgenommen wird NUR, was die Verletzung ausloest ODER allein traegt;
+    # geerbte Verletzungen kassieren keine Unschuldigen (Re-Sweep 1: 5→8).
     if delta_lokal and _ordnung_verletzt_kumulativ(delta_lokal):
-        # Die Massnahme selbst traegt das Verletzungs-Muster => Staerke 0 (§G188 (GEBOTE.md)).
+        # Allein verletzend: kann nur schaden — immer zuruecknehmen (§G188 (GEBOTE.md)).
         result.step_rejections.append(f"{step_name}[d1_ordnung]")
         return pre_out, goals_pre
-    # T14-Fall (erbte Verletzung): die Massnahme selbst ist unschuldig — der
-    # Verstoss ist von frueheren Beitraegen geerbt. Befund 27.11. (Re-Sweep):
-    # Kassieren unschuldiger Massnahmen DECKT neue Verletzungen auf
-    # (Veraetzungszähler 5→8) — die Massnahme bleibt daher UNVERAENDERT; die
-    # kumulative Reparatur liegt beim Per-Kontributor-Pfad D3 (Enforcer,
-    # REWEIGHT). Dokumentiert statt eingegriffen (§V6 (copilot-instructions.md)).
+    delta_kum_vor: dict[str, float] = {}
+    if goals_pre is not None:
+        try:
+            delta_kum_vor = compute_goal_deltas(goals_ursprung, goals_pre)
+        except Exception:
+            delta_kum_vor = {}
+    if goals_pre is not None and not _ordnung_verletzt_kumulativ(delta_kum_vor):
+        # Ausloesend: der Vor-Zustand war konform — die Ruecknahme stellt ihn
+        # EXAKT wieder her (verifiziert konform, kein Unmasking-Risiko).
+        result.step_rejections.append(f"{step_name}[d1_trigger]")
+        return pre_out, goals_pre
+    # Geerbt UND lokal unschuldig: die Verletzung ist vom Vor-Zustand geerbt —
+    # Massnahme bleibt (§V6 (copilot-instructions.md)), Reparatur via D3.
     logger.debug(
-        "D1 '%s': kumulative Verletzung geerbt (lokal unschuldig) — Massnahme bleibt, Reparatur via D3",
+        "D1 '%s': Verletzung geerbt (Vor-Zustand bereits verletzend) — Massnahme bleibt, Reparatur via D3",
         step_name,
     )
     return out_new, goals_new
