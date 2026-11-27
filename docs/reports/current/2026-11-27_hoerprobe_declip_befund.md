@@ -65,7 +65,24 @@ sondern **Reparatur-Wirksamkeit** — exakt die Reihenfolge der Zielformel:
 3. **Re-Hörprobe** nach D2 mit demselben Protokoll — das Ohr ist die
    Abnahme-Instanz (Hörordnung Ebene 3).
 
-## 5. Offene Nuance
+## 5. Zuordnung nachgereicht (27.11., Nachtrag Hör-Instanz)
+
+Das beurteilte Paar war mit hoher Wahrscheinlichkeit **Boogie Woogie Mama
+(1977)** (Vorbehalt: der Refrain war im Ausschnitt nicht zu hören, die
+Song-Identifikation daher unsicher). Damit gilt: **B = flag_an** — der
+**Deklipper färbt hell, ohne zu reparieren**. Die Mechanik ist damit in
+Richtung bestätigt: nicht "der Deklipper dunkelt ab", sondern die
+Helligkeits-Färbung stammt aus der Verarbeitung selbst.
+
+## 6. Material-Befund (Hörprobe-Nachtrag)
+
+"Der Refrain war nicht zu hören" — der Stimulus-Ausschnitt enthielt keine
+wiedererkennbare/repräsentative Passage. Für die nächsten Hörpakete:
+Ausschnitte so wählen, dass sie (a) den Song identifizierbar machen
+(Refrain/Hook) UND (b) die hörbarste Defekt-Region enthalten — beides in
+einem 10-s-Fenster ist möglich und erhöht die Urteils-Sicherheit.
+
+## 7. Offene Nuance
 
 Die Hör-Aussage „B heller" gilt für zwei der drei Paare für **flag_an** (B =
 Deklipper an ⇒ Deklipper färbt hell) — beim Paar „Träumer" ist B dagegen
