@@ -273,7 +273,11 @@ def schaden_rezept(x: np.ndarray, rezept: str, rng) -> np.ndarray:
         # unmessbar. Echtes Clipping = Samples an der Decke PINNEN (np.clip):
         # M1-Erkennung (identische Samples) greift, Interpolation ist
         # wirksam, die Klasse entspricht ihrem Label.
-        y = np.clip(x * 2.0, -1.0, 1.0)
+        # Pegelunabhaengige Schwelle am 93. Perzentil: pinnt exakt die
+        # lautesten 7 % auf identische Plateaus (= alte tanh(8x)-Schwere,
+        # Kalibrierung 2026-11-27) — echtes Clipping bei JEDEM Snippet-Pegel.
+        _thr = float(np.percentile(np.abs(x), 93.0))
+        y = np.clip(x, -_thr, _thr)
         return (y / (float(np.abs(y).max()) + 1e-9) * 0.9).astype(np.float32)
     if rezept == "mp3_128":
         return _mp3_128(x)
