@@ -232,7 +232,11 @@ Priorität C→B→A→D→E/F:
   (`strength_calibration_hub.closed_loop_blend_strength`, §V7-zentral) +
   Pins `tests/unit/test_closed_loop_strength_anchor.py` (99/99 Ziel-Tests grün).
   **Offen: Smoke auf „Music Delta - Rock (dropout)“ (FORCE_CPU, Kriterium
-  §4 des Berichts) + Hörrunde 4 (§4).**
+  §4 des Berichts) + Hörrunde 4 (§4).** Klärung Smoke 2026-12-02: das
+  11-s-Exzerpt läuft über `_restore_optimized` (kein ClosedLoop im Pfad —
+  der Init liegt im Hauptkörper von `restore()`, den Volltitel-/Chunked-Läufe
+  erreichen); der Regelkreis (und damit der Blend) greift im Hauptpfad der
+  Sweeps. End-to-End-Bestätigung: v8-Sweep (10 Volltitel).
   Anker: historische `_restauriert.wav` (2026-11-18); Research-Env
   `AURIK_D3_SCHUTZ_AUS=1`.
 - **v6b-Befunde gelten unverändert** (Dosis-Solver-Bericht §7, Beleg
