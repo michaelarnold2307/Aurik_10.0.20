@@ -256,11 +256,13 @@ Priorität C→B→A→D→E/F:
   der Historie“):** die vier GPU-Ketten sind seit 2026-11-23 vollständig
   (§3-48(h)); der konkrete offene GPU-Job ist der **BW-V5-Retrain mit dem
   gehärteten Loss/Gate** (KP-7, Paritäts-Zeile HF-/Bandbreiten-Rekonstruktion):
-  **GESTARTET 2026-12-02 19:50** — `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
-  `.venv_aurik/bin/python -B scripts/train_bw_v5.py --hf-gain-cap-weight 1.0
-  --naturalness-weight 0.5 --seed 42 --out-dir
+  **GESTARTET 2026-12-02 19:50** (erst CPU, dann GPU-Neustart 21:14 nach
+  Erkennung des CPU-Defaults): `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
+  `.venv_aurik/bin/python -B scripts/train_bw_v5.py --device cuda
+  --hf-gain-cap-weight 1.0 --naturalness-weight 0.5 --seed 42 --out-dir
   models/bw_reconstructor/retrain_bwv5_gehaertet_20261202` (Log
-  `/tmp/bwv5_retrain_0212.log`, RX 7900 XTX). Danach:
+  `/tmp/bwv5_retrain_gpu_0212.log`, RX 7900 XTX, Epoche 1: 212 s).
+  Danach:
   `scripts/validate_bw_v5_hf_gate.py --new <pfad>` (Untergrenze UND
   Plausibilitäts-Obergrenze), Paritäts-Zeilen-Update, Register-Buchung;
   `use_bw_v5` bleibt bis dahin AUS.
