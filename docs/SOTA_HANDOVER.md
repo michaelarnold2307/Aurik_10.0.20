@@ -244,6 +244,24 @@ Priorität C→B→A→D→E/F:
   menschliche Bestätigung des Wohlklangs.
   Anker: historische `_restauriert.wav` (2026-11-18); Research-Env
   `AURIK_D3_SCHUTZ_AUS=1`.
+- **GPU-Welle 2026-12-02 (User-Vorgabe „Erledige die aktuellen Aufgaben aus
+  der Historie“):** die vier GPU-Ketten sind seit 2026-11-23 vollständig
+  (§3-48(h)); der konkrete offene GPU-Job ist der **BW-V5-Retrain mit dem
+  gehärteten Loss/Gate** (KP-7, Paritäts-Zeile HF-/Bandbreiten-Rekonstruktion):
+  **GESTARTET 2026-12-02 19:50** — `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
+  `.venv_aurik/bin/python -B scripts/train_bw_v5.py --hf-gain-cap-weight 1.0
+  --naturalness-weight 0.5 --seed 42 --out-dir
+  models/bw_reconstructor/retrain_bwv5_gehaertet_20261202` (Log
+  `/tmp/bwv5_retrain_0212.log`, RX 7900 XTX). Danach:
+  `scripts/validate_bw_v5_hf_gate.py --new <pfad>` (Untergrenze UND
+  Plausibilitäts-Obergrenze), Paritäts-Zeilen-Update, Register-Buchung;
+  `use_bw_v5` bleibt bis dahin AUS.
+- **SOTA-Definition je Pfad normativ verankert 2026-12-02** (User-Vorgabe
+  „definiert klar, was SOTA bedeutet“): `.github/WETTBEWERBS_PARITAET.md`
+  trägt jetzt den Abschnitt „SOTA-Definition je Pfad“ — 4-stufige
+  Qualifikation (Mess-Evidenz → Maschinen-Qualifikation → GESICHERT →
+  PARITAET/DRT-16) + Alle-Pfade-Pflicht (Beleg ODER K0–K4-Zeile, sonst
+  K4-Ungoverned-Path). Beide Gates (Paritäts-/Defizit-Gate) grün.
 - **v8-Sweep 2026-12-02 abgeschlossen (Beleg
   `docs/reports/current/2026-12-02_wohlklang_ordnungs_sweep.jsonl`):**
   **0 Verletzungen, 0 Rollbacks, 0 Voll-Rollbacks auf 10 Volltiteln** (Seed 42,

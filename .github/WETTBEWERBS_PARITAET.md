@@ -172,3 +172,46 @@ Produktdisziplin und kann keinen akustischen Paritätsstatus begründen.
    mangels Referenz nicht messbare Disziplinen bleiben sichtbar offen. Die
    separate Zeile `Bedienung/Echtzeit` ist kein Bestandteil der akustischen
    RX-12-Abnahme.
+
+## SOTA-Definition je Pfad (normativ, 2026-12-02)
+
+Damit „SOTA“ keine Prosa bleibt, gilt für **jeden Produktionspfad** (jede
+aktive DSP-/ML-Phase, jedes deployte Modell, jede Disziplin-Zeile dieses
+Registers) verbindlich:
+
+**Definition — SOTA je Pfad** ist die für das menschliche Gehör bestbelegte
+Lösung dieses Pfades. Belegt wird sie in dieser Reihenfolge:
+
+1. **Kandidaten-Auswahl nach Mess-Evidenz:** Der aktive Kandidat ist der
+   gemessen beste der verfügbaren (A/B, Gates, Never-worsen-Boden);
+   Legacy-/Bestands-Lösungen werden nie bevorzugt (§G14
+   (copilot-instructions.md), AGENTS.md CLI/GUI-Funktionsgleichheit).
+2. **Maschinen-Qualifikation des aktiven Kandidaten:** Determinismus (§G5
+   (copilot-instructions.md)), ML-GPU-Numerik-Parität (§III.9
+   (copilot-instructions.md), rel ≤ 1e-3), Artefakt-Fingerabdruck + Herkunft
+   (§III.13 (copilot-instructions.md), `.github/ML_ARTIFACT_FINGERPRINTS.md`),
+   Never-worsen-Boden, Silent-Failure-Verbot (§V6 (copilot-instructions.md)).
+3. **Interner Wirksamkeits-Nachweis der Disziplin:** `GESICHERT` nach
+   Regel 5 (a)/(b) — sonst bleibt die Zeile `LUECKE`/`OFFEN` mit konkretem
+   nächstem Schritt (Regel 3).
+4. **Externer Nachweis, wo eine Referenz verfügbar ist:** `PARITAET` nach
+   DRT-16 (RX-12-Paritätsvertrag oben). „SOTA“ heißt dann belegte
+   Nichtunterlegenheit gegen die benannte Referenz — nicht Überlegenheit und
+   nicht RX-Kopie; eine Überlegenheits-Behauptung braucht einen separaten
+   verblindeten Präferenznachweis.
+
+**Alle-Pfade-Pflicht:** Jeder Produktionspfad trägt entweder seinen
+Qualifikations-Beleg (Schritte 1–4, soweit anwendbar) **oder** eine offene
+Zeile im SOTA-Defizit-Register (K0–K4) mit Klasse, Begründung und konkretem
+Schlussschritt. Ein Pfad ohne beides ist ein Ungoverned-Path-Defizit (K4)
+und ist als solches zu buchen. Lizenz-, Daten-, Hardware- und
+Panel-Abhängigkeiten sind dokumentierte Status (`NICHT_MESSBAR`,
+Register-Status), keine Ausnahme von der Pflicht („Ehrliche Reichweite“ oben).
+
+**Durchsetzung (Ist-Stand, maschinell gepinnt):** Paritäts-Gate für dieses
+Register, `scripts/sota_deficit_gate.py` für das Defizit-Register,
+§III.13-Fingerprint-Pflicht für alle deployten Artefakte, Wohlklang-System-
+Gate (Verletzungs-/Rollback-Zähler → 0). Die K4-Vollständigkeits-Prüfung
+(„jeder Produktionspfad hat Zeile oder Beleg“) ist Buchungs-Pflicht jeder
+Programmier-KI und wird über die Lücken-Runden dieses Handovers (§2c) und
+das Write-Gate der FILE_REGISTRY gefahren.
