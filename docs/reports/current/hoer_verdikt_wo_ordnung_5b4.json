@@ -1,0 +1,59 @@
+{
+  "n_verdikte": 8,
+  "n_entscheidend": 8,
+  "gleichstaende": 0,
+  "siege_a": 0,
+  "siege_b": 8,
+  "siegquote_a": 0.0,
+  "p_wert_vorzeichen_test": 0.007812,
+  "signifikant": true,
+  "schema": "aurik.ab_stats/1",
+  "label_a": "Bestand/Referenz (A)",
+  "label_b": "Challenger (B)",
+  "kandidat_seite": "B",
+  "entscheidung": "Wohlklang-Ordnung §5b.4: Schaden (A) vs. Pipeline-Restauration (B, p25-gematcht) — klingt B besser?",
+  "quelle": "scripts/hoer_entscheidung.py",
+  "n_trials_gesamt": 8,
+  "trials": {
+    "alexander_ross_goodbye_bolero_dropout__1": {
+      "stamm": "Alexander Ross - Goodbye Bolero (dropout)",
+      "preferred": "l",
+      "gewinner": "B"
+    },
+    "alexander_ross_goodbye_bolero_hum__2": {
+      "stamm": "Alexander Ross - Goodbye Bolero (hum)",
+      "preferred": "r",
+      "gewinner": "B"
+    },
+    "alexander_ross_goodbye_bolero_lautheit__3": {
+      "stamm": "Alexander Ross - Goodbye Bolero (lautheit)",
+      "preferred": "r",
+      "gewinner": "B"
+    },
+    "music_delta_rock_dropout__4": {
+      "stamm": "Music Delta - Rock (dropout)",
+      "preferred": "r",
+      "gewinner": "B"
+    },
+    "music_delta_rock_verzerrung__5": {
+      "stamm": "Music Delta - Rock (verzerrung)",
+      "preferred": "l",
+      "gewinner": "B"
+    },
+    "snowmine_curfews_amp_drift__6": {
+      "stamm": "Snowmine - Curfews (amp_drift)",
+      "preferred": "l",
+      "gewinner": "B"
+    },
+    "snowmine_curfews_clicks__7": {
+      "stamm": "Snowmine - Curfews (clicks)",
+      "preferred": "l",
+      "gewinner": "B"
+    },
+    "snowmine_curfews_kassette__8": {
+      "stamm": "Snowmine - Curfews (kassette)",
+      "preferred": "r",
+      "gewinner": "B"
+    }
+  }
+}

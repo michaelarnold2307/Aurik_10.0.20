@@ -1704,7 +1704,7 @@ def _load_cached_parts(file_path: str) -> dict[str, object | None]:
         era_genre = get_cached_era_genre_result(file_path)
         era_result = era_genre.get("era_result") if isinstance(era_genre, dict) else None
         genre_result = era_genre.get("genre_result") if isinstance(era_genre, dict) else None
-        # §G5/Kontext-Isolation (2026-11-25, D-K3-112): der Cache hält die
+        # §G5 (GEBOTE.md)/Kontext-Isolation (2026-11-25, D-K3-112): der Cache hält die
         # PRISTINE Analyse; jeder Lauf erhält eine private Kopie, damit
         # Restaurations-Mutationen (z. B. transfer_chain-Write-Back,
         # resolved-Marker) nicht in Folge-Läufe desselben Inhalts leaken

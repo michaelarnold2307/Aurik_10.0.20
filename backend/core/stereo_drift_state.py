@@ -15,7 +15,7 @@ Lösung (§G49):
     1. Liest den aktuellen akkumulierten Lag aus dem State
     2. Wendet seinen eigenen Korrektur-Delta an
     3. Persistiert den neuen akkumulierten Lag im State
-  Nach allen Chunks: finaler globaler STCG-Check + Korrektur (§G14).
+  Nach allen Chunks: finaler globaler STCG-Check + Korrektur (§G14 (copilot-instructions.md)).
 
 Usage:
   state = StereoDriftState()

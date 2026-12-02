@@ -107,19 +107,43 @@ class SotaVocalModelRouter:
                     model_used = str(getattr(result, "model_used", "bs_roformer"))
                     if isinstance(stems_obj, dict) and stems_obj and self._is_primary_roformer_model(model_used):
                         vocal, instrumental = self._stems_to_vocal_instr(stems_obj, reference)
-                        return StemSeparationRouteResult(
-                            vocal=vocal,
-                            instrumental=instrumental,
-                            success=True,
-                            model_used=model_used,
-                            fallback_chain=attempts.copy(),
-                            metadata={
-                                "confidence": float(getattr(result, "confidence", 0.0)),
-                                "sdri_db": float(getattr(result, "sdri_db", 0.0)),
-                                "roformer_model_loaded": bool(getattr(separator, "_model_loaded", False)),
-                                "capability_status": self._capability_status(capability_report, "melbandroformer"),
-                            },
-                        )
+                        # §SMR-1b (§F-Kollaps-Fix 2026-12-01): Vokal-Plausibilität VOR
+                        # der Annahme — bei erwarteten Vocals (panns ≥ 0.35) darf der
+                        # Vokal-Stem nicht praktisch stumm/dekorreliert sein. Befund:
+                        # ONNX-CPU-Paritätsdefekt bs_roformer → Vokal-Stem ratio 0.058
+                        # (rms 0.008, korr −0.001) statt 0.22 beim Torch-ROCm-Kern.
+                        # Der Kandidat wird verworfen → Router fällt auf Demucs v4.
+                        _roformer_plausibel = True
+                        if panns_singing >= 0.35:
+                            _ref_rms_smr = float(np.sqrt(np.mean(reference.astype(np.float64) ** 2) + 1e-12))
+                            _voc_rms_smr = float(np.sqrt(np.mean(vocal.astype(np.float64) ** 2) + 1e-12))
+                            _voc_ratio_smr = _voc_rms_smr / max(_ref_rms_smr, 1e-12)
+                            _target_smr = float(
+                                np.clip(0.15 + 0.55 * float(np.clip(panns_singing, 0.0, 1.0)), 0.10, 0.75)
+                            )
+                            _roformer_plausibel = _voc_ratio_smr >= 0.5 * _target_smr
+                            if not _roformer_plausibel:
+                                attempts.append(f"bs_roformer:implausible_vocal_ratio_{_voc_ratio_smr:.3f}")
+                                logger.warning(
+                                    "§SMR-1b Vokal-Plausibilität: bs_roformer-Vokal-Stem verworfen "
+                                    "(ratio=%.3f < 0.5·target=%.3f) — nächster Separator",
+                                    _voc_ratio_smr,
+                                    0.5 * _target_smr,
+                                )
+                        if _roformer_plausibel:
+                            return StemSeparationRouteResult(
+                                vocal=vocal,
+                                instrumental=instrumental,
+                                success=True,
+                                model_used=model_used,
+                                fallback_chain=attempts.copy(),
+                                metadata={
+                                    "confidence": float(getattr(result, "confidence", 0.0)),
+                                    "sdri_db": float(getattr(result, "sdri_db", 0.0)),
+                                    "roformer_model_loaded": bool(getattr(separator, "_model_loaded", False)),
+                                    "capability_status": self._capability_status(capability_report, "melbandroformer"),
+                                },
+                            )
                     if isinstance(stems_obj, dict) and stems_obj:
                         attempts.append(f"bs_roformer:{model_used}")
                         logger.debug(

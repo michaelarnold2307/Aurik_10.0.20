@@ -183,3 +183,86 @@ def test_t14_greedy_bounded_faellt_auf_rollback() -> None:
         beitrags_probe=lambda _s: dict(VOLL_DELTAS),
     )
     assert res.action == ROLLBACK
+
+
+def test_rest_beitrag_wird_konstruktiv_dosiert() -> None:
+    """§5b (hoerordnung.instructions.md): der untrackte Rest trägt die
+    Verletzung — die Dosis-Suche dosiert den Rest auf die maximal-konforme
+    Stufe (0.25 statt Entfernung 0.0 — kontinuierliche Stufen, Vertrag
+    `test_dosis_rest_wird_mitdosiert`); getrackte Beiträge bleiben
+    (kein Rollback)."""
+    from backend.core.wohlklang_ordnung_gate import REST_BEITRAG_NAME
+
+    deltas = {
+        "helfer": HELFER,
+        REST_BEITRAG_NAME: {"brillanz": 0.15, "authentizitaet": -0.05},
+    }
+    res = WohlklangOrdnungEnforcer().enforce(
+        VOLL_DELTAS,
+        beitraege=_beitraege(["helfer", REST_BEITRAG_NAME]),
+        beitrag_deltas=deltas,
+        beitrags_probe=_linear_probe(deltas),
+    )
+    assert res.action == REWEIGHT
+    assert res.gedrosselte_beitraege == {REST_BEITRAG_NAME: 0.25}
+    assert abs(float(res.enforced_deltas.get("authentizitaet")) - 0.0075) < 1e-9
+    assert abs(float(res.enforced_deltas.get("brillanz")) - 0.0375) < 1e-9
+
+
+def test_rest_alles_null_endet_als_rollback() -> None:
+    """Befund 28.11.: entfernt die Dosis ALLE Beiträge inkl. Rest, ist der
+    gelieferte Zustand der Eingang — ehrlich als ROLLBACK gezählt."""
+    from backend.core.wohlklang_ordnung_gate import REST_BEITRAG_NAME
+
+    deltas = {REST_BEITRAG_NAME: dict(PUSHER)}
+    res = WohlklangOrdnungEnforcer().enforce(
+        VOLL_DELTAS,
+        beitraege=_beitraege([REST_BEITRAG_NAME]),
+        beitrag_deltas=deltas,
+        beitrags_probe=_linear_probe(deltas),
+    )
+    assert res.action == ROLLBACK
+    assert res.blend_factor == 0.0
+
+
+def test_rest_nur_kandidat_teildosis_statt_rollback() -> None:
+    """Produktions-Szenario Befund 29.11. (8/10 v5-Rollbacks): nur der Rest
+    trägt alles (keine getrackten Beiträge). Mit kalibrierter Hör-Schwelle
+    liefert die kontinuierliche Dosis eine TEIL-Dosis statt Rollback —
+    Schadensreparatur-Anteil bleibt erhalten (Prioritätsfolge:
+    Schadensfreiheit vor Ordnungs-Konformität)."""
+    from backend.core.wohlklang_ordnung_gate import REST_BEITRAG_NAME, ordnungs_hoerschwelle
+
+    deltas = {REST_BEITRAG_NAME: dict(PUSHER)}
+    res = WohlklangOrdnungEnforcer().enforce(
+        VOLL_DELTAS,
+        threshold=ordnungs_hoerschwelle(),
+        beitraege=_beitraege([REST_BEITRAG_NAME]),
+        beitrag_deltas=deltas,
+        beitrags_probe=_linear_probe(deltas),
+    )
+    assert res.action == REWEIGHT
+    assert res.blend_factor == 1.0
+    assert res.residual_violations == 0
+    # maximal-konforme Stufe: |0.25 * -0.05| = 0.0125 > 0.012 → 0.125.
+    assert res.gedrosselte_beitraege == {REST_BEITRAG_NAME: 0.125}
+
+
+def test_rest_teil_dosis_bleibt_reweight() -> None:
+    """Befund 28.11./29.11.: Rest dosiert, getrackte Beiträge erhalten ⇒
+    konstruktive REWEIGHT (kein Rollback, blend_factor 1.0)."""
+    from backend.core.wohlklang_ordnung_gate import REST_BEITRAG_NAME
+
+    deltas = {
+        "helfer": HELFER,
+        REST_BEITRAG_NAME: {"brillanz": 0.15, "authentizitaet": -0.05},
+    }
+    res = WohlklangOrdnungEnforcer().enforce(
+        VOLL_DELTAS,
+        beitraege=_beitraege(["helfer", REST_BEITRAG_NAME]),
+        beitrag_deltas=deltas,
+        beitrags_probe=_linear_probe(deltas),
+    )
+    assert res.action == REWEIGHT
+    assert res.blend_factor == 1.0
+    assert res.residual_violations == 0

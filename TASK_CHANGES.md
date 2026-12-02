@@ -1,34 +1,87 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-11-24 06:18 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-02 15:02 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
 
 | Status | Pfad | Art |
 |---|---|---|
-| M | `docs/reports/current/2026-11-24_spreu_weizen_trennung.json` | modifiziert |
-| M | `docs/reports/current/2026-11-24_witness_kopf_gate_tape_head_level_dip.json` | modifiziert |
-| M | `scripts/verify_witness_kopf_gate.py` | modifiziert |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/000_Music Delta - Rock (wowflutter).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/001_Snowmine - Curfews (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/002_Snowmine - Curfews (wowflutter).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/003_Music Delta - Rock (lautheit).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/004_Music Delta - Rock (raum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/005_Music Delta - Rock (kassette).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/006_Snowmine - Curfews (verzerrung).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/007_Snowmine - Curfews (clipping).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-23_kanalsatz_ab_weizen_voll_zeilen/008_Alexander Ross - Goodbye Bolero (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum_zeilen/000_Alexander Ross - Goodbye Bolero (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum_zeilen/001_Alexander Ross - Velvet Curtain (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum_zeilen/002_ANiMAL - Clinic A (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum_zeilen/003_Angela Thomas Wade - Milk Cow Blues (hum.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum_zeilen/004_Actions - South Of The Water (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_kanalsatz_ab_use_witness_kopf_hum_zeilen/005_ANiMAL - Rockshow (hum).json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_witness_kopf_gate_dropout_head_contact.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-11-24_witness_kopf_gate_dropouts.json` | ungetrackt |
+| M | `.github/FILE_REGISTRY.md` | modifiziert |
+| M | `.github/SOTA_DEFICIT_REGISTER.md` | modifiziert |
+| M | `.github/copilot-instructions.md` | modifiziert |
+| M | `.github/instructions/hoerordnung.instructions.md` | modifiziert |
+| M | `.gitignore` | modifiziert |
+| M | `TASK_CHANGES.md` | modifiziert |
+| M | `audit/spec_integration_report.json` | modifiziert |
+| M | `audit/spec_integration_report.md` | modifiziert |
+| M | `backend/core/cd_noise_profile.py` | modifiziert |
+| M | `backend/core/dsp/sota_vocal_model_router.py` | modifiziert |
+| M | `backend/core/dsp/stem_level_restorer.py` | modifiziert |
+| M | `backend/core/excellence_optimizer.py` | modifiziert |
+| M | `backend/core/ml_memory_budget.py` | modifiziert |
+| M | `backend/core/naturalness_optimizer.py` | modifiziert |
+| M | `backend/core/pre_analysis.py` | modifiziert |
+| M | `backend/core/processing_modes.py` | modifiziert |
+| M | `backend/core/stereo_drift_state.py` | modifiziert |
+| M | `backend/core/strength_calibration_hub.py` | modifiziert |
+| M | `backend/core/unified_restorer_v3.py` | modifiziert |
+| M | `backend/core/wohlklang_ordnung_gate.py` | modifiziert |
+| M | `backend/exporter.py` | modifiziert |
+| M | `denker/aurik_denker.py` | modifiziert |
+| M | `denker/restaurier_denker.py` | modifiziert |
+| M | `docs/SOTA_HANDOVER.md` | modifiziert |
+| M | `docs/reports/current/2026-11-27_aspade_architekturentscheidung.md` | modifiziert |
+| A | `docs/reports/current/2026-11-28_archiv_resweep5_v1_wohlklang-ordnungs-sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-11-28_archiv_resweep5_v2_wohlklang-ordnungs-sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-11-28_archiv_resweep5_v3_wohlklang-ordnungs-sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-11-28_dosis_solver_wohlklang_ordnung.md` | neu |
+| A | `docs/reports/current/2026-11-28_hoer_signoff_witness_clicks_abgelehnt.md` | neu |
+| A | `docs/reports/current/2026-11-28_hoerproben_witness_kopf.json` | neu |
+| A | `docs/reports/current/2026-11-28_klassen_manifest_anhaengen_vocal_harshness.json` | neu |
+| A | `docs/reports/current/2026-11-28_mushra_n30_ohr_prior.md` | neu |
+| A | `docs/reports/current/2026-11-28_ohr_urteile_mushra150.json` | neu |
+| A | `docs/reports/current/2026-11-28_wohlklang_ordnungs_sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-11-29_archiv_resweep5_v5_vorfix_wohlklang-ordnungs-sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-11-29_literatur_referenz_anker_und_metriken.md` | neu |
+| A | `docs/reports/current/2026-11-29_wohlklang_ordnungs_sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-12-01_archiv_resweep_defekter_lader_wohlklang_ordnungs_sweep.jsonl` | neu |
+| A | `docs/reports/current/2026-12-01_wo_kollaps_forensik_lader_defekt.md` | neu |
+| A | `docs/reports/current/2026-12-01_wohlklang_ordnungs_sweep.jsonl` | neu |
+| A | `docs/reports/current/hoer_verdikt_clicks.json` | neu |
+| A | `docs/reports/current/hoer_verdikt_groove_echo.json` | neu |
+| A | `docs/reports/current/hoer_verdikt_hum.json` | neu |
+| A | `docs/reports/current/hoer_verdikt_wo_ordnung_5b4.json` | neu |
+| A | `docs/reports/current/hoer_verdikt_wo_ordnung_5b4_aktuell.json` | neu |
+| A | `docs/reports/current/hoer_verdikt_wo_ordnung_5b4_hist_vs_aktuell.json` | neu |
+| A | `docs/reports/spec_evidence/2026-11-29_referenz_disziplin_ziel_messung.md` | neu |
+| M | `reports/spec_drift_baseline.json` | modifiziert |
+| M | `scripts/drift_bisektion_probe.py` | modifiziert |
+| M | `scripts/erstelle_hoerpaare_amtstraeger.py` | modifiziert |
+| M | `scripts/erstelle_witness_kopf_hoerproben.py` | modifiziert |
+| A | `scripts/erstelle_wo_ordnung_hoerpaare.py` | neu |
+| M | `scripts/gepaarte_messung.py` | modifiziert |
+| M | `scripts/hoer_entscheidung.py` | modifiziert |
+| M | `scripts/wohlklang_modul_audit.py` | modifiziert |
+| M | `scripts/wohlklang_ordnungs_sweep.py` | modifiziert |
+| M | `scripts/wohlklang_system_gate.py` | modifiziert |
+| M | `scripts/zielformel_check.py` | modifiziert |
+| M | `tests/unit/test_ketten_watchdog.py` | modifiziert |
+| M | `tests/unit/test_ml_memory_ram_planung.py` | modifiziert |
+| M | `tests/unit/test_phase_08_ziel_bedarfs_kopplung.py` | modifiziert |
+| M | `tests/unit/test_phase_auslassung.py` | modifiziert |
+| M | `tests/unit/test_pre_analysis_cache_isolation.py` | modifiziert |
+| M | `tests/unit/test_reparatur_erlaubnis.py` | modifiziert |
+| M | `tests/unit/test_speech_intelligibility.py` | modifiziert |
+| M | `tests/unit/test_stereo_imbalance_rezept.py` | modifiziert |
+| M | `tests/unit/test_strength_calibration_hub.py` | modifiziert |
+| M | `tests/unit/test_vocos_music_ft_flag.py` | modifiziert |
+| A | `tests/unit/test_wo_delta_basis_gleichmessung.py` | neu |
+| A | `tests/unit/test_wo_ordnung_hoerpaare.py` | neu |
+| M | `tests/unit/test_wohlklang_ordnung_enforcer.py` | modifiziert |
+| M | `tests/unit/test_wohlklang_ordnung_gate.py` | modifiziert |
+| A | `tests/unit/test_wohlklang_ordnungs_sweep_loader.py` | neu |
+| M | `tests/unit/test_wohlklang_reweight.py` | modifiziert |
 
 ## Entscheidungen
 

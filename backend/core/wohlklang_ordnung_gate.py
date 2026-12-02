@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -53,6 +54,54 @@ NOT_APPLICABLE = "NOT_APPLICABLE"
 # Untergrenze gegen Gleitkomma-Rauschen (regt keine Reparatur an).
 _EPSILON = 1e-9
 
+# §5b.4 (hoerordnung.instructions.md): Beträge unterhalb der
+# Hörbarkeits-/JND-Schwelle gelten als irrelevant — Ebene-2 Audibility
+# („Maskierungsschwelle statt Mess-Null"). Die Schwelle ist bewusst KEIN
+# eigener Wert: `GoalPriorityProtocol.REGRESSION_EPSILON` (§2.29: 0.012 —
+# „GOOD threshold, 0.001 was too strict, caused FC abort on numerical
+# noise") ist die EINE Quelle der Wahrheit für die Relevanz von
+# Goal-Deltas (SUP-F8, 2026-09-16: FC-Audit + FC-Veto nutzen bereits
+# denselben Wert). Hör-Kalibrierung 2026-11-28: der §4-Hörbefund
+# `hoer_verdikt_wo_ordnung_5b4.json` (8/8 für die Voll-Dosis, p = 0,0078)
+# plus der MUSHRA-n=150-Teildosis-Anker
+# (`2026-11-28_mushra_n30_ohr_prior.md`) legitimieren die Relevanz-Filterung
+# gegen die Mess-Null; der Wert selbst bleibt die etablierte
+# GPP-Konvention (6× über dem hör-validierten Inaudible-Max ≤ 0,002,
+# unter dem Ebene-1-Schutzbereich 0,02 der Enforcer-Vertragstests).
+# Der Vertrag `test_teildosis_optimum_mit_relevanzschwelle` pinnt die
+# Hebelwirkung (None = strikt, expliziter Wert = kalibriert). Die
+# Produktion reicht diesen Wert EXPLIZIT an den Gate-/Enforcer-Aufrufen
+# ein (zentrale Stärke-Logik, §V7 (copilot-instructions.md)).
+
+
+def ordnungs_hoerschwelle() -> float:
+    """Zentrale Hör-Schwelle der Wohlklang-Ordnung (§5b.4).
+
+    Löst `GoalPriorityProtocol.REGRESSION_EPSILON` als EINE Quelle der
+    Wahrheit auf (kein zweiter Schwellenwert im Repo). `AURIK_ORDNUNGS_THRESHOLD`
+    überschreibt sie ausschließlich für Forschung/Forensik (z. B. `0` =
+    strikte Mess-Null wie vor der Kalibrierung). Ungültige Werte bleiben
+    fail-closed auf der Konvention (§V6 (copilot-instructions.md)).
+    """
+    from backend.core.goal_priority_protocol import (  # lazy: kein Import-Zyklus
+        GoalPriorityProtocol,
+    )
+
+    konvention = abs(float(getattr(GoalPriorityProtocol, "REGRESSION_EPSILON", 0.012)))
+    roh = os.environ.get("AURIK_ORDNUNGS_THRESHOLD", "").strip()
+    if not roh:
+        return konvention
+    try:
+        return abs(float(roh))
+    except ValueError:
+        logger.warning(
+            "AURIK_ORDNUNGS_THRESHOLD ungültig (%r) — Hör-Schwelle %s greift",
+            roh,
+            konvention,
+        )
+        return konvention
+
+
 # ── Zentrale Enforcement-Konstanten ─────────────────────────────────────────
 # Aktionen des Enforcers. Die Kandidaten-Entscheidung läuft NUR über die
 # Ordnung + diese zentrale Stärke-Logik (§V7 (copilot-instructions.md):
@@ -68,6 +117,13 @@ ROLLBACK = "ROLLBACK"
 # §G5 (copilot-instructions.md): kein Sampling,
 # kein Zeitbezug, kein RNG in der Entscheidung.
 DEFAULT_BLEND_ALPHAS: tuple[float, ...] = (0.5, 0.25, 0.125, 0.0625)
+
+# Kanonischer Name des "nicht getrackten Rests" als Pseudo-Beitrag im
+# D3-Konstruktionspfad (Befund 28.11.): die Pipeline ergänzt die Summe der
+# getrackten Phasen-Beiträge um den Rest K − Eingang − Σ bⱼ, damit die
+# Dosis-Suche auch untrackte Verursacher konstruktiv entfernen kann
+# (Hörordnung §5a (hoerordnung.instructions.md)).
+REST_BEITRAG_NAME = "__untracked_rest__"
 
 
 def _clean_deltas(data: Any) -> dict[str, float]:
@@ -198,8 +254,11 @@ class WohlklangOrdnungGate:
                 ein Kandidat/Eingriff erzeugt (z. B. `scores_after - scores_before`
                 aus der FeedbackChain oder ein End-Gate-Ranking).
             threshold: Optionaler Delta-Betrag, ab dem eine Änderung als
-                relevant gilt. Default: `None` → nur die numerische
-                `_EPSILON`-Untergrenze (kein neuer Wahrnehmungs-Schwellwert).
+                relevant gilt. Default: `None` → strikt (nur die numerische
+                `_EPSILON`-Untergrenze, Mess-Null). Die PRODUKTION reicht die
+                Hör-Schwelle `ordnungs_hoerschwelle()` explizit ein (§5b.4
+                (hoerordnung.instructions.md), kalibriert gegen den
+                §4-Hörbefund 2026-11-28: `hoer_verdikt_wo_ordnung_5b4.json`).
 
         Returns:
             WohlklangOrdnungResult mit ``status`` (PASS/VIOLATION/
@@ -255,6 +314,10 @@ class WohlklangOrdnungGate:
                         "at_cost_of": cost_goal,
                         "improving_tier": imp_tier,
                         "cost_tier": cost_tier,
+                        # Forensik/Kalibrierungs-Evidenz (§5b.4): Beträge für
+                        # die Rekalibrierungs-Kurve der Hör-Schwelle.
+                        "improvement": float(imp_delta),
+                        "cost": float(cost_delta),
                     }
                 )
 
@@ -395,8 +458,10 @@ class WohlklangOrdnungEnforcer:
         Args:
             goal_deltas: Score-Änderung des Kandidaten (positiv = Verbesserung),
                 gleiche Semantik wie `WohlklangOrdnungGate.evaluate`.
-            threshold: Optionale Delta-Schwelle (an das Gate durchgereicht —
-                keine neue Schwelle).
+            threshold: Optionale Delta-Schwelle (an das Gate durchgereicht).
+                Default `None` → strikt (Mess-Null). Die Produktion reicht
+                `ordnungs_hoerschwelle()` explizit ein (§5b.4
+                (hoerordnung.instructions.md)).
             blend_probe: Optionaler Mess-Callback ``alpha → Deltas bei
                 Blend-Faktor alpha`` für die Kappung. Ohne Probe greift der
                 vollständige Rollback (ExcellenceOptimizer-Muster).
@@ -439,50 +504,115 @@ class WohlklangOrdnungEnforcer:
         # Hub (§G188 (GEBOTE.md), §V7 (copilot-instructions.md)); Akzeptanz nur
         # bei Gate-PASS + Never-worsen + Restverletzungen == 0 (streng).
         if beitraege and beitrag_deltas and beitrags_probe is not None and set(beitrag_deltas) <= set(beitraege):
-            from backend.core.strength_calibration_hub import kalibriere
+            from backend.core.strength_calibration_hub import kalibriere, ordnungs_dosis
 
             staerken: dict[str, float] = {}
             for _name in sorted(beitrag_deltas):
+                if str(_name) == REST_BEITRAG_NAME:
+                    # §5b (hoerordnung.instructions.md): der untrackte Rest ist
+                    # der AGGREGAT-Rest der Verarbeitung (inkl. Schadensreparatur).
+                    # Seine Entfernung ist nicht chirurgisch — bei All-Null liefert
+                    # sie den Schadens-Input aus und bricht die Prioritätsfolge
+                    # (Schadensfreiheit vor Ordnungs-Konformität). Er bleibt daher
+                    # IMMER dosierbar (Start 1.0, kontinuierliche Stufen; Hub-
+                    # Vertrag `test_dosis_rest_wird_mitdosiert`); individuell
+                    # verletzende GETRACKTE Beiträge werden weiter chirurgisch
+                    # per kalibriere entfernt.
+                    staerken[str(_name)] = 1.0
+                    continue
                 staerken[str(_name)] = float(
                     kalibriere({str(_name): dict(beitrag_deltas[_name])}, threshold=threshold).get(str(_name), 0.0)
                 )
-            # T14-Greedy (Befund 27.11.): einzeln zulaessige Beitraege koennen
-            # kumulativ verletzen — nach fehlgeschlagener Erst-Probe werden die
-            # verbleibenden Tier-3/4-Pusher absteigend einzeln genullt, bis die
-            # gemessene Probe konform ist. Deterministische Reihenfolge
-            # (§G5 (copilot-instructions.md)), bounded: max. ein Versuch je
-            # verbleibendem Beitrag.
+
+            def _wo_akzeptiert(probe: dict[str, float]) -> bool:
+                _wo_pa = self._gate.evaluate(probe, threshold=threshold)
+                # Never-worsen mit derselben Relevanz-Schwelle wie das Gate
+                # (§5b.4 (hoerordnung.instructions.md)-Kalibrierungshebel,
+                # Befund 28.11.): Mikro-Kosten unterhalb der Schwelle zählen
+                # nicht als wirksamer Verlust.
+                _wo_schwelle = max(_EPSILON, abs(float(threshold)) if threshold is not None else 0.0)
+                _wo_nw = not any(_v < -_wo_schwelle for _v in probe.values())
+                return _wo_pa.status != VIOLATION and _wo_nw
+
+            def _wo_reweight(probe, staerken_akt, runde_text) -> OrdnungEnforcementResult:
+                gedrosselt = {k: v for k, v in staerken_akt.items() if v < 1.0}
+                return OrdnungEnforcementResult(
+                    action=REWEIGHT,
+                    blend_factor=1.0,
+                    tier1_violated=tier1_violated,
+                    violated_goals=violated,
+                    violations=violations,
+                    enforced_deltas=dict(probe),
+                    residual_violations=0,
+                    gedrosselte_beitraege=dict(gedrosselt),
+                    events=[
+                        "Ordnung erzwungen: konstruktive Per-Kontributor-Drosselung "
+                        f"(blend_factor=1.0) — {', '.join(sorted(gedrosselt)) or 'keine'} "
+                        f"gedrosselt/entfernt ({len(staerken_akt)} Beitraege geprueft, "
+                        f"{runde_text}); uebrige Beitraege bleiben erhalten{_tier1_note}"
+                    ],
+                    detail=f"{audit.detail} — erzwungen: REWEIGHT (konstruktiv)",
+                )
+
+            def _wo_rollback_ueber_dosis(befund_text: str) -> OrdnungEnforcementResult:
+                return OrdnungEnforcementResult(
+                    action=ROLLBACK,
+                    blend_factor=0.0,
+                    tier1_violated=tier1_violated,
+                    violated_goals=violated,
+                    violations=violations,
+                    enforced_deltas=dict.fromkeys(cleaned, 0.0),
+                    residual_violations=0,
+                    events=[
+                        f"Ordnung erzwungen: {befund_text} — alle Beitraege inkl. Rest "
+                        "entfernt, gelieferter Zustand = Eingang (blend_factor=0.0, "
+                        f"Muster ExcellenceOptimizer-Rollback){_tier1_note}"
+                    ],
+                    detail=f"{audit.detail} — erzwungen: ROLLBACK ({befund_text})",
+                )
+
+            _wo_alle_null = all(float(staerken.get(_n, 0.0)) <= 0.0 for _n in sorted(beitrag_deltas))
+            # Runde 1: kalibrierter Zustand (Hub, binär).
+            probe = _clean_deltas(beitrags_probe(dict(staerken)))
+            if probe and _wo_akzeptiert(probe):
+                if _wo_alle_null and REST_BEITRAG_NAME in beitrag_deltas:
+                    return _wo_rollback_ueber_dosis("Dosis-Kalibrierung endete beim Eingang")
+                return _wo_reweight(probe, staerken, f"Runde 1/{len(staerken) + 2}")
+            logger.info(
+                "WO-D3: Runde 1 (kalibriert) nicht akzeptiert — beitraege=%d probe=%s",
+                len(staerken),
+                "leer" if not probe else "verletzend/never-worsen",
+            )
+            # Runde 2: Dosis-Suche (kontinuierliche Stufen, lineare Vorhersage,
+            # eine Mess-Probe; Akzeptanz NUR über die gemessene Probe).
+            try:
+                _wo_dosis = ordnungs_dosis(dict(beitrag_deltas), start_staerken=staerken, threshold=threshold)
+                _wo_probe_d = _clean_deltas(beitrags_probe(dict(_wo_dosis)))
+                if _wo_probe_d and _wo_akzeptiert(_wo_probe_d):
+                    _wo_dosis_alle_null = all(float(_wo_dosis.get(_n, 0.0)) <= 0.0 for _n in sorted(beitrag_deltas))
+                    if _wo_dosis_alle_null and REST_BEITRAG_NAME in beitrag_deltas:
+                        return _wo_rollback_ueber_dosis("Dosis-Suche endete beim Eingang")
+                    return _wo_reweight(_wo_probe_d, _wo_dosis, "Dosis-Suche, gemessene Verifikation")
+            except Exception as _wo_dosis_exc:
+                logger.debug("Dosis-Suche nicht verfügbar: %s", _wo_dosis_exc)
+            logger.info("WO-D3: Dosis-Suche nicht akzeptiert (gemessene Probe verworfen oder leer)")
+            # Runden 3..: T14-Greedy (Befund 27.11.) — einzeln zulaessige
+            # Beitraege koennen kumulativ verletzen; Tier-3/4-Pusher werden
+            # absteigend einzeln genullt, bis die gemessene Probe konform ist.
+            # Deterministisch (§G5 (copilot-instructions.md)), bounded.
             kandidaten = sorted(
                 (_n for _n, _s in staerken.items() if _s > 0.0),
                 key=lambda _n: (-_tier3_push(beitrag_deltas[_n]), _n),
             )
-            for _runde in range(len(kandidaten) + 1):
+            for _runde in range(len(kandidaten)):
+                staerken[kandidaten[_runde]] = 0.0
                 probe = _clean_deltas(beitrags_probe(dict(staerken)))
-                if probe:
-                    probe_audit = self._gate.evaluate(probe, threshold=threshold)
-                    never_worsen = not any(_v < -_EPSILON for _v in probe.values())
-                    if probe_audit.status != VIOLATION and never_worsen:
-                        gedrosselt = {k: v for k, v in staerken.items() if v < 1.0}
-                        return OrdnungEnforcementResult(
-                            action=REWEIGHT,
-                            blend_factor=1.0,
-                            tier1_violated=tier1_violated,
-                            violated_goals=violated,
-                            violations=violations,
-                            enforced_deltas=dict(probe),
-                            residual_violations=0,
-                            gedrosselte_beitraege=dict(gedrosselt),
-                            events=[
-                                "Ordnung erzwungen: konstruktive Per-Kontributor-Drosselung "
-                                f"(blend_factor=1.0) — {', '.join(sorted(gedrosselt)) or 'keine'} "
-                                f"gedrosselt/entfernt ({len(staerken)} Beitraege geprueft, "
-                                f"Runde {_runde + 1}/{len(kandidaten) + 1}); "
-                                f"uebrige Beitraege bleiben erhalten{_tier1_note}"
-                            ],
-                            detail=f"{audit.detail} — erzwungen: REWEIGHT (konstruktiv)",
-                        )
-                if _runde < len(kandidaten):
-                    staerken[kandidaten[_runde]] = 0.0
+                if probe and _wo_akzeptiert(probe):
+                    _wo_greedy_alle_null = all(float(staerken.get(_n, 0.0)) <= 0.0 for _n in sorted(beitrag_deltas))
+                    if _wo_greedy_alle_null and REST_BEITRAG_NAME in beitrag_deltas:
+                        return _wo_rollback_ueber_dosis("Dosis-Suche endete beim Eingang")
+                    return _wo_reweight(probe, staerken, f"Runde {_runde + 3}/{len(kandidaten) + 2}")
+            logger.info("WO-D3: T14-Greedy erschöpft (%d Kandidaten) — Ersatzpfad CAP/ROLLBACK", len(kandidaten))
 
         # Kappung: feste, absteigende Blend-Stufen (zentrale Stärke-Logik).
         if blend_probe is not None:
@@ -493,9 +623,18 @@ class WohlklangOrdnungEnforcer:
                 probe_audit = self._gate.evaluate(probe, threshold=threshold)
                 if probe_audit.status == VIOLATION:
                     continue
-                if any(delta < -_EPSILON for delta in probe.values()):
-                    # Never-worsen: keine Kappung, die ein anderes Ziel unter
-                    # seine Basis drückt („höhere Ebenen verlieren nie").
+                if any(
+                    delta < -max(_EPSILON, abs(float(threshold)) if threshold is not None else 0.0)
+                    for delta in probe.values()
+                ):
+                    # Never-worsen mit derselben Relevanz-Schwelle wie das Gate
+                    # (§5b.4 (hoerordnung.instructions.md)-Kalibrierungshebel,
+                    # Befund 01.12./§7l): Mikro-Kosten unterhalb der Hör-Schwelle
+                    # zählen nicht als wirksamer Verlust — sonst lehnt die CAP-
+                    # Leiter jede positive Blend-Stufe ab (auch 6,25 % mit
+                    # Restkosten ~0,007 < 0,012) und endet deterministisch im
+                    # Voll-Rollback (verzerrung-Befund v7). threshold=None bleibt
+                    # strikt (Vertragstests unverändert).
                     continue
                 return OrdnungEnforcementResult(
                     action=CAP,
@@ -538,6 +677,7 @@ __all__ = [
     "ACCEPT",
     "CAP",
     "DEFAULT_BLEND_ALPHAS",
+    "REST_BEITRAG_NAME",
     "NOT_APPLICABLE",
     "PASS",
     "ROLLBACK",

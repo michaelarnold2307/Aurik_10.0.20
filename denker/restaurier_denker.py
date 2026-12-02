@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from enum import Enum
@@ -405,6 +406,31 @@ class RestaurierDenker:
         RestaurierErgebnis mit restauriertem Audio und Pipeline-Metadaten.
         """
         assert sr == 48000, f"RestaurierDenker.restauriere() erwartet sr=48000 Hz, erhalten: {sr} Hz"
+
+        # §F-Kollaps: env-gegateter Dump am RestaurierDenker-Eingang
+        # (research-only, nur mit AURIK_STUFEN_DUMP=1 aktiv) — Bisektion
+        # der Kollaps-Forensik 2026-12-01 (Korruption vor UV3).
+        try:
+            import os as _os_ppd_rd
+
+            if _os_ppd_rd.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+                from scipy.io import wavfile as _wavfile_ppd_rd
+
+                _rd_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                _os_ppd_rd.makedirs(_rd_dir, exist_ok=True)
+                _rd_audio = np.asarray(audio, dtype=np.float32)
+                if _rd_audio.ndim > 1:
+                    _rd_audio = _rd_audio.mean(axis=1)
+                _rd_audio = np.clip(_rd_audio, -1.0, 1.0)
+                _wavfile_ppd_rd.write(
+                    f"{_rd_dir}/restaurierdenker_eingang.wav",
+                    int(sr),
+                    (_rd_audio * 32767.0).astype(np.int16),
+                )
+                logger.info("AURIK_STUFEN_DUMP: restaurierdenker_eingang n=%d", len(_rd_audio))
+        except Exception as _rd_dump_exc:
+            logger.debug("AURIK_STUFEN_DUMP restaurierdenker_eingang fehlgeschlagen: %s", _rd_dump_exc)
+
         logger.info(
             "RestaurierDenker.restauriere() gestartet: Betriebsart=%s, material=%s, duration=%.1fs, caches=%s",
             mode,

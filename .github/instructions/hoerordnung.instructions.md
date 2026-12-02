@@ -42,6 +42,20 @@ Musik (gemessen: 24 Wörter/s — physiologisch unmöglich) — deshalb gilt:
 werden übersprungen; unsichere Präsenz skaliert die Stärke linear. Das Ohr
 entscheidet nie auf der Grundlage halluzinierter „Evidenz“.
 
+**Referenz-Disziplin der Ziel-Messung (2026-11-29):** Jede
+Ordnungs-/Qualitäts-Delta-Messung misst Eingang und Ausgang mit
+**identischer Mess-Konfiguration** (Referenz, Material-Kontext,
+Zusatz-Zeugen). Der **degradierte Eingang ist als Qualitäts-Referenz
+unzulässig** — Referenz-basierte Authentizitäts-/Timbre-Metriken vergleichen
+dann gegen den SCHADEN, und jede Reparatur senkt diese Ziele per
+Konstruktion (Phantom-Delta-Befund 29.11.; Literatur: Torcoli et al. TASLP
+2021, NORESQA, NOMAD — siehe
+`docs/reports/current/2026-11-29_literatur_referenz_anker_und_metriken.md`).
+Saubere Referenz oder referenzfrei (`reference=None`). Die Ebenen (§2),
+Schwellen und die Prioritätsfolge bleiben unverändert — die Regel korrigiert
+nur die Mess-BASIS. Maschineller Spiegel: §III-`[RELEASE_MUST]` in
+copilot-instructions.md + Pin `tests/unit/test_wo_delta_basis_gleichmessung.py`.
+
 ## 2. Die vier Ebenen
 
 Jede Ebene dominiert die darunterliegende. Eine Entscheidung auf Ebene n darf

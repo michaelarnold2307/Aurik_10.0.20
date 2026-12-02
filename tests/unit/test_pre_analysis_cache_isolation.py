@@ -4,9 +4,10 @@ Produktionsbefund: Der content-adressierte Bridge-Cache lieferte MUTIERTE
 Analyse-Objekte an Folge-Läufe desselben Inhalts zurück (2. Lauf desselben
 Songs = Pass-Through; B1≠B2 in der DRT-12-Kampagne). Fix: `copy.deepcopy`
 auf Store- UND Load-Seite — der Cache hält die PRISTINE Analyse, jeder Lauf
-erhält eine private Kopie (§G5, §V8-Kontext-Isolation). Diese Tests pinnen
+erhält eine private Kopie (§G5 (GEBOTE.md), §V8-Kontext-Isolation). Diese Tests pinnen
 die Isolation ohne Modell/Pipeline (modell-frei).
 """
+
 from __future__ import annotations
 
 import copy

@@ -1000,7 +1000,7 @@ def ram_deferral_projektion(
     own_rss_gb: float,
     total_ram_gb: float,
 ) -> tuple[bool, float]:
-    """Deterministische Deferral-Entscheidung (reine Funktion, §G5).
+    """Deterministische Deferral-Entscheidung (reine Funktion, §G5 (GEBOTE.md)).
 
     True = Phase nach Stufe 2 verschieben, wenn die Projektion aus eigenem
     Prozess-Fußabdruck und statischer Phasen-Schätzung das maschinenfeste

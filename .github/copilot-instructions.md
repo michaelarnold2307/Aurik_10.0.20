@@ -431,6 +431,23 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
     `balance_besser`-Kriterium, JND 0,5 dB) + Never-worsen — die
     Paritäts-Register-Zeile „Stereo-Imaging/Azimuth“ wird nur mit diesem Beleg bewegt.
 
+## [RELEASE_MUST] Referenz-Disziplin der Ziel-Messung (WO-Delta-Basis) — saubere Referenz oder referenzfrei, nie der Schaden
+
+Jede Ordnungs-/Qualitäts-Delta-Messung (Wohlklang-Ordnungs-Audit §P1-1,
+D3-Grenzprüfungen, Enforcer-Proben) MUSS Eingang und Ausgang mit
+**identischer Mess-Konfiguration** messen (Referenz, Material-Kontext,
+Zusatz-Zeugen). Der **degradierte Eingang ist als Qualitäts-Referenz
+unzulässig**: Referenz-basierte Authentizitäts-/Timbre-Metriken vergleichen
+dann gegen den SCHADEN — jede Reparatur, die vom Schaden wegbewegt, senkt
+die Ziele **per Konstruktion** (Befund 29.11.: Enforcer verwirft auf dieser
+Phantom-Delta-Basis körper-tragende Stufen, Ausgang kollabiert rms
+0,17→0,065; Literatur: Torcoli/Kastner/Herre TASLP 2021 arXiv:2110.11438,
+NORESQA arXiv:2109.08125, NOMAD arXiv:2309.16284). Saubere Referenz oder
+referenzfrei (`reference=None`). **Die Ebenen, Schwellen und die
+Prioritätsfolge bleiben unverändert** — die Regel korrigiert nur die
+Mess-BASIS, nicht die Ordnung. Pin:
+tests/unit/test_wo_delta_basis_gleichmessung.py
+
 ---
 
 ## §IV Export-Pipeline-Reihenfolge

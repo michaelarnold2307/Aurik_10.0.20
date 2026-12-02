@@ -247,3 +247,18 @@ def test_bedarfs_dosis_wirkt_an_transient_attacken():
         assert _onset_window_rms(out.audio, i) > _onset_window_rms(sig, i), (
             f"Onset-Energie bei sample {i} gestiegen erwartet (5-ms-Fenster)"
         )
+
+
+def test_d3_fullmetrik_phasenschutz_verdrahtet() -> None:
+    """Befund 28.11.: kumulativer Voll-Metrik-Phasenschutz gegen den
+    Phasen-Loop-Eingang ist im Phasen-Hook verdrahtet (Dosis VOR der Aktion,
+    Hörordnung §5a/§5b (hoerordnung.instructions.md)) — die auslösende Phase
+    wird exakt zurueckgenommen statt End-Rollback."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[2] / "backend" / "core" / "unified_restorer_v3.py"
+    text = src.read_text(encoding="utf-8")
+    assert "D3-Phasenschutz-Fullmetrik" in text
+    assert "d3_revert_full" in text
+    assert "_d3_full_ursprung_scores" in text
+    assert "_d3_full_checker" in text

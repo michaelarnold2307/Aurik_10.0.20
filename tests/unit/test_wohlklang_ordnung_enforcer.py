@@ -265,3 +265,38 @@ class TestErgebnisSerialisierung:
         assert r.action == ACCEPT
         assert r.blend_factor == 1.0
         assert r.residual_violations == 0
+
+
+class TestHoerschwellenNeverWorsen:
+    """§5b.4 (hoerordnung.instructions.md): Never-worsen nutzt DIESELBE
+    Relevanz-Schwelle wie das Gate. Mikro-Kosten unterhalb der Hör-Schwelle
+    verwerfen keine positive Blend-Stufe (Befund 2026-12-01: sonst
+    deterministischer Voll-Rollback trotz Gate-PASS — verzerrung-Titel v7).
+    Ohne Schwelle (threshold=None, Vertragstests) bleibt es strikt.
+    """
+
+    def test_sub_schwellen_kosten_verwerfen_keine_cap_stufe(self) -> None:
+        probes = {
+            0.5: {"brillanz": 0.05, "natuerlichkeit": -0.04},
+            0.25: {"brillanz": 0.02, "natuerlichkeit": -0.011},
+        }
+        res = make_enforcer().enforce(
+            VIOLATING_DELTAS,
+            threshold=0.012,
+            blend_probe=lambda a: probes.get(a),
+        )
+        assert res.action == CAP
+        assert res.blend_factor == 0.25
+        assert res.residual_violations == 0
+
+    def test_ohne_schwelle_bleibt_never_worsen_strikt(self) -> None:
+        probes = {
+            0.5: {"brillanz": 0.02, "natuerlichkeit": -0.011},
+            0.25: {"brillanz": 0.01, "natuerlichkeit": -0.005},
+        }
+        res = make_enforcer().enforce(
+            VIOLATING_DELTAS,
+            blend_probe=lambda a: probes.get(a),
+        )
+        assert res.action == ROLLBACK
+        assert res.blend_factor == 0.0

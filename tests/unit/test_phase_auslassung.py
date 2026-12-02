@@ -1,4 +1,5 @@
 """Vertragstests für die research-only Phasen-Auslassung (D-K3-110 Modus B)."""
+
 from __future__ import annotations
 
 from backend.core.unified_restorer_v3 import _AUSLASSUNG_ENV, phase_auslassungen_anwenden

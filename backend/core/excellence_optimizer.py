@@ -46,6 +46,7 @@ Version: 1.0.0
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -431,6 +432,11 @@ def _d1_kumulativer_ordnungs_guard(
     ersetzen (T15). Deterministisch (§G5 (copilot-instructions.md)): genau ein
     Re-Anwendungs-Versuch, kein RNG, kein Zeitbezug.
     """
+    if os.environ.get("AURIK_D1_AUS", "").strip() == "1":
+        # Nur Forschung (Schicht-3-Forensik 30.11.): D1-Maßnahmen-Kills
+        # ausschalten — prüft, ob die Basis-Verarbeitungs-Reduktion seit
+        # 2026-11-18 von D1 (26.-27.11.) kommt.
+        return out_new, goals_new
     if checker is None or goals_new is None or goals_ursprung is None:
         return out_new, goals_new
     from backend.core.wohlklang_ordnung_gate import compute_goal_deltas

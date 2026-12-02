@@ -1,0 +1,753 @@
+{
+  "schema": "aurik.ohr_urteile/1",
+  "sr_hint": 48000,
+  "pairs": [
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/AM Contra - Heart Peripheral__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/AM Contra - Heart Peripheral__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/AM Contra - Heart Peripheral__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/AM Contra - Heart Peripheral__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Al James - Schoolboy Facination__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Al James - Schoolboy Facination__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Al James - Schoolboy Facination__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Al James - Schoolboy Facination__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Al James - Schoolboy Facination__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Al James - Schoolboy Facination__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Angels In Amplifiers - I'm Alright__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Angels In Amplifiers - I'm Alright__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Angels In Amplifiers - I'm Alright__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Angels In Amplifiers - I'm Alright__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Angels In Amplifiers - I'm Alright__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Angels In Amplifiers - I'm Alright__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Arise - Run Run Run__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Arise - Run Run Run__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Arise - Run Run Run__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Arise - Run Run Run__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Arise - Run Run Run__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Arise - Run Run Run__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/BKS - Bulldozer__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/BKS - Bulldozer__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/BKS - Bulldozer__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/BKS - Bulldozer__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/BKS - Bulldozer__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/BKS - Bulldozer__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/BKS - Too Much__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/BKS - Too Much__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/BKS - Too Much__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/BKS - Too Much__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/BKS - Too Much__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/BKS - Too Much__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Ben Carrigan - We'll Talk About It All Tonight__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Ben Carrigan - We'll Talk About It All Tonight__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Ben Carrigan - We'll Talk About It All Tonight__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Ben Carrigan - We'll Talk About It All Tonight__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Ben Carrigan - We'll Talk About It All Tonight__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Ben Carrigan - We'll Talk About It All Tonight__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Bobby Nobody - Stitch Up__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Bobby Nobody - Stitch Up__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Bobby Nobody - Stitch Up__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Bobby Nobody - Stitch Up__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Bobby Nobody - Stitch Up__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Bobby Nobody - Stitch Up__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Buitraker - Revo X__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Buitraker - Revo X__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Buitraker - Revo X__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Buitraker - Revo X__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Buitraker - Revo X__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Buitraker - Revo X__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Carlos Gonzalez - A Place For Us__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Carlos Gonzalez - A Place For Us__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Carlos Gonzalez - A Place For Us__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Carlos Gonzalez - A Place For Us__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Carlos Gonzalez - A Place For Us__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Carlos Gonzalez - A Place For Us__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Cristina Vane - So Easy__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Cristina Vane - So Easy__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Cristina Vane - So Easy__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Cristina Vane - So Easy__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Cristina Vane - So Easy__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Cristina Vane - So Easy__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Detsky Sad - Walkie Talkie__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Detsky Sad - Walkie Talkie__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Detsky Sad - Walkie Talkie__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Detsky Sad - Walkie Talkie__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Detsky Sad - Walkie Talkie__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Detsky Sad - Walkie Talkie__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Enda Reilly - Cur An Long Ag Seol__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Enda Reilly - Cur An Long Ag Seol__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Enda Reilly - Cur An Long Ag Seol__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Enda Reilly - Cur An Long Ag Seol__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Enda Reilly - Cur An Long Ag Seol__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Enda Reilly - Cur An Long Ag Seol__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Forkupines - Semantics__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Forkupines - Semantics__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Forkupines - Semantics__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Forkupines - Semantics__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Forkupines - Semantics__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Forkupines - Semantics__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Georgia Wonder - Siren__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Georgia Wonder - Siren__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Georgia Wonder - Siren__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Georgia Wonder - Siren__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Georgia Wonder - Siren__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Georgia Wonder - Siren__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Girls Under Glass - We Feel Alright__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Girls Under Glass - We Feel Alright__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Girls Under Glass - We Feel Alright__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Girls Under Glass - We Feel Alright__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Girls Under Glass - We Feel Alright__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Girls Under Glass - We Feel Alright__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Hollow Ground - Ill Fate__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Hollow Ground - Ill Fate__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Hollow Ground - Ill Fate__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Hollow Ground - Ill Fate__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Hollow Ground - Ill Fate__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Hollow Ground - Ill Fate__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/James Elder & Mark M Thompson - The English Actor__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/James Elder & Mark M Thompson - The English Actor__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/James Elder & Mark M Thompson - The English Actor__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/James Elder & Mark M Thompson - The English Actor__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/James Elder & Mark M Thompson - The English Actor__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/James Elder & Mark M Thompson - The English Actor__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Juliet's Rescue - Heartbeats__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Juliet's Rescue - Heartbeats__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Juliet's Rescue - Heartbeats__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Juliet's Rescue - Heartbeats__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Juliet's Rescue - Heartbeats__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Juliet's Rescue - Heartbeats__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Little Chicago's Finest - My Own__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Little Chicago's Finest - My Own__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Little Chicago's Finest - My Own__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Little Chicago's Finest - My Own__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Little Chicago's Finest - My Own__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Little Chicago's Finest - My Own__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Louis Cressy Band - Good Time__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Louis Cressy Band - Good Time__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Louis Cressy Band - Good Time__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Louis Cressy Band - Good Time__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Louis Cressy Band - Good Time__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Louis Cressy Band - Good Time__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Lyndsey Ollard - Catching Up__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Lyndsey Ollard - Catching Up__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Lyndsey Ollard - Catching Up__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Lyndsey Ollard - Catching Up__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Lyndsey Ollard - Catching Up__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Lyndsey Ollard - Catching Up__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/M.E.R.C. Music - Knockout__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/M.E.R.C. Music - Knockout__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/M.E.R.C. Music - Knockout__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/M.E.R.C. Music - Knockout__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/M.E.R.C. Music - Knockout__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/M.E.R.C. Music - Knockout__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Moosmusic - Big Dummy Shake__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Moosmusic - Big Dummy Shake__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Moosmusic - Big Dummy Shake__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Moosmusic - Big Dummy Shake__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Moosmusic - Big Dummy Shake__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Moosmusic - Big Dummy Shake__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Motor Tapes - Shore__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Motor Tapes - Shore__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Motor Tapes - Shore__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Motor Tapes - Shore__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Motor Tapes - Shore__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Motor Tapes - Shore__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Mu - Too Bright__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Mu - Too Bright__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Mu - Too Bright__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Mu - Too Bright__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Mu - Too Bright__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Mu - Too Bright__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Nerve 9 - Pray For The Rain__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Nerve 9 - Pray For The Rain__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Nerve 9 - Pray For The Rain__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Nerve 9 - Pray For The Rain__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Nerve 9 - Pray For The Rain__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Nerve 9 - Pray For The Rain__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/PR - Happy Daze__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/PR - Happy Daze__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/PR - Happy Daze__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/PR - Happy Daze__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/PR - Happy Daze__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/PR - Happy Daze__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/PR - Oh No__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/PR - Oh No__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/PR - Oh No__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/PR - Oh No__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/PR - Oh No__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/PR - Oh No__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Punkdisco - Oral Hygiene__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Punkdisco - Oral Hygiene__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Punkdisco - Oral Hygiene__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Punkdisco - Oral Hygiene__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Punkdisco - Oral Hygiene__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Punkdisco - Oral Hygiene__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Raft Monk - Tiring__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Raft Monk - Tiring__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Raft Monk - Tiring__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Raft Monk - Tiring__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Raft Monk - Tiring__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Raft Monk - Tiring__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Sambasevam Shanmugam - Kaathaadi__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Sambasevam Shanmugam - Kaathaadi__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Sambasevam Shanmugam - Kaathaadi__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Sambasevam Shanmugam - Kaathaadi__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Sambasevam Shanmugam - Kaathaadi__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Sambasevam Shanmugam - Kaathaadi__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Secretariat - Borderline__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Secretariat - Borderline__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Secretariat - Borderline__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Secretariat - Borderline__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Secretariat - Borderline__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Secretariat - Borderline__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Secretariat - Over The Top__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Secretariat - Over The Top__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Secretariat - Over The Top__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Secretariat - Over The Top__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Secretariat - Over The Top__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Secretariat - Over The Top__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Side Effects Project - Sing With Me__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Side Effects Project - Sing With Me__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Side Effects Project - Sing With Me__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Side Effects Project - Sing With Me__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Side Effects Project - Sing With Me__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Side Effects Project - Sing With Me__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Signe Jakobsen - What Have You Done To Me__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Signe Jakobsen - What Have You Done To Me__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Signe Jakobsen - What Have You Done To Me__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Signe Jakobsen - What Have You Done To Me__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Signe Jakobsen - What Have You Done To Me__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Signe Jakobsen - What Have You Done To Me__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Skelpolu - Resurrection__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Skelpolu - Resurrection__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Skelpolu - Resurrection__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Skelpolu - Resurrection__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Skelpolu - Resurrection__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Skelpolu - Resurrection__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Speak Softly - Broken Man__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Speak Softly - Broken Man__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Speak Softly - Broken Man__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Speak Softly - Broken Man__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Speak Softly - Broken Man__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Speak Softly - Broken Man__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Speak Softly - Like Horses__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Speak Softly - Like Horses__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Speak Softly - Like Horses__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Speak Softly - Like Horses__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Speak Softly - Like Horses__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Speak Softly - Like Horses__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Doppler Shift - Atrophy__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Doppler Shift - Atrophy__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Doppler Shift - Atrophy__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Doppler Shift - Atrophy__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Doppler Shift - Atrophy__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Doppler Shift - Atrophy__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Easton Ellises (Baumi) - SDRNR__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Easton Ellises (Baumi) - SDRNR__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Easton Ellises (Baumi) - SDRNR__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Easton Ellises (Baumi) - SDRNR__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Easton Ellises (Baumi) - SDRNR__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Easton Ellises (Baumi) - SDRNR__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Easton Ellises - Falcon 69__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Easton Ellises - Falcon 69__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Easton Ellises - Falcon 69__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Easton Ellises - Falcon 69__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Easton Ellises - Falcon 69__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Easton Ellises - Falcon 69__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Long Wait - Dark Horses__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Long Wait - Dark Horses__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Long Wait - Dark Horses__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Long Wait - Dark Horses__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Long Wait - Dark Horses__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Long Wait - Dark Horses__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Mountaineering Club - Mallory__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Mountaineering Club - Mallory__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Mountaineering Club - Mallory__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Mountaineering Club - Mallory__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Mountaineering Club - Mallory__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Mountaineering Club - Mallory__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Sunshine Garcia Band - For I Am The Moon__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Sunshine Garcia Band - For I Am The Moon__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Sunshine Garcia Band - For I Am The Moon__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Sunshine Garcia Band - For I Am The Moon__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/The Sunshine Garcia Band - For I Am The Moon__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/The Sunshine Garcia Band - For I Am The Moon__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Timboz - Pony__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Timboz - Pony__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Timboz - Pony__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Timboz - Pony__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Timboz - Pony__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Timboz - Pony__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Tom McKenzie - Directions__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Tom McKenzie - Directions__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Tom McKenzie - Directions__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Tom McKenzie - Directions__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Tom McKenzie - Directions__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Tom McKenzie - Directions__saettigung.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Triviul feat. The Fiend - Widow__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Triviul feat. The Fiend - Widow__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Triviul feat. The Fiend - Widow__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Triviul feat. The Fiend - Widow__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Triviul feat. The Fiend - Widow__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Triviul feat. The Fiend - Widow__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/We Fell From The Sky - Not You__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/We Fell From The Sky - Not You__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/We Fell From The Sky - Not You__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/We Fell From The Sky - Not You__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/We Fell From The Sky - Not You__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/We Fell From The Sky - Not You__saettigung.wav",
+      "choice": "B"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Zeno - Signs__rausch.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Zeno - Signs__rausch.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Zeno - Signs__bandlimit.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Zeno - Signs__bandlimit.wav",
+      "choice": "A"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/A/Zeno - Signs__saettigung.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/.ohr_panel/paare/B/Zeno - Signs__saettigung.wav",
+      "choice": "A"
+    }
+  ],
+  "gleichstaende_ausgeschlossen": 1,
+  "quelle": "scripts/ohr_panel.py"
+}

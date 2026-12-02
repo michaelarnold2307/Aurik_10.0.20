@@ -21,6 +21,7 @@ from backend.core.wohlklang_ordnung_gate import (
     VIOLATION,
     WohlklangOrdnungGate,
     WohlklangOrdnungResult,
+    ordnungs_hoerschwelle,
 )
 
 
@@ -72,12 +73,13 @@ class TestViolation:
         assert "natuerlichkeit" in r.violated_goals
 
     def test_brillanz_at_cost_of_waerme(self) -> None:
-        r = make_gate().evaluate({"brillanz": 0.06, "waerme": -0.03})
+        # threshold=0.0 pinnt die strikte Mess-Null (Forensik-Pfad).
+        r = make_gate().evaluate({"brillanz": 0.06, "waerme": -0.03}, threshold=0.0)
         assert r.status == VIOLATION
         assert r.violated_goals == ["waerme"]
 
     def test_violations_recorded_with_tiers(self) -> None:
-        r = make_gate().evaluate({"brillanz": 0.06, "natuerlichkeit": -0.05})
+        r = make_gate().evaluate({"brillanz": 0.06, "natuerlichkeit": -0.05}, threshold=0.0)
         assert r.status == VIOLATION
         assert len(r.violations) == 1
         v = r.violations[0]
@@ -87,7 +89,10 @@ class TestViolation:
 
     def test_multiple_violated_goals_sorted(self) -> None:
         # brillanz (4) verbessert auf Kosten von waerme (2) und natuerlichkeit (1).
-        r = make_gate().evaluate({"brillanz": 0.10, "waerme": -0.04, "natuerlichkeit": -0.05})
+        r = make_gate().evaluate(
+            {"brillanz": 0.10, "waerme": -0.04, "natuerlichkeit": -0.05},
+            threshold=0.0,
+        )
         assert r.status == VIOLATION
         assert r.violated_goals == sorted(["waerme", "natuerlichkeit"])
 
@@ -171,7 +176,10 @@ class TestProduktionsbefundQualityModeE2E:
 
     def test_groove_at_cost_of_authentizitaet_is_violation(self) -> None:
         gate = make_gate()
-        res = gate.evaluate({"groove": 0.02, "authentizitaet": -0.004})
+        # threshold=0.0 pinnt die strikte Mess-Null: bei wirksamem Verlust
+        # (über _EPSILON) meldet das Gate VIOLATION und der FC-Callback
+        # verwirft den Kandidaten (Entscheidungs-Instanz, 2026-09-21).
+        res = gate.evaluate({"groove": 0.02, "authentizitaet": -0.004}, threshold=0.0)
         assert res.status == VIOLATION
         assert "authentizitaet" in res.violated_goals
 
@@ -183,11 +191,67 @@ class TestProduktionsbefundQualityModeE2E:
         assert res.status == PASS
 
     def test_tiny_higher_ranked_drop_still_violation(self) -> None:
-        """Das Gate nutzt nur die numerische Untergrenze (1e-9) — kleine
-        Senkungen dürfen NICHT durch ein größeres Epsilon ignoriert werden
-        (Produktionsbefund: REGRESSION_EPSILON verschluckte die Senkungen,
-        das Gate meldete sie korrekt)."""
+        """Strikte Mess-Null (Default/None): kleine Senkungen dürfen NICHT
+        durch ein größeres Epsilon verschluckt werden (Produktionsbefund:
+        REGRESSION_EPSILON verschluckte die Senkungen, das Gate meldete sie
+        korrekt). §5b.4 kalibriert die Schwelle nur bei EXPLIZITEM threshold
+        (Produktions-Verdrahtung, TestHoerschwelle5b4)."""
         gate = make_gate()
         res = gate.evaluate({"groove": 0.02, "authentizitaet": -0.0005})
         assert res.status == VIOLATION
         assert "authentizitaet" in res.violated_goals
+
+
+class TestHoerschwelle5b4:
+    """§5b.4 (hoerordnung.instructions.md): Hör-Schwelle statt Mess-Null.
+
+    Kalibriert 2026-11-28 gegen den §4-Hörbefund
+    `hoer_verdikt_wo_ordnung_5b4.json` (8/8 für die Voll-Dosis, p = 0,0078)
+    und den MUSHRA-n=150-Teildosis-Anker. Ebene-2 Audibility (Hörordnung §4):
+    „Reparatur gilt als abgeschlossen, wenn ein Defekt unter der
+    psychoakustischen Maskierungsschwelle liegt — nicht wenn sein Messwert
+    Null ist." Vertrag: `threshold=None` bleibt strikt (Mess-Null); die
+    PRODUKTION reicht `ordnungs_hoerschwelle()` explizit ein (Verdrahtung in
+    `unified_restorer_v3.py`, Verifikation über den Ordnungs-Sweep).
+    """
+
+    def test_konvention_ist_gpp_regression_epsilon(self) -> None:
+        # EINE Quelle der Wahrheit: GPP-REGRESSION_EPSILON (S2.29: 0.012),
+        # 6x ueber dem hoer-validierten Inaudible-Max (0,002), unter dem
+        # Ebene-1-Schutzbereich (0,02) — kein zweiter Schwellenwert.
+        assert GoalPriorityProtocol.REGRESSION_EPSILON == 0.012
+        assert ordnungs_hoerschwelle() == GoalPriorityProtocol.REGRESSION_EPSILON
+
+    def test_default_bleibt_strikte_mess_null(self) -> None:
+        # Vertrag test_teildosis_optimum_mit_relevanzschwelle: None = strikt.
+        r = make_gate().evaluate({"brillanz": 0.10, "waerme": -0.004})
+        assert r.status == VIOLATION
+
+    def test_explicite_schwelle_ignoriert_sub_jnd_kosten(self) -> None:
+        # Wie der Hub-Vertrag: |−0,004| unterhalb 0,01 → kein wirksamer Verstoss.
+        r = make_gate().evaluate({"brillanz": 0.10, "waerme": -0.004}, threshold=ordnungs_hoerschwelle())
+        assert r.status == PASS
+
+    def test_explicite_schwelle_schuetzt_ebene1_ab_002(self) -> None:
+        # Ebene-1-Doctrin (nie gegen Ebene 1): Kosten 0,02 bleiben Verstoss.
+        r = make_gate().evaluate({"brillanz": 0.10, "natuerlichkeit": -0.02}, threshold=ordnungs_hoerschwelle())
+        assert r.status == VIOLATION
+        assert "natuerlichkeit" in r.violated_goals
+
+    def test_grenze_kosten_gleich_schwelle_ist_kein_verstoss(self) -> None:
+        r = make_gate().evaluate({"brillanz": 0.10, "natuerlichkeit": -0.01}, threshold=0.01)
+        assert r.status == PASS
+
+    def test_env_override_forschung(self, monkeypatch) -> None:
+        monkeypatch.setenv("AURIK_ORDNUNGS_THRESHOLD", "0.2")
+        assert ordnungs_hoerschwelle() == 0.2
+        r = make_gate().evaluate({"brillanz": 0.10, "natuerlichkeit": -0.08}, threshold=ordnungs_hoerschwelle())
+        assert r.status == PASS
+
+    def test_env_override_ungueltig_fail_closed(self, monkeypatch) -> None:
+        monkeypatch.setenv("AURIK_ORDNUNGS_THRESHOLD", "blabla")
+        assert ordnungs_hoerschwelle() == GoalPriorityProtocol.REGRESSION_EPSILON
+
+    def test_env_override_negativ_wird_betrag(self, monkeypatch) -> None:
+        monkeypatch.setenv("AURIK_ORDNUNGS_THRESHOLD", "-0.2")
+        assert ordnungs_hoerschwelle() == 0.2

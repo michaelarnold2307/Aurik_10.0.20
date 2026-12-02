@@ -344,6 +344,7 @@ def optimize_naturalness(
         )
         from backend.core.wohlklang_ordnung_gate import (
             WohlklangOrdnungGate,
+            ordnungs_hoerschwelle,
         )
 
         _wo_checker = MusicalGoalsChecker()
@@ -357,7 +358,7 @@ def optimize_naturalness(
             except (TypeError, ValueError):
                 continue
             _wo_deltas[str(_wo_k)] = _wo_a - _wo_b
-        _wo_verdict = WohlklangOrdnungGate().evaluate(_wo_deltas)
+        _wo_verdict = WohlklangOrdnungGate().evaluate(_wo_deltas, threshold=ordnungs_hoerschwelle())
         if _wo_verdict.status == _WO_VIOLATION:
             logger.warning(
                 "NaturalnessOptimizer: Wohlklang-Ordnungs-Verstoß (%s) — Never-worsen: Eingangs-Signal beibehalten",

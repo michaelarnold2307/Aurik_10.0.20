@@ -16,10 +16,12 @@ Verwendung (CPU-only, nice 19 empfohlen):
   AURIK_FORCE_CPU=1 AURIK_NO_RT_LIMIT=1 .venv_aurik/bin/python -B \
       scripts/drift_bisektion_probe.py --fenster 10.0 --paare 2
 """
+
 from __future__ import annotations
 
 import argparse
 import hashlib
+import logging
 import os
 import sys
 from pathlib import Path
@@ -30,8 +32,8 @@ if str(_ROOT) not in sys.path:
 os.environ.setdefault("AURIK_FORCE_CPU", "1")
 os.environ.setdefault("AURIK_NO_RT_LIMIT", "1")
 
-import numpy as np  # noqa: E402
-from scipy.io import wavfile  # noqa: E402
+import numpy as np
+from scipy.io import wavfile
 
 _PROBE: dict[int, dict[str, str]] = {}  # pass_idx -> phase_id -> sha1
 
@@ -55,8 +57,10 @@ def _installiere_hook(pass_idx: int) -> None:
         try:
             if hasattr(r, "audio") and isinstance(r.audio, np.ndarray):
                 _table[str(phase_id)] = _sha(r.audio)
-        except Exception:  # noqa: BLE001 - Probe darf nie den Lauf stören
-            pass
+        except Exception as _drift_exc:
+            logging.getLogger(__name__).debug(
+                "Drift-Probe: Hash fuer Phase %s nicht erfassbar: %s", phase_id, _drift_exc
+            )
         return r
 
     UnifiedRestorerV3._normalize_phase_result = staticmethod(_wrap)
@@ -79,9 +83,11 @@ def main(argv: list[str] | None = None) -> int:
         pfad = kandidaten[0]
     roh = wavfile.read(str(pfad))
     sr = int(roh[0])
-    d = np.asarray(roh[1], np.float32)
-    if d.dtype != np.float32:
-        d = d / 32768.0
+    _roh_d = roh[1]
+    if np.issubdtype(np.asarray(_roh_d).dtype, np.integer):
+        d = np.asarray(_roh_d, np.float32) / 32768.0
+    else:
+        d = np.asarray(_roh_d, np.float32)
     if d.ndim == 2:
         d = d.mean(axis=1)
     rng = np.random.default_rng(args.seed)

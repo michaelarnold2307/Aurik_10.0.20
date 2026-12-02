@@ -83,6 +83,9 @@ benchmarks/amrb_baseline_restoration_*.json
 # ── Daten & Trainingsdaten ───────────────────────────────────────────────────
 datasets/
 data/
+# Laufzeit-Lernprofile: Song-Profile entstehen beim Restaurieren (§V8 (copilot-instructions.md)-
+# Zustand); nur kuratierte Referenzprofile wie jazz_vinyl.json sind eingecheckt.
+song_profiles/unknown_*.json
 # Ausnahme: Mikrofon-Referenzprofile (EQ-Kurven) sind Referenzdaten und werden
 # von backend/core/microphone_response_library.py + Tests benötigt.
 !backend/data/

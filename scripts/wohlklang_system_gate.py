@@ -9,6 +9,7 @@ Validiert die Belege des Ordnungs-Konformitäts-Sweeps und des Modul-Audits:
 
 Verwendung: .venv_aurik/bin/python -B scripts/wohlklang_system_gate.py
 """
+
 from __future__ import annotations
 
 import json
@@ -20,10 +21,7 @@ _REPORT_DIR = _ROOT / "docs" / "reports" / "current"
 
 
 def _belege() -> list[Path]:
-    return sorted(
-        p
-        for p in _REPORT_DIR.glob("*_wohlklang_ordnungs_sweep.jsonl")
-    )
+    return sorted(p for p in _REPORT_DIR.glob("*_wohlklang_ordnungs_sweep.jsonl"))
 
 
 def main() -> int:

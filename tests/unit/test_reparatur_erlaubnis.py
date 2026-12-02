@@ -4,8 +4,9 @@ Muster „Maskierungslücke statt Pauschal-Stärke": Die Reparatur-Stärke wird 
 Bark×Frame-Kachel VOR der Aktion aus SMR (Defekt-Energie über der
 Maskierungsschwelle) und Musik-/Gesangs-Schutz entschieden — statt pauschal
 zu wirken und nachher korrektiv zurückzublenden (Voll-Rollback D-K3-109).
-Diese Tests pinnen die Dosierungs-Konvention als reine Funktion (§G5).
+Diese Tests pinnen die Dosierungs-Konvention als reine Funktion (§G5 (GEBOTE.md)).
 """
+
 from __future__ import annotations
 
 import numpy as np

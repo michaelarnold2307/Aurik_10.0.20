@@ -108,6 +108,18 @@ def status() -> int:
         print("\n── Vorhandene Proben ───────────────────────────")
         for set_name, s in m.get("sets", {}).items():
             print(f"  {set_name}: {len(s['proben'])} Paare ({m.get('sekunden')} s)")
+        # Witness-Kanal-Pakete (Befund 28.11.): je Kanal ein manifest.jsonl.
+        _wk_root = PROBEN / "witness_kopf"
+        if _wk_root.is_dir():
+            print("  ── Witness-Kanäle (§4) ──")
+            for _wk_dir in sorted(_wk_root.iterdir()):
+                if _wk_dir.is_dir() and (_wk_dir / "manifest.jsonl").is_file():
+                    _n = sum(
+                        1
+                        for _line in (_wk_dir / "manifest.jsonl").read_text(encoding="utf-8").splitlines()
+                        if _line.strip()
+                    )
+                    print(f"  witness_kopf/{_wk_dir.name}: {_n} Paare")
     else:
         print("\nKeine Proben erzeugt — starte:")
         print("  .venv_aurik/bin/python -B scripts/erstelle_hoerproben.py")
@@ -160,6 +172,43 @@ def hoeren(set_name: str, seed: int, wiederholen: bool = False) -> int:
     m = json.loads(manifest_pfad.read_text(encoding="utf-8"))
     s = m.get("sets", {}).get(set_name)
     if not s:
+        # Witness-Kanal-Pakete (Befund 28.11.): die §4-Pakete der Witness-
+        # Kanäle liegen je Kanal als manifest.jsonl vor und sind (noch) nicht
+        # im Top-Manifest registriert — direkt aus dem Kanal-Ordner laden
+        # (A/B-Seiten per Seed verlost, Schlüssel im Beleg
+        # docs/reports/current/*_hoerproben_witness_kopf.json). Akzeptiert
+        # Kanal-Name, "witness_kopf/<kanal>" oder den vollen Proben-Pfad.
+        _wk_name = str(set_name).rsplit("/", 1)[-1]
+        _wk_dir = PROBEN / "witness_kopf" / _wk_name
+        _wk_manifest = _wk_dir / "manifest.jsonl"
+        if _wk_dir.is_dir() and _wk_manifest.is_file():
+            try:
+                _proben: list[dict] = []
+                for _line in _wk_manifest.read_text(encoding="utf-8").splitlines():
+                    _line = _line.strip()
+                    if not _line:
+                        continue
+                    _e = json.loads(_line)
+                    _a = Path(_e.get("a", ""))
+                    _b = Path(_e.get("b", ""))
+                    _proben.append(
+                        {
+                            "stamm": str(_e.get("titel") or f"Probe {_e.get('probe')}"),
+                            "a": str(_a if _a.is_absolute() else (ROOT / _a)),
+                            "b": str(_b if _b.is_absolute() else (ROOT / _b)),
+                        }
+                    )
+                s = {
+                    "entscheidung": (
+                        f"Witness-Kanal {_wk_name}: blindes A/B (Seiten per Seed verlost, "
+                        "Schlüssel im Beleg hoerproben_witness_kopf)"
+                    ),
+                    "proben": _proben,
+                }
+                set_name = _wk_name
+            except Exception as _wk_exc:
+                print(f"Witness-Set '{_wk_name}' nicht ladbar: {_wk_exc}", file=sys.stderr)
+    if not s:
         print(f"Set '{set_name}' nicht im Manifest. Verfügbar: {list(m.get('sets', {}))}")
         return 2
     verdikt_pfad = VERDIKTE / f"hoer_verdikt_{set_name}.json"
@@ -206,7 +255,13 @@ def hoeren(set_name: str, seed: int, wiederholen: bool = False) -> int:
             _spiele(left, player)
             print("  ▶ rechts …")
             _spiele(right, player)
-            antwort = input("  l / r / = ? ").strip().lower()
+            try:
+                antwort = input("  l / r / = ? ").strip().lower()
+            except (KeyboardInterrupt, EOFError):
+                # Ctrl+C / leeres Ende: bisherige Urteile retten statt
+                # den §4-Beleg zu verlieren (Befund 28.11.: Sitzung nach
+                # dem letzten Urteil abgebrochen, Beleg fehlte).
+                antwort = "q"
             if antwort == "q":
                 print("Abbruch — bisherige Urteile werden verwendet.")
                 abgebrochen = True

@@ -7,6 +7,7 @@ lastabhängig, identische Läufe drifteten (~0.17 Δ-MOS). Fix:
 (own RSS + statische Phasen-Schätzung) gegen ein maschinenfestes Budget.
 Diese Tests pinnen die reine Funktion (kein psutil, kein time.time()).
 """
+
 from __future__ import annotations
 
 from backend.core.ml_memory_budget import (
@@ -51,10 +52,7 @@ def test_ueberschreitung_deferriert() -> None:
 
 
 def test_determinismus_gleicher_input_gleiche_entscheidung() -> None:
-    entscheidungen = {
-        ram_deferral_projektion("phase_68_vinylnet_decrackle", 12.3, 32.0)
-        for _ in range(50)
-    }
+    entscheidungen = {ram_deferral_projektion("phase_68_vinylnet_decrackle", 12.3, 32.0) for _ in range(50)}
     assert len(entscheidungen) == 1
 
 

@@ -24,6 +24,7 @@ Singleton: use :func:`get_stem_level_restorer`.
 from __future__ import annotations
 
 import logging
+import tempfile
 import threading
 from dataclasses import dataclass
 
@@ -193,6 +194,23 @@ class StemLevelRestorer:
         if _vocal_detected:
             # §SLR-1a: Stem separation via SOTA router (BS-RoFormer → Demucs v4 → DSP).
             _vocal_stem, _instr_stem, _separation_model = self._separate_stems(_audio, sample_rate, panns_singing, _ctx)
+            # §SLR-1a2 (§F-Kollaps-Fix 2026-12-01): Separations-Sanity — liefert
+            # die Separation trotz erkannter Vocals einen praktisch stummen
+            # Vokal-Stem (Befund: voller Vinyl-Titel, rms 0.0069 = 26 dB unter
+            # dem Mix, corr −0.0008), ist die Separation unzuverlässig: die
+            # gesamte Stem-NR wird abgebrochen, das Originalsignal bleibt
+            # (§SLR-1-catch-all im Aufrufer).
+            _vokal_stem_rms = float(np.sqrt(np.mean(np.square(np.asarray(_vocal_stem, np.float64))) + 1e-12))
+            _mix_rms = float(np.sqrt(np.mean(np.square(np.asarray(_audio, np.float64))) + 1e-12))
+            if _vokal_stem_rms < 0.05 * _mix_rms:
+                logger.warning(
+                    "§SLR-1a2 Separations-Sanity: Vokal-Stem praktisch stumm "
+                    "(rms=%.5f vs. Mix %.5f) — Separation unzuverlässig, "
+                    "Stem-NR abgebrochen, Originalsignal bleibt",
+                    _vokal_stem_rms,
+                    _mix_rms,
+                )
+                raise ValueError(f"vocal stem silence (rms={_vokal_stem_rms:.5f} < 5%% of mix rms={_mix_rms:.5f})")
         else:
             # Instrumental imports must still reach Symphonia when no vocal stem
             # exists. Avoid a needless separator/DSP split and keep the source
@@ -237,6 +255,66 @@ class StemLevelRestorer:
                 _vocal_out, _ = apply_hnr_blend(_vocal_stem, _vocal_out, sample_rate)
             except Exception as _hnr_exc:  # pylint: disable=broad-except
                 logger.debug("§SLR-1 HNR-blend nicht blockierend: %s", _hnr_exc)
+
+            # §SLR-1c2 (§F-Kollaps-Fix 2026-12-01): MIIPHER-Sanity-Gate —
+            # Korrelations-Sanity ZUERST (modellfrei, robust): ein intakter
+            # Vocoder hält korr ≥ 0.6 gegen den ORIGINAL-Vokalstem; der
+            # Befund (voller Vinyl-Titel) lag bei ~0.0 (Pitch-Witness ist auf
+            # Rauschen blind: Rauschen vs. Rauschen → pitch_drift ≈ 0).
+            # Danach, nur bei korr OK, der Listening-Witness (Pitch/HNR) als
+            # zweite Instanz. Fail-safe: Fehler werden gewarnt (nicht
+            # verschluckt), der Korrelations-Befund bleibt maßgeblich.
+            try:
+                _sg_n = min(int(np.asarray(_vocal_stem).shape[0]), int(np.asarray(_vocal_out).shape[0]))
+                _sg_corr = 1.0
+                if _sg_n > 256:
+                    _sg_vm = np.asarray(_vocal_stem, np.float64)
+                    _sg_vo = np.asarray(_vocal_out, np.float64)
+                    if _sg_vm.ndim > 1:
+                        _sg_vm = _sg_vm.mean(axis=1)
+                    if _sg_vo.ndim > 1:
+                        _sg_vo = _sg_vo.mean(axis=1)
+                    _sg_corr = float(np.corrcoef(_sg_vm[:_sg_n], _sg_vo[:_sg_n])[0, 1])
+                if not (np.isfinite(_sg_corr) and _sg_corr >= 0.60):
+                    logger.warning(
+                        "§SLR-1 MIIPHER-Sanity-Gate: Ausgang verworfen (corr=%.3f < 0.60) — Original-Vokalstem behalten",
+                        _sg_corr,
+                    )
+                    _vocal_out = np.asarray(_vocal_stem, dtype=np.float32)
+                    _miipher_used = False
+                    _vocal_nr_model = "none"
+                else:
+                    try:
+                        from backend.core.listening_witness import (  # pylint: disable=import-outside-toplevel
+                            evaluate_listening_witness,
+                        )
+
+                        _w_miipher = evaluate_listening_witness(_vocal_stem, _vocal_out, sample_rate, "miipher_vocal")
+                        _miipher_ok = (
+                            _w_miipher.hnr_drop_db < 1.0
+                            and _w_miipher.pitch_drift_cents < 8.0
+                            and _w_miipher.flat_top_rise < 0.02
+                        )
+                        if not _miipher_ok:
+                            logger.warning(
+                                "§SLR-1 MIIPHER-Sanity-Gate: Ausgang verworfen "
+                                "(hnr_drop=%.2f dB pitch=%.1f ct flat_top=%.3f) — Original-Vokalstem behalten",
+                                _w_miipher.hnr_drop_db,
+                                _w_miipher.pitch_drift_cents,
+                                _w_miipher.flat_top_rise,
+                            )
+                            _vocal_out = np.asarray(_vocal_stem, dtype=np.float32)
+                            _miipher_used = False
+                            _vocal_nr_model = "none"
+                    except Exception as _mw_exc:  # pylint: disable=broad-except
+                        logger.warning(
+                            "§SLR-1 MIIPHER-Sanity-Gate: Witness nicht verfügbar (%s) — "
+                            "Korrelations-Befund (corr=%.3f) bleibt maßgeblich",
+                            _mw_exc,
+                            _sg_corr,
+                        )
+            except Exception as _ms_exc:  # pylint: disable=broad-except
+                logger.warning("§SLR-1 MIIPHER-Sanity-Gate fehlgeschlagen: %s", _ms_exc)
 
         # §SLR-1d: DeepFilterNet v3 on instrumental stem (§0j energy_bias −9 dB)
         try:
@@ -360,6 +438,37 @@ class StemLevelRestorer:
         except Exception as _recomb_exc:  # pylint: disable=broad-except
             logger.debug("§SLR-1f C1–C3-Gates nicht verfügbar — nackte Summe: %s", _recomb_exc)
             _out = self._coerce_like(_vocal_out + _instr_out, _audio)
+
+        # §F-Kollaps: env-gegatete Stem-Dumps (research-only,
+        # AURIK_STUFEN_DUMP=1) — Bisektion der Stem-NR-Dekorrelation
+        # (Befund 2026-12-01: voller Titel → korr 0,45, rms −3,4 dB).
+        try:
+            import os as _os_ppd_st
+
+            if _os_ppd_st.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+                from scipy.io import wavfile as _wavfile_ppd_st
+
+                _st_dir = _os_ppd_st.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                _os_ppd_st.makedirs(_st_dir, exist_ok=True)
+                for _st_name, _st_arr in (
+                    ("stnr_vokal_stem", _vocal_stem),
+                    ("stnr_vokal_out", _vocal_out),
+                    ("stnr_instr_out", _instr_out),
+                    ("stnr_remix", _out),
+                ):
+                    _st_a = np.asarray(_st_arr, dtype=np.float32)
+                    if _st_a.ndim > 1:
+                        _st_a = _st_a.mean(axis=1)
+                    _st_a = np.clip(_st_a, -1.0, 1.0)
+                    _wavfile_ppd_st.write(
+                        f"{_st_dir}/{_st_name}.wav",
+                        int(sample_rate or 48000),
+                        (_st_a * 32767.0).astype(np.int16),
+                    )
+                    logger.info("AURIK_STUFEN_DUMP: %s n=%d", _st_name, len(_st_a))
+        except Exception as _st_dump_exc:
+            logger.debug("AURIK_STUFEN_DUMP stem-Dumps fehlgeschlagen: %s", _st_dump_exc)
+
         _out = np.nan_to_num(_out, nan=0.0, posinf=0.0, neginf=0.0)
         _out = np.clip(_out, -1.0, 1.0)
 

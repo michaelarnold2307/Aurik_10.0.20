@@ -683,7 +683,7 @@ def export_audio(
     dither_seed = int(hashlib.sha256(audio.tobytes()[:4096]).hexdigest()[:16], 16) % (2**31)
 
     # 2c. §G8 (GEBOTE.md) CD-Rauschprofil-Pflicht: Psychoakustisch maskiert injizieren
-    #     §G15, §G30–§G39, §V11, §V14–§V17
+    #     §G15 (copilot-instructions.md), §G30–§G39, §V11, §V14–§V17
     #     §G63: Idempotent — überspringen wenn CD-Rauschen bereits aktiv
     try:
         from backend.core.cd_noise_profile import inject_cd_noise_profile

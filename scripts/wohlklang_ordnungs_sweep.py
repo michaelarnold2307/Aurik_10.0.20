@@ -19,6 +19,7 @@ Verwendung:
       scripts/wohlklang_ordnungs_sweep.py --paare 10 --seed 42
 Beleg: docs/reports/current/<datum>_wohlklang_ordnungs_sweep.jsonl (Resume-fähig).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,8 +35,8 @@ if str(_ROOT) not in sys.path:
 os.environ.setdefault("AURIK_FORCE_CPU", "1")
 os.environ.setdefault("AURIK_NO_RT_LIMIT", "1")
 
-import numpy as np  # noqa: E402
-from scipy.io import wavfile  # noqa: E402
+import numpy as np
+from scipy.io import wavfile
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,36 @@ def _rezept_aus_namen(name: str) -> str:
     if "(" in stem and stem.rstrip().endswith(")"):
         return stem.rsplit("(", 1)[1].rstrip(")").strip()
     return "unbekannt"
+
+
+def lade_wav_mono(pfad, fenster_s: float = 0.0) -> tuple[int, np.ndarray]:
+    """Lädt eine WAV-Datei, normiert Integer-Samples auf ±1 und mischt Stereo auf Mono.
+
+    Befund 2026-12-01 (§F-Kollaps): die frühere Inline-Logik konvertierte
+    int16-Rohwerte VOR der Skalen-Prüfung nach float32 (``np.asarray(roh[1],
+    np.float32)``) — der Folge-Check ``d.dtype != np.float32`` war danach
+    immer False, die /32768-Normierung lief nie. Die Pipeline bekam ein
+    ±32000-Signal, jede Probe galt als Clipping (Schwelle 0.99), der
+    ReparaturDenker interpolierte das GESAMTE Signal zu Rampen
+    (Dekorrelation rms 0.55, peak 1.0) → Voll-Rollbacks + Hör-Verzerrung.
+    Gepinnt in tests/unit/test_wohlklang_ordnungs_sweep_loader.py.
+    """
+    roh = wavfile.read(str(pfad))
+    sr = int(roh[0])
+    _roh_d = roh[1]
+    _roh_dtype = np.asarray(_roh_d).dtype
+    if _roh_dtype == np.dtype(np.int16):
+        d = np.asarray(_roh_d, np.float32) / 32768.0
+    elif _roh_dtype == np.dtype(np.int32):
+        d = np.asarray(_roh_d, np.float32) / 2147483648.0
+    else:
+        d = np.asarray(_roh_d, np.float32)
+    if d.ndim == 2:
+        d = d.mean(axis=1)
+    if fenster_s > 0:
+        start = int(len(d) // 2)
+        d = d[start : start + int(fenster_s * sr)]
+    return sr, d
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -84,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             try:
                 fertig.add(json.loads(line)["stamm"])
-            except Exception as exc:  # noqa: BLE001 - Resume-Zeilen sind Belegdaten
+            except Exception as exc:
                 logger.debug("Sweep-Resume: unlesbare Zeile übersprungen: %s", exc)
     if fertig:
         print(f"SWEEP-RESUME: {len(fertig)} Titel bereits fertig", flush=True)
@@ -94,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         ensure_librosa_ready()
-    except Exception:  # noqa: BLE001 - degradiert, nie den Produktionspfad blockieren
+    except Exception:
         logger.debug("librosa/numba-Bootstrap nicht verfügbar — Ersatzpfade aktiv")
 
     denker = get_aurik_denker_instance()
@@ -105,16 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         if stamm in fertig:
             continue
         try:
-            roh = wavfile.read(str(pfad))
-            sr = int(roh[0])
-            d = np.asarray(roh[1], np.float32)
-            if d.dtype != np.float32:
-                d = d / 32768.0
-            if d.ndim == 2:
-                d = d.mean(axis=1)
-            if args.fenster > 0:
-                start = int(len(d) // 2)
-                d = d[start : start + int(args.fenster * sr)]
+            sr, d = lade_wav_mono(pfad, fenster_s=args.fenster)
             pre = run_pre_analysis(
                 audio_native=d, sr_native=sr, audio_48k=d, file_path=str(pfad), store_in_bridge_cache=True
             )
@@ -130,7 +152,14 @@ def main(argv: list[str] | None = None) -> int:
             meta = dict(getattr(result, "metadata", None) or {})
             wo = dict(meta.get("wohlklang_ordnung") or {})
             woe = dict(meta.get("wohlklang_ordnung_enforcement") or {})
-            violiert = str(wo.get("status", "")) == "VIOLATION"
+            woe_applied = bool(woe.get("applied", False))
+            if woe_applied:
+                # Wahrheitsgemäß (Hörordnung §5a.2): nach angewendetem
+                # Enforcement zählt der GELIEFERTE Zustand — der Vor-Befund
+                # bleibt forensisch im enforcement-Datensatz sichtbar.
+                violiert = int(woe.get("residual_violations", 0) or 0) > 0
+            else:
+                violiert = str(wo.get("status", "")) == "VIOLATION"
             rollback = str(woe.get("action", "")) == "ROLLBACK" and float(woe.get("blend_factor", 1.0)) == 0.0
             zeile = {
                 "stamm": stamm,
@@ -154,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"VIOLATION={violiert} ROLLBACK={rollback} (kumulativ: {verletzungen} Verletzungen, {rollbacks} Rollbacks)",
                 flush=True,
             )
-        except Exception as exc:  # noqa: BLE001 - Titel überspringen statt Sweep abbrechen
+        except Exception as exc:
             logger.warning("Sweep: Titel %s fehlgeschlagen (%s) — übersprungen", stamm, exc)
     print(
         f"SWEEP_DONE: {verletzungen} Verletzungen, {rollbacks} vollständige Rollbacks "

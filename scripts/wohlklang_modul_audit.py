@@ -108,9 +108,11 @@ def main(argv: list[str] | None = None) -> int:
         try:
             roh = wavfile.read(str(pfad))
             sr = int(roh[0])
-            d = np.asarray(roh[1], np.float32)
-            if d.dtype != np.float32:
-                d = d / 32768.0
+            _roh_d = roh[1]
+            if np.issubdtype(np.asarray(_roh_d).dtype, np.integer):
+                d = np.asarray(_roh_d, np.float32) / 32768.0
+            else:
+                d = np.asarray(_roh_d, np.float32)
             if d.ndim == 2:
                 d = d.mean(axis=1)
             if args.fenster > 0:

@@ -9,11 +9,14 @@ Ordnungs-Fähigkeit (lexikografisch, nie gegen Ebene 1), Evidenz-Skalierung
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 
 from backend.core.goal_priority_protocol import GoalPriorityProtocol
 from backend.core.strength_calibration_hub import (
+    DOSIS_STUFEN,
     evidenz_skalierte_staerke,
     kalibriere,
+    ordnungs_dosis,
     ordnungs_faehige_staerke,
 )
 
@@ -92,3 +95,77 @@ def test_ungueltige_oder_leere_massnahmen() -> None:
     """Ungültige Maßnahmen-Einträge ⇒ 0.0; leere Eingabe ⇒ leere Ausgabe."""
     assert kalibriere({"kaputt": "kein-dict"}) == {"kaputt": 0.0}
     assert kalibriere({}) == {}
+
+
+def test_dosis_minimale_nullmenge() -> None:
+    """Dosis-Suche (Befund 28.11.): kumulative Verletzung aus einzeln
+    zulässigen Beiträgen ⇒ minimale Nullmenge, Helfer bleibt voll aktiv."""
+    deltas = {
+        "pusher": {"brillanz": 0.10},
+        "dropper": {"authentizitaet": 0.10, "natuerlichkeit": -0.003},
+        "helfer": {"authentizitaet": 0.02},
+    }
+    assert ordnungs_dosis(deltas) == {"pusher": 0.0, "dropper": 0.0, "helfer": 1.0}
+
+
+def test_dosis_konformer_start_bleibt() -> None:
+    """Bereits konformer Start (nur Verbesserung) ⇒ alle Stärken bleiben 1.0."""
+    assert ordnungs_dosis({"helfer": {"authentizitaet": 0.02}}) == {"helfer": 1.0}
+
+
+def test_dosis_start_staerken_werden_respektiert() -> None:
+    """Start-Stärken (kalibriere-Ausgang) werden respektiert: individuell
+    verletzende Maßnahmen bleiben 0.0, Helfer bleibt 1.0."""
+    dosis = ordnungs_dosis(
+        {"viol": {"brillanz": 0.15, "authentizitaet": -0.05}, "helfer": {"authentizitaet": 0.02}},
+        start_staerken={"viol": 0.0, "helfer": 1.0},
+    )
+    assert dosis == {"viol": 0.0, "helfer": 1.0}
+
+
+def test_dosis_deterministisch() -> None:
+    """Identischer Input ⇒ identische Dosis (§G5 (copilot-instructions.md))."""
+    deltas = {
+        "a": {"brillanz": 0.10},
+        "b": {"authentizitaet": 0.10, "natuerlichkeit": -0.003},
+        "c": {"authentizitaet": 0.02},
+    }
+    assert ordnungs_dosis(deltas) == ordnungs_dosis(deltas)
+
+
+def test_dosis_rest_wird_mitdosiert() -> None:
+    """Befund 28.11.: der untrackte Rest (Pseudo-Beitrag) trägt die Verletzung.
+    Der getrackte Helfer kompensiert den Tier-1-Preis teilweise ⇒ die
+    maximal-konstruktive Lösung dosiert den Rest auf 0.25 (Ordnung + Never-
+    worsen halten) statt ihn ganz zu verwerfen — genau der Zweck der
+    kontinuierlichen Stufen (§5b (hoerordnung.instructions.md))."""
+    deltas = {
+        "__untracked_rest__": {"brillanz": 0.15, "authentizitaet": -0.05},
+        "helfer": {"authentizitaet": 0.02},
+    }
+    assert ordnungs_dosis(deltas) == {"__untracked_rest__": 0.25, "helfer": 1.0}
+
+
+def test_dosis_stufen_fest_und_absteigend() -> None:
+    """DOSIS_STUFEN: feste deterministische Gitter-Stufen, absteigend, mit 0.0.
+    Halbierungs-Kette bis 0,015625 (§5b.4-Kurve, Befund 29.11.: konforme
+    Teil-Dosen lagen unter der 0,0625-Kante)."""
+    assert DOSIS_STUFEN == (1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625, 0.0)
+    assert all(g > s for g, s in pairwise(DOSIS_STUFEN))
+
+
+def test_teildosis_optimum_mit_relevanzschwelle() -> None:
+    """§5b.4-Hör-Befund vom 28.11. (MUSHRA n=150): Bei Sättigung ist weder
+    Null- noch Volldosis optimal — „ein Mittelwert zwischen A und B würde sehr
+    gut klingen“. Mechanik: mit kalibrierter Relevanz-Schwelle (threshold)
+    zählen Mikro-Kosten nicht als Verstoß ⇒ die Dosis-Suche behält die volle
+    Dosis; ohne Schwelle (strikt, ε=1e-9) wird dosiert. Dieser Test pinnt die
+    Kalibrierungs-Hebelwirkung des threshold-Parameters."""
+    deltas = {"pusher": {"brillanz": 0.02, "authentizitaet": -0.004}}
+    # Strikt (threshold=None): brillanz t4 auf Kosten authentizitaet t1 ⇒ Verstoß.
+    strikt = ordnungs_dosis(deltas)
+    assert strikt["pusher"] == 0.0
+    # Kalibrierte Schwelle 0.01: |−0.004| unterhalb ⇒ kein wirksamer Verstoß,
+    # die Sättigungs-Dosis bleibt erhalten (Teildosis-Optimum erreichbar).
+    kalibriert = ordnungs_dosis(deltas, threshold=0.01)
+    assert kalibriert["pusher"] == 1.0

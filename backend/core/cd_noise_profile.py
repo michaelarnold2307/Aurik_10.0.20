@@ -378,7 +378,7 @@ def inject_cd_noise_profile(
     envelope[np.abs(mono) < 1e-12] = 0.0
     active_samples = int(np.sum(envelope > 0.01))
 
-    # Step 2: ERB band gain — per-frequency masking (§G15, §G44)
+    # Step 2: ERB band gain — per-frequency masking (§G15 (copilot-instructions.md), §G44)
     # §G43: 24-bit noise (-114 dBFS) is below human hearing threshold.
     # ERB masking would suppress it entirely. Instead, apply uniform
     # converter noise floor (authentic 24-bit ADC behavior).

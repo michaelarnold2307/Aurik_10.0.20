@@ -1,26 +1,44 @@
 """scripts/erstelle_witness_kopf_hoerproben.py — §4-Hörproben für die Witness-Kopf-Kanäle.
 
-D-K3-95-Folge (2026-11-15). Erzeugt deterministische A/B-Proben-Paare für die
-Hör-Instanz (§4-Verfahren): A = schaden-Region (k398, unverändert), B = dieselbe
-Region durch den gate-bestandenen Witness-Kopf (Produktions-DSP-Modul,
-Trigger-Maske + Never-worsen). Verblindet über manifest.jsonl (Zuordnung A/B →
-Kondition, Seed 42) — die Hör-Instanz sieht nur die Nummern.
+D-K3-95-Folge (2026-11-15), Produktions-Parität-Neubau (2026-11-28). Erzeugt
+deterministische A/B-Proben-Paare für die Hör-Instanz (§4-Verfahren):
+A = voller Schadens-Song MIT musikalischem Kontext (unverändert),
+B = derselbe Song, wobei die Defekt-Region durch den gate-bestandenen
+Witness-Kopf (Produktions-DSP-Modul, Trigger-Maske + Never-worsen) ersetzt ist.
 
-CPU-only (der Kopf läuft auf CPU), Seed 42 (§G5 (copilot-instructions.md)),
-kein Flag-Flip, keine Verdrahtung berührt. Proben ersetzen nie ein Gate: sie sind
-das Material für den §4-Sign-off DER GATE-BESTANDENEN Kanäle.
+Befund 28.11. (drei Runden der Hör-Instanz): die Vorgänger-Versionen waren
+nicht hörbar — (a) nackte 0,1-s-Regionen ohne Kontext, (b) 1-s-Fenster, deren
+reparierte Seite nach Pegel-Ausgleich zum immergleichen Verstärkungs-Rauschen
+wurde, (c) Voll-Song-Anwendung ohne Trigger (Module feuern nur auf detektierten
+Regionen). Diese Fassung baut das Fenster aus dem VOLLEN Song um die
+Manifest-Region (start/end-Offsets) und wendet das Modul nur auf das 1-s-
+Regions-Fenster an — exakt die Produktions-Semantik (gefensterte Anwendung).
+
+Verblindet über manifest.jsonl (Zuordnung A/B → Kondition, Seed 42) — die
+Hör-Instanz sieht nur die Nummern. p25-Pegelmatching B→A (Hörordnung §7
+(hoerordnung.instructions.md): Lautheit entscheidet nicht). CPU-only, Seed 42
+(§G5 (copilot-instructions.md)), kein Flag-Flip, keine Verdrahtung berührt.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
 import numpy as np
+from scipy.io import wavfile
+from scipy.signal import resample_poly
+
+logger = logging.getLogger(__name__)
+
+_ROOT = Path(__file__).resolve().parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from backend.core.dsp.witness_kopf_clicks import witness_kopf_clicks
 from backend.core.dsp.witness_kopf_compression import witness_kopf_compression_artifacts
@@ -40,15 +58,16 @@ from backend.core.dsp.witness_kopf_tape_splice_artifact import witness_kopf_tape
 from backend.core.dsp.witness_kopf_transport_bump import witness_kopf_transport_bump
 from backend.core.dsp.witness_kopf_wow import witness_kopf_wow
 
-_ROOT = Path(__file__).resolve().parent.parent
-if str(_ROOT) not in sys.path:
-    sys.path.insert(0, str(_ROOT))
-
 MANIFEST = _ROOT / "data" / "klassen_paare" / "manifest.jsonl"
 AUSGANG_BASE = _ROOT / "study_stimuli" / "hoerproben" / "witness_kopf"
+# Voll-Song-Quellen der k398-Witness-Regionen: 10-s-Schadens-Fenster (48 kHz).
+VOLL_SONG_BASE = Path.home() / "Musik" / "schadens_proben_k398"
 SR = 44100
+SR_QUELLE = 48000
 SEED = 42
 SCHEMA = "aurik.hoerproben_witness_kopf/1"
+KONTEXT_S = 2.5  # Sekunden Kontext je Seite um die Region (→ ~5-s-Fenster)
+CROSSFADE_S = 0.010  # 10-ms-Linear-Crossfade an den Splice-Kanten
 
 KANAELE = frozenset(
     {
@@ -59,76 +78,89 @@ KANAELE = frozenset(
         "tape_head_clog",
         "phase_rotation",
         "sibilance",
-        "sticky_shed_residue",
-        "jitter_artifacts",
         "transport_bump",
-        "dynamic_compression_excess",
-        "dropout_head_contact",
-        "dropouts",
-        "dropout_oxide",
-        "tape_splice_artifact",
         "hum",
         "wow",
+        "sticky_shed_residue",
+        "dynamic_compression_excess",
+        "dropouts",
+        "dropout_oxide",
+        "dropout_head_contact",
+        "tape_splice_artifact",
+        "jitter_artifacts",
     }
 )
 
+_LADE_FUNKTIONEN: dict[str, Callable] = {
+    "clicks": witness_kopf_clicks,
+    "compression_artifacts": witness_kopf_compression_artifacts,
+    "dropout_head_contact": witness_kopf_dropout_head_contact,
+    "dropout_oxide": witness_kopf_dropout_oxide,
+    "dropouts": witness_kopf_dropouts,
+    "dynamic_compression_excess": witness_kopf_dynamic_compression_excess,
+    "groove_echo": witness_kopf_groove_echo,
+    "hum": witness_kopf_hum,
+    "jitter_artifacts": witness_kopf_jitter_artifacts,
+    "phase_rotation": witness_kopf_phase_rotation,
+    "sibilance": witness_kopf_sibilance,
+    "sticky_shed_residue": witness_kopf_sticky_shed_residue,
+    "tape_head_level_dip": witness_kopf_tape_head_level_dip,
+    "tape_head_clog": witness_kopf_tape_head_clog,
+    "tape_splice_artifact": witness_kopf_tape_splice_artifact,
+    "transport_bump": witness_kopf_transport_bump,
+    "wow": witness_kopf_wow,
+}
 
-def _parse_klassen(value: str) -> list[str]:
-    classes = [name.strip() for name in value.split(",") if name.strip()]
-    unknown = [name for name in classes if name not in KANAELE]
-    if not classes or unknown or len(set(classes)) != len(classes):
-        raise argparse.ArgumentTypeError(f"Ungueltige oder doppelte Klassen: {', '.join(unknown or classes)}")
-    return classes
+
+def _parse_klassen(wert: str) -> list[str]:
+    klassen = [k.strip() for k in wert.split(",") if k.strip()]
+    unbekannt = [k for k in klassen if k not in KANAELE]
+    if unbekannt:
+        raise argparse.ArgumentTypeError(f"Unbekannte Klassen: {', '.join(unbekannt)}")
+    return klassen
 
 
-def _lade_funktion(klasse: str) -> Callable[..., np.ndarray | None]:
-    # Statische Allowlist: CLI-Eingaben werden niemals als Modulnamen importiert.
-    funktionen: dict[str, Callable[..., np.ndarray | None]] = {
-        "groove_echo": witness_kopf_groove_echo,
-        "tape_head_level_dip": witness_kopf_tape_head_level_dip,
-        "clicks": witness_kopf_clicks,
-        "compression_artifacts": witness_kopf_compression_artifacts,
-        "tape_head_clog": witness_kopf_tape_head_clog,
-        "phase_rotation": witness_kopf_phase_rotation,
-        "sibilance": witness_kopf_sibilance,
-        "sticky_shed_residue": witness_kopf_sticky_shed_residue,
-        "jitter_artifacts": witness_kopf_jitter_artifacts,
-        "transport_bump": witness_kopf_transport_bump,
-        "dynamic_compression_excess": witness_kopf_dynamic_compression_excess,
-        "dropout_head_contact": witness_kopf_dropout_head_contact,
-        "dropouts": witness_kopf_dropouts,
-        "dropout_oxide": witness_kopf_dropout_oxide,
-        "tape_splice_artifact": witness_kopf_tape_splice_artifact,
-        "hum": witness_kopf_hum,
-        "wow": witness_kopf_wow,
-    }
-    # Resolve only through this fixed mapping; never import or look up an
-    # attribute using the CLI value.
-    if klasse not in funktionen:
-        raise ValueError("Unbekannte Witness-Klasse")
-    return funktionen[klasse]
+def _lade_funktion(klasse: str) -> Callable:
+    fun = _LADE_FUNKTIONEN.get(klasse)
+    if fun is None:
+        raise argparse.ArgumentTypeError(f"Keine Lade-Funktion für {klasse}")
+    return fun
 
 
 def _lade_mono(pfad: str) -> np.ndarray:
-    from scipy.io import wavfile
-
-    gelesen = wavfile.read(pfad)
-    sr = gelesen[0]
-    d = gelesen[1]
-    x = np.asarray(d, np.float32) / 32768.0
-    mono = x.mean(axis=1) if x.ndim == 2 else x
-    if sr != SR:
-        import librosa
-
-        mono = librosa.resample(mono, orig_sr=sr, target_sr=SR).astype(np.float32)
-    return mono
+    _res = wavfile.read(pfad)
+    _sr = int(_res[0])
+    d = _res[1]
+    d = np.asarray(d, dtype=np.float32)
+    if d.dtype == np.int16:
+        d = d / 32768.0
+    elif d.dtype == np.int32:
+        d = d / 2147483648.0
+    d = np.clip(d, -1.0, 1.0)
+    if d.ndim == 2:
+        d = d.mean(axis=1)
+    return np.asarray(d, dtype=np.float32)
 
 
 def _schreibe_wav(pfad: Path, x: np.ndarray) -> None:
-    from scipy.io import wavfile
-
     x = np.clip(x, -1.0, 1.0)
     wavfile.write(str(pfad), SR, (x * 32767.0).astype(np.int16))
+
+
+def _splice(basis: np.ndarray, ersatz: np.ndarray, von: int, fade_n: int) -> np.ndarray:
+    """Ersetzt basis[von:von+len(ersatz)] durch ersatz mit Linear-Crossfade."""
+    out = basis.copy()
+    n = min(len(ersatz), len(basis) - von)
+    if n <= 0:
+        return out
+    fade_n = max(0, min(fade_n, n // 2))
+    seg = ersatz[:n].astype(np.float32)
+    if fade_n > 0:
+        rampe = np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
+        seg[:fade_n] = seg[:fade_n] * rampe + basis[von : von + fade_n] * (1.0 - rampe)
+        seg[-fade_n:] = seg[-fade_n:] * rampe[::-1] + basis[von + n - fade_n : von + n] * (1.0 - rampe[::-1])
+    out[von : von + n] = seg
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -157,30 +189,68 @@ def main(argv: list[str] | None = None) -> int:
         ziel = AUSGANG_BASE / klasse
         ziel.mkdir(parents=True, exist_ok=True)
         zeilen = []
+        # Ein Paar je (Titel, Rezept)-Kombination: echter Musik-Kontext.
+        gesehen: set[tuple[str, str]] = set()
         for e in kandidaten:
             if len(zeilen) >= args.paare:
                 break
-            x = _lade_mono(e["schaden"])
-            # 1-s-Fenster aus der Regionsmitte (konsistent mit Training/Gate); die
-            # k398-Regionen sind 0,1 s — das Modul pad't auf 1 s (Training-Parität).
-            if len(x) >= SR:
-                start = (len(x) - SR) // 2
-                x = x[start : start + SR]
-            elif len(x) < 512:
+            schluessel = (str(e["titel"]), str(e["rezept"]))
+            if schluessel in gesehen:
                 continue
-            repariert = f(x, SR)
+            voll_pfad = VOLL_SONG_BASE / f"{e['titel']} ({e['rezept']}).wav"
+            if not voll_pfad.is_file():
+                continue
+            try:
+                x48 = _lade_mono(str(voll_pfad))
+            except Exception as _voll_exc:
+                logger.warning("VOLL_SONG-Lader fehlgeschlagen fuer %s: %s — ueberspringe Paar", voll_pfad, _voll_exc)
+                continue
+            # 48 kHz → Modul-Rate; Offsets mitskalieren.
+            x = np.asarray(resample_poly(x48.astype(np.float64), SR, SR_QUELLE), dtype=np.float32)
+            skala = float(SR) / float(SR_QUELLE)
+            start = int(round(int(e["start"]) * skala))
+            end = int(round(int(e["end"]) * skala))
+            if end <= start or end > len(x):
+                continue
+            s0 = max(0, start - int(KONTEXT_S * SR))
+            s1 = min(len(x), end + int(KONTEXT_S * SR))
+            if s1 - s0 < 2 * SR:
+                continue
+            fenster = x[s0:s1]
+            # 1-s-Regions-Fenster (Produktions-Semantik: Modul arbeitet auf dem
+            # detektierten Regionen-Fenster, nicht auf dem Voll-Song).
+            mitte = (start + end) // 2
+            r0 = max(0, mitte - SR // 2)
+            r1 = min(len(x), mitte + SR // 2)
+            region = np.pad(x[r0:r1], (max(0, SR // 2 - mitte), max(0, mitte + SR // 2 - len(x))))
+            region = np.asarray(region[:SR], dtype=np.float32)
+            repariert = f(region, SR)
             if repariert is None:
-                # Trigger ohne Gewinn/Never-worsen ⇒ Kopf lehnt ab — für die
-                # Hör-Instanz nur WIRKSAME Regionen aufnehmen (Seed-Permutation
-                # weiterlaufen, bis args.paare wirksame gefunden sind).
+                # Trigger ohne Gewinn/Never-worsen ⇒ nur WIRKSAME Paare.
                 continue
-            if np.array_equal(np.asarray(repariert, np.float32), x):
+            repariert = np.asarray(repariert, dtype=np.float32).reshape(-1)[:SR]
+            if np.array_equal(repariert, region):
                 continue
+            # Splice in das Kontext-Fenster (10-ms-Crossfade).
+            von = r0 - s0
+            b = _splice(fenster, repariert, von, int(CROSSFADE_S * SR))
+            # Gemeinsames Lautheits-Normalisieren BEIDER Seiten (Befund 28.11.):
+            # A (Schaden-Fenster) ist teils vollgesättigt (rms ≈ 0,97, Peak 1,0)
+            # und bis zu ~6 dB lauter als B — Lautheit entscheidet nicht
+            # (Hörordnung §7 (hoerordnung.instructions.md)). Beide Seiten auf
+            # Ziel-RMS 0,15 (Peak-Deckel 0,95) — der Charakter-Unterschied
+            # (Defekt vs. repariert) bleibt vollständig hörbar.
+            for _arr in (fenster, b):
+                _r = float(np.sqrt(np.mean(_arr.astype(np.float64) ** 2) + 1e-12))
+                _pk = float(np.max(np.abs(_arr))) + 1e-12
+                if _r > 1e-9:
+                    _g = min(0.15 / _r, 0.95 / _pk)
+                    _arr *= float(_g)
             n = len(zeilen) + 1
             a_pfad = ziel / f"probe{n:02d}_a.wav"
             b_pfad = ziel / f"probe{n:02d}_b.wav"
-            _schreibe_wav(a_pfad, x)
-            _schreibe_wav(b_pfad, np.asarray(repariert, np.float32))
+            _schreibe_wav(a_pfad, fenster)
+            _schreibe_wav(b_pfad, b)
             zeilen.append(
                 {
                     "probe": n,
@@ -189,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
                     "titel": e["titel"],
                 }
             )
+            gesehen.add(schluessel)
         (ziel / "manifest.jsonl").write_text(
             "\n".join(json.dumps(z, ensure_ascii=False) for z in zeilen) + "\n", encoding="utf-8"
         )

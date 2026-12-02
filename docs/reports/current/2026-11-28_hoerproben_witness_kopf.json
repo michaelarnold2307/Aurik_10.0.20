@@ -1,0 +1,75 @@
+{
+  "schema": "aurik.hoerproben_witness_kopf/1",
+  "datum": "2026-11-28",
+  "seed": 42,
+  "klassen": {
+    "clicks": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/clicks"
+    },
+    "compression_artifacts": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/compression_artifacts"
+    },
+    "hum": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/hum"
+    },
+    "groove_echo": {
+      "paare": 5,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/groove_echo"
+    },
+    "sibilance": {
+      "paare": 5,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/sibilance"
+    },
+    "transport_bump": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/transport_bump"
+    },
+    "wow": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/wow"
+    },
+    "phase_rotation": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/phase_rotation"
+    },
+    "sticky_shed_residue": {
+      "paare": 6,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/sticky_shed_residue"
+    },
+    "tape_head_clog": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/tape_head_clog"
+    },
+    "dynamic_compression_excess": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dynamic_compression_excess"
+    },
+    "dropouts": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dropouts"
+    },
+    "dropout_oxide": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dropout_oxide"
+    },
+    "dropout_head_contact": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dropout_head_contact"
+    },
+    "jitter_artifacts": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/jitter_artifacts"
+    },
+    "tape_head_level_dip": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/tape_head_level_dip"
+    },
+    "tape_splice_artifact": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/tape_splice_artifact"
+    }
+  }
+}

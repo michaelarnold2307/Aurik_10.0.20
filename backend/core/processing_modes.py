@@ -153,7 +153,7 @@ class ProcessingConfig:
     """Enable CD-characteristic noise profile injection on export.
 
     Applies to BOTH Restoration and Studio 2026 modes (§V14).
-    Noise is psychoacoustically masked (§G15) — only injected where
+    Noise is psychoacoustically masked (§G15 (copilot-instructions.md)) — only injected where
     the human ear would perceive silence/gaps.
     """
 

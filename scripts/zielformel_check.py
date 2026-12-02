@@ -9,6 +9,7 @@ der Pre-Commit-Gate — die Zieldefinition ist damit tamper-proof.
 Verwendung: .venv_aurik/bin/python -B scripts/zielformel_check.py
 Exit 0 = Zielformel vollständig; Exit 1 = Verstoß (mit Fehlertext).
 """
+
 from __future__ import annotations
 
 import re
@@ -23,7 +24,7 @@ _PFLICHT = [
     ("Schwelle", r"Maskierungsschwelle − 6 dB"),
     ("Prioritätsfolge-Header", r"Prioritätsfolge \(unumkehrbar\)"),
     ("P1-Schadensfreiheit", r"Schadensfreiheit.*Hörordnung Ebene 1 \+ Never-worsen-Boden"),
-    ("P2-Hörbarkeit", r"Hörbarkeits-Reduktion.*§G13"),
+    ("P2-Hörbarkeit", r"Hörbarkeits-Reduktion.*§G13"),  # §G13 (copilot-instructions.md)
     ("P3-Ordnung", r"Ordnungs-Konformität.*lexikografische Ordnung"),
     ("P4-Wohlklang", r"Wohlklang-Steigerung.*Ebene 4"),
     ("Maximum-Schranke", r"Maximum.*innerhalb\**\s+dieser Schranken"),

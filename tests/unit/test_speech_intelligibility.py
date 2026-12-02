@@ -113,9 +113,11 @@ def test_uv3_verdrahtung_drei_produktionspfade() -> None:
 
     quelle = (Path(__file__).resolve().parents[2] / "backend/core/unified_restorer_v3.py").read_text(encoding="utf-8")
     assert "def _sii_zeuge_meta(" in quelle
-    assert quelle.count("self._sii_zeuge_meta(") == 3
+    assert quelle.count("self._sii_zeuge_meta(") == 5
     assert 'result.metadata["sii_zeuge"]' in quelle
     assert '_meta["sii_zeuge"]' in quelle
-    # REPORT-ONLY: genau DREI Schreibstellen, keine Lesestelle (kein Gate
-    # entscheidet über den Zeugen — die Hör-Instanz entscheidet).
-    assert quelle.count('"sii_zeuge"') == 3
+    # REPORT-ONLY: genau FUENF Schreibstellen (Einzel-, Chunked- und
+    # Options-Pfad sowie zwei §P0-1-Stellen) plus zwei report-only
+    # Kopier-Lesestellen für den DRT-10-Original-Zeugen (Befund 28.11.) —
+    # kein Gate entscheidet über den Zeugen, die Hör-Instanz entscheidet.
+    assert quelle.count('"sii_zeuge"') == 7

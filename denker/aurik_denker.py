@@ -26,6 +26,7 @@ import inspect
 import logging
 import math
 import os
+import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -2030,6 +2031,29 @@ class AurikDenker:
                         )
                         _work_audio = rep.audio
                         _rep_result_box.append(rep)
+                        # §F-Kollaps: env-gegateter Dump nach ReparaturDenker
+                        # (research-only, AURIK_STUFEN_DUMP=1) — Bisektion
+                        # der Kollaps-Forensik 2026-12-01.
+                        try:
+                            import os as _os_ppd_ak
+
+                            if _os_ppd_ak.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+                                from scipy.io import wavfile as _wavfile_ppd_ak
+
+                                _ak_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                                _os_ppd_ak.makedirs(_ak_dir, exist_ok=True)
+                                _ak_audio = np.asarray(_work_audio, dtype=np.float32)
+                                if _ak_audio.ndim > 1:
+                                    _ak_audio = _ak_audio.mean(axis=1)
+                                _ak_audio = np.clip(_ak_audio, -1.0, 1.0)
+                                _wavfile_ppd_ak.write(
+                                    f"{_ak_dir}/reparaturdenker_ausgang.wav",
+                                    int(sr),
+                                    (_ak_audio * 32767.0).astype(np.int16),
+                                )
+                                logger.info("AURIK_STUFEN_DUMP: reparaturdenker_ausgang n=%d", len(_ak_audio))
+                        except Exception as _ak_dump_exc:
+                            logger.debug("AURIK_STUFEN_DUMP reparaturdenker_ausgang fehlgeschlagen: %s", _ak_dump_exc)
                         # [7/10] RekonstruktionsDenker — Lücken-Erkennung & Reparatur (Preprocessing vor UV3)
                         _emit(16, "Dropout-Lücken werden rekonstruiert (Vorverarbeitung) …")
                         rek = get_rekonstruktions_denker().rekonstruiere(
@@ -2043,6 +2067,31 @@ class AurikDenker:
                         )
                         _work_audio = rek.audio
                         _rek_result_box.append(rek)
+                        # §F-Kollaps: env-gegateter Dump nach RekonstruktionsDenker
+                        # (research-only, AURIK_STUFEN_DUMP=1) — Bisektion
+                        # der Kollaps-Forensik 2026-12-01.
+                        try:
+                            import os as _os_ppd_ak2
+
+                            if _os_ppd_ak2.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+                                from scipy.io import wavfile as _wavfile_ppd_ak2
+
+                                _ak2_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                                _os_ppd_ak2.makedirs(_ak2_dir, exist_ok=True)
+                                _ak2_audio = np.asarray(_work_audio, dtype=np.float32)
+                                if _ak2_audio.ndim > 1:
+                                    _ak2_audio = _ak2_audio.mean(axis=1)
+                                _ak2_audio = np.clip(_ak2_audio, -1.0, 1.0)
+                                _wavfile_ppd_ak2.write(
+                                    f"{_ak2_dir}/rekonstruktionsdenker_ausgang.wav",
+                                    int(sr),
+                                    (_ak2_audio * 32767.0).astype(np.int16),
+                                )
+                                logger.info("AURIK_STUFEN_DUMP: rekonstruktionsdenker_ausgang n=%d", len(_ak2_audio))
+                        except Exception as _ak2_dump_exc:
+                            logger.debug(
+                                "AURIK_STUFEN_DUMP rekonstruktionsdenker_ausgang fehlgeschlagen: %s", _ak2_dump_exc
+                            )
                         _strategie_as_dict = getattr(strategie, "as_dict", None)
                         _denker_policy_input = {
                             "strategy": _strategie_as_dict() if callable(_strategie_as_dict) else {},

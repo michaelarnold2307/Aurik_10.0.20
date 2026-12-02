@@ -18,6 +18,7 @@ Verwendung:
       scripts/erstelle_hoerpaare_amtstraeger.py \
       --kanal phase_12_wow_flutter_fix --rezept wowflutter --paare 6
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,8 +34,8 @@ if str(_ROOT) not in sys.path:
 os.environ.setdefault("AURIK_FORCE_CPU", "1")
 os.environ.setdefault("AURIK_NO_RT_LIMIT", "1")
 
-import numpy as np  # noqa: E402
-from scipy.io import wavfile  # noqa: E402
+import numpy as np
+from scipy.io import wavfile
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ AMTSTRAEGER: dict[str, str] = {
 
 
 def _seiten_zuordnung(rng: np.random.Generator, slug: str) -> str:
-    """Deterministische A/B-Seiten-Verlösung (§G5): 'A=amt' oder 'A=pass'."""
+    """Deterministische A/B-Seiten-Verlösung (§G5 (GEBOTE.md)): 'A=amt' oder 'A=pass'."""
     return "A=amt" if bool(rng.integers(0, 2)) else "A=pass"
 
 
@@ -65,10 +66,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--paare", type=int, default=6)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--verzeichnis", default=str(_ROOT / "data" / "schadens_proben"))
-    ap.add_argument("--ausgang", default=None, help="Zielordner (Default: study_stimuli/hoerproben/amtstraeger_<kanal>)")
+    ap.add_argument(
+        "--ausgang", default=None, help="Zielordner (Default: study_stimuli/hoerproben/amtstraeger_<kanal>)"
+    )
     args = ap.parse_args(argv)
 
-    from scripts.erstelle_aspade_hoerpaare import _pegel_gematcht, _p25  # eine Kopie (D-K3-7)
+    from scripts.erstelle_aspade_hoerpaare import _p25, _pegel_gematcht  # eine Kopie (D-K3-7)
 
     rezept = args.rezept or AMTSTRAEGER[args.kanal]
     if not args.ausgang:
@@ -94,9 +97,11 @@ def main(argv: list[str] | None = None) -> int:
             raise FileExistsError(f"Überschreiben verboten: {ziel_a.name}/{ziel_b.name} existieren — fail-closed")
         roh = wavfile.read(str(pfad))
         sr = int(roh[0])
-        d = np.asarray(roh[1], np.float32)
-        if d.dtype != np.float32:
-            d = d / 32768.0
+        _roh_d = roh[1]
+        if np.issubdtype(np.asarray(_roh_d).dtype, np.integer):
+            d = np.asarray(_roh_d, np.float32) / 32768.0
+        else:
+            d = np.asarray(_roh_d, np.float32)
         if d.ndim == 2:
             d = d.mean(axis=1)
         amt = restauriere_schnipsel(d, sr, f"{pfad}#amt")

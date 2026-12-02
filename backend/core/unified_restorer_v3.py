@@ -40,6 +40,7 @@ import math
 import os
 import pathlib
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -8174,6 +8175,31 @@ class UnifiedRestorerV3:
         self._step_no = 0
         self._step_total = 0
         _n_total = audio.shape[0]
+
+        # §F-Kollaps: env-gegateter Eingangs-Dump (research-only,
+        # nur mit AURIK_STUFEN_DUMP=1 aktiv) — zeigt, ob das Audio
+        # bereits VOR restore() korrumpiert ankommt.
+        if os.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+            try:
+                from scipy.io import wavfile as _wavfile_ppd_entry
+
+                _entry_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                os.makedirs(_entry_dir, exist_ok=True)
+                _entry_seq = int(getattr(self, "_aurik_phase_dump_seq", 0)) + 1
+                self._aurik_phase_dump_seq = _entry_seq
+                _entry_audio = np.asarray(audio, dtype=np.float32)
+                if _entry_audio.ndim > 1:
+                    _entry_audio = _entry_audio.mean(axis=1)
+                _entry_audio = np.clip(_entry_audio, -1.0, 1.0)
+                _wavfile_ppd_entry.write(
+                    f"{_entry_dir}/{_entry_seq:03d}_restore_eingang.wav",
+                    int(sample_rate or 48000),
+                    (_entry_audio * 32767.0).astype(np.int16),
+                )
+                logger.info("AURIK_STUFEN_DUMP: %03d restaurier_eingang n=%d", _entry_seq, len(_entry_audio))
+            except Exception as _ppd_entry_exc:
+                logger.debug("AURIK_STUFEN_DUMP restaurier_eingang fehlgeschlagen: %s", _ppd_entry_exc)
+
         # §v10.720 (2026-09-08, Lücke-4 Stufe 1): Ganzsong-Modus — feature-flagged
         # über Kwarg `whole_song=True` oder Env `AURIK_WHOLE_SONG=1`. Die Pipeline
         # läuft dann EINMAL auf dem ganzen Song (Song-globale Loudness/Formant/
@@ -13975,6 +14001,27 @@ class UnifiedRestorerV3:
 
                     if _slr_vqi_ok:
                         audio = _slr_result.audio
+                        # §F-Kollaps: env-gegateter Dump des Stem-NR-Ausgangs
+                        # (research-only; AURIK_STUFEN_DUMP=1) — Bisektion
+                        # 2026-12-01: Stem-NR dekorreliert volle Titel (korr -0.04).
+                        if os.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+                            try:
+                                from scipy.io import wavfile as _wavfile_ppd_slr
+
+                                _slr_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                                os.makedirs(_slr_dir, exist_ok=True)
+                                _slr_dump = np.asarray(audio, dtype=np.float32)
+                                if _slr_dump.ndim > 1:
+                                    _slr_dump = _slr_dump.mean(axis=1)
+                                _slr_dump = np.clip(_slr_dump, -1.0, 1.0)
+                                _wavfile_ppd_slr.write(
+                                    f"{_slr_dir}/000_stem_nr_ausgang.wav",
+                                    int(sample_rate or 48000),
+                                    (_slr_dump * 32767.0).astype(np.int16),
+                                )
+                                logger.info("AURIK_STUFEN_DUMP: 000_stem_nr_ausgang n=%d", len(_slr_dump))
+                            except Exception as _slr_dump_exc:
+                                logger.debug("AURIK_STUFEN_DUMP stem_nr fehlgeschlagen: %s", _slr_dump_exc)
                         self._restoration_context["stem_nr_done"] = True
                         self._restoration_context["stem_nr_snr_gain_db"] = _slr_result.snr_gain_db
                         self._restoration_context["stem_nr_separation_model"] = _slr_result.separation_model
@@ -15692,12 +15739,17 @@ class UnifiedRestorerV3:
                                     from backend.core.wohlklang_ordnung_gate import (
                                         WohlklangOrdnungGate as _WOGate_cb,
                                     )
+                                    from backend.core.wohlklang_ordnung_gate import (
+                                        ordnungs_hoerschwelle as _wo_hoerschwelle,
+                                    )
 
                                     _wo_deltas_cb = {
                                         str(_g_ho2): float((_sa or {}).get(_g_ho2, _v_prev2)) - float(_v_prev2)
                                         for _g_ho2, _v_prev2 in (_sb or {}).items()
                                     }
-                                    self._last_wohlklang_audit = _WOGate_cb().evaluate(_wo_deltas_cb).to_dict()
+                                    self._last_wohlklang_audit = (
+                                        _WOGate_cb().evaluate(_wo_deltas_cb, threshold=_wo_hoerschwelle()).to_dict()
+                                    )
                                 except Exception as _wo_cb_exc:
                                     logger.debug("WohlklangOrdnungGate im FC-Callback nicht verfügbar: %s", _wo_cb_exc)
                                 # §Ebene-3 (2026-09-21): Das Gate-Verdikt ist die
@@ -16655,6 +16707,64 @@ class UnifiedRestorerV3:
         # §8.2 EmotionalArc Rollback-Referenz: Snapshot vor ExcellenceOptimizer
         _pre_excellence_audio: np.ndarray = restored_audio.copy()
 
+        # D3-Voll-Metrik-Grenzschutz für Out-of-Loop-Stufen (Befund 28.11.):
+        # HPG/TDP/HarmonicLattice laufen außerhalb des Phasen-Loops und
+        # außerhalb des ExcellenceOptimizers — jede Stufe bekommt denselben
+        # kumulativen Voll-Metrik-Check gegen den Phasen-Loop-Eingang wie die
+        # Excellence-Grenze. Verletzt die Stufe die Ordnung, wird sie exakt
+        # zurueckgenommen (§5a.1/§5b (hoerordnung.instructions.md)).
+        def _d3_boundary_check(stufen_name: str, pre_audio: np.ndarray) -> None:
+            nonlocal restored_audio
+            if os.environ.get("AURIK_D3_SCHUTZ_AUS", "").strip() == "1":
+                # Nur Forschung (Schicht-3-Forensik 30.11.): D3-Rücknahmen
+                # ausschalten, um zu prüfen, ob der Rest-Regress von den
+                # Eigen-Beitrags-Rücknahmen oder der Basis-Verarbeitung kommt.
+                return
+            try:
+                _bc_checker = getattr(self, "_d3_full_checker", None)
+                if _bc_checker is None:
+                    from backend.core.musical_goals.musical_goals_metrics import (
+                        MusicalGoalsChecker as _MGChecker_bc,
+                    )
+
+                    self._d3_full_checker: _MGChecker_bc = _MGChecker_bc(
+                        mode=getattr(getattr(self.config, "mode", None), "value", "restoration")
+                    )
+                    _bc_checker = self._d3_full_checker
+                # Phantom-Delta-Schicht 2 (Befund 30.11.): kumulativ-vs-URSPRUNG
+                # bestraft die Stufe für die akkumulierte Abweichung ALLER
+                # Vor-Stufen (und ankert an der Schadens-Statistik). Eine Stufe
+                # wird nur noch für ihren EIGENEN Beitrag zurückgenommen
+                # (post − pre, identische Mess-Konfiguration).
+                _bc_scores = _bc_checker.measure_all(restored_audio, sample_rate, reference=None)
+                if not isinstance(_bc_scores, dict) or not _bc_scores:
+                    return
+                _bc_pre_scores = _bc_checker.measure_all(pre_audio, sample_rate, reference=None)
+                if not (isinstance(_bc_pre_scores, dict) and _bc_pre_scores):
+                    return
+                from backend.core.wohlklang_ordnung_gate import (
+                    WohlklangOrdnungGate as _WOGate_bc,
+                )
+                from backend.core.wohlklang_ordnung_gate import (
+                    ordnungs_hoerschwelle as _wo_hoerschwelle,
+                )
+
+                _bc_delta = {
+                    _g: float(_bc_scores.get(_g, 0.0)) - float(_bc_pre_scores.get(_g, 0.0))
+                    for _g in (_bc_scores.keys() | _bc_pre_scores.keys())
+                }
+                _bc_audit = _WOGate_bc().evaluate(_bc_delta, threshold=_wo_hoerschwelle())
+                if _bc_audit.status == "VIOLATION":
+                    restored_audio = pre_audio.copy()
+                    logger.warning(
+                        "D3-Phasenschutz-Fullmetrik (%s): Ausgang verletzt kumulativ "
+                        "die Ordnung — Stufe zurueckgenommen: %s",
+                        stufen_name,
+                        _bc_audit.detail,
+                    )
+            except Exception as _bc_exc:
+                logger.debug("D3-Voll-Metrik-Grenzschutz '%s' fehlgeschlagen: %s", stufen_name, _bc_exc)
+
         # §8.1 Musical Goals Snapshot vor ExcellenceOptimizer (Regressions-Schutz)
         _pre_excellence_mg_scores: dict[str, float] = {}
         try:
@@ -16734,6 +16844,129 @@ class UnifiedRestorerV3:
                         self._phase_deltas: dict[str, dict] = {}  # type: ignore[no-redef]
                     for _ex_step, _ex_delta in _excellence_result.massnahmen_deltas.items():
                         self._phase_deltas[f"excellence:{_ex_step}"] = {"delta": dict(_ex_delta)}
+                # D3-Phasenschutz-Fullmetrik an der Excellence-Grenze
+                # (Befund 28.11.): der Optimizer läuft außerhalb des
+                # Phasen-Loops — die kumulative Voll-Metrik-Prüfung des
+                # Phasen-Hooks deckt ihn nicht ab. Verletzt sein Ausgang
+                # die Ordnung gegen den Phasen-Loop-Eingang, wird sein
+                # Beitrag exakt zurückgenommen (Vor-Excellence-Zustand) —
+                # nativ konform statt End-Rollback (§5a.1/§5b
+                # (hoerordnung.instructions.md)).
+                if _excellence_result is not None and os.environ.get("AURIK_D3_SCHUTZ_AUS", "").strip() != "1":
+                    try:
+                        _ex_post_full = locals().get("_post_ex_scores") or {}
+                        if (
+                            isinstance(_ex_post_full, dict)
+                            and _ex_post_full
+                            and isinstance(_pre_excellence_mg_scores, dict)
+                            and _pre_excellence_mg_scores
+                        ):
+                            from backend.core.wohlklang_ordnung_gate import (
+                                WohlklangOrdnungGate as _WOGate_exfull,
+                            )
+                            from backend.core.wohlklang_ordnung_gate import (
+                                ordnungs_hoerschwelle as _wo_hoerschwelle,
+                            )
+
+                            _ex_delta_full = {
+                                _g: float(_ex_post_full.get(_g, 0.0)) - float(_pre_excellence_mg_scores.get(_g, 0.0))
+                                for _g in (_ex_post_full.keys() | _pre_excellence_mg_scores.keys())
+                            }
+                            _ex_audit_full = _WOGate_exfull().evaluate(_ex_delta_full, threshold=_wo_hoerschwelle())
+                            if _ex_audit_full.status == "VIOLATION":
+                                restored_audio = _pre_excellence_audio.copy()
+                                _excellence_result = None
+                                logger.warning(
+                                    "D3-Phasenschutz-Fullmetrik (Excellence): Optimizer-Ausgang "
+                                    "verletzt kumulativ die Ordnung — Beitrag zurueckgenommen: %s",
+                                    _ex_audit_full.detail,
+                                )
+                    except Exception as _ex_full_exc:
+                        logger.debug("D3-Phasenschutz-Fullmetrik (Excellence) fehlgeschlagen: %s", _ex_full_exc)
+                # D3-Beitrag des ExcellenceOptimizers (Befund 28.11.): der
+                # Optimizer läuft AUSSERHALB der Phasen-Schleife — sein
+                # Audio-Effekt fehlte in _d3_beitraege und fiel komplett in
+                # den untrackten Rest ⇒ die End-Dosis-Suche konnte ihn nicht
+                # gezielt entfernen und musste vollständig zurückrollen.
+                # Jetzt: eigener Beitrag mit voll-metrischem Delta (Pre/Post
+                # measure_all), damit die Dosis-Suche den Optimizer exakt
+                # herausnehmen und den konformen Phasen-Loop-Zustand erhalten
+                # kann (Hörordnung §5a (hoerordnung.instructions.md)).
+                if _excellence_result is not None:
+                    try:
+                        _ex_pre_audio_d3 = _pre_excellence_audio
+                        if (
+                            isinstance(_ex_pre_audio_d3, np.ndarray)
+                            and isinstance(restored_audio, np.ndarray)
+                            and _ex_pre_audio_d3.shape == restored_audio.shape
+                        ):
+                            _ex_beitrag_d3 = restored_audio.astype(np.float32) - _ex_pre_audio_d3.astype(np.float32)
+                            if float(np.max(np.abs(_ex_beitrag_d3))) > 1e-12:
+                                _ex_post_scores_d3 = locals().get("_post_ex_scores") or {}
+                                _ex_pre_scores_d3 = locals().get("_pre_excellence_mg_scores") or {}
+                                _ex_delta_total: dict[str, float] = {}
+                                if isinstance(_ex_post_scores_d3, dict) and isinstance(_ex_pre_scores_d3, dict):
+                                    _ex_delta_total = {
+                                        g: round(
+                                            float(_ex_post_scores_d3.get(g, 0.0))
+                                            - float(_ex_pre_scores_d3.get(g, 0.0)),
+                                            6,
+                                        )
+                                        for g in (_ex_post_scores_d3.keys() | _ex_pre_scores_d3.keys())
+                                    }
+                                else:
+                                    for _ex_step_d3, _ex_delta_d3 in (
+                                        getattr(_excellence_result, "massnahmen_deltas", None) or {}
+                                    ).items():
+                                        for _g_d3, _v_d3 in _ex_delta_d3.items():
+                                            try:
+                                                _ex_delta_total[str(_g_d3)] = _ex_delta_total.get(
+                                                    str(_g_d3), 0.0
+                                                ) + float(_v_d3)
+                                            except (TypeError, ValueError):
+                                                continue
+                                if not hasattr(self, "_d3_beitraege"):
+                                    self._d3_beitraege: dict[str, np.ndarray] = {}  # type: ignore[no-redef]
+                                    self._d3_prio: dict[str, tuple[int, float]] = {}  # type: ignore[no-redef]
+                                # Slot-Politik wie im Phasen-Loop (Replace-Smallest;
+                                # verletzende Beiträge mit Vorrang) — der Optimizer-
+                                # Beitrag ist attributions-kritisch.
+                                from backend.core.goal_priority_protocol import (
+                                    GoalPriorityProtocol as _GPP_ex_d3,
+                                )
+                                from backend.core.strength_calibration_hub import (
+                                    ordnungs_faehige_staerke as _ofs_ex_d3,
+                                )
+
+                                _ex_viol_d3 = _ofs_ex_d3(_ex_delta_total) == 0.0 if _ex_delta_total else False
+                                _ex_push_d3 = max(
+                                    (
+                                        float(_ex_delta_total.get(_g_d3b, 0.0))
+                                        for _g_d3b in _ex_delta_total
+                                        if float(_ex_delta_total.get(_g_d3b, 0.0)) > 0.0
+                                        and int(_GPP_ex_d3.HEARING_TIER_MAP.get(_g_d3b, 3)) >= 3
+                                    ),
+                                    default=0.0,
+                                )
+                                _ex_prio_d3 = (1 if _ex_viol_d3 else 0, _ex_push_d3)
+                                _ex_pid = "excellence_optimizer"
+                                if (
+                                    _ex_pid not in self._d3_beitraege
+                                    and len(self._d3_beitraege) >= 8
+                                    and getattr(self, "_d3_prio", {})
+                                ):
+                                    _ex_slot = min(self._d3_prio, key=lambda _k: (self._d3_prio[_k], _k))
+                                    if self._d3_prio[_ex_slot] < _ex_prio_d3:
+                                        del self._d3_beitraege[_ex_slot]
+                                        del self._d3_prio[_ex_slot]
+                                if _ex_pid in self._d3_beitraege or len(self._d3_beitraege) < 8:
+                                    self._d3_beitraege[_ex_pid] = _ex_beitrag_d3
+                                    self._d3_prio[_ex_pid] = _ex_prio_d3
+                                    if not hasattr(self, "_phase_deltas"):
+                                        self._phase_deltas: dict[str, dict] = {}  # type: ignore[no-redef]
+                                    self._phase_deltas[_ex_pid] = {"delta": dict(_ex_delta_total)}
+                    except Exception as _ex_d3_exc:
+                        logger.debug("ExcellenceOptimizer-D3-Beitrag nicht verfügbar: %s", _ex_d3_exc)
             except Exception as _ex_exc:
                 logger.warning("ExcellenceOptimizer nicht verfügbar — DSP-Ersatzpfad aktiv: %s", _ex_exc)
                 # Guaranteed DSP-Fallback: Presence enhancement + NaN-Guard (§Checkliste §3.x)
@@ -16842,6 +17075,7 @@ class UnifiedRestorerV3:
                 # §v10.15: PostGate-verifiziert
                 from backend.core.post_processing_gate import get_post_processing_gate
 
+                _hpg_pre_audio_d3 = restored_audio.copy()
                 _hpg_result = get_post_processing_gate().apply(
                     lambda a, sr, strength=None: np.clip(  # type: ignore[misc]
                         np.nan_to_num(
@@ -16860,6 +17094,7 @@ class UnifiedRestorerV3:
                 if _hpg_result.adopted:
                     restored_audio = _hpg_result.audio
                     logger.info("§2.28 HPG: Harmonische Energiekorrektur angewendet (tag=%s)", _hpg_instrument_tag)
+                    _d3_boundary_check("HPG", _hpg_pre_audio_d3)
                 else:
                     logger.info("§v10.15 HPG uebersprungen: %s", _hpg_result.skip_reason)
             except Exception as _hpg_exc:
@@ -16873,8 +17108,10 @@ class UnifiedRestorerV3:
         # §2.27 TDP Recombination — Percussive + verarbeiteter harmonischer Anteil (OLA)
         if _tdp_proc is not None and _tdp_percussive is not None and _tdp_harmonic_ready:
             try:
+                _tdp_pre_audio_d3 = restored_audio.copy()
                 restored_audio = _tdp_proc.recombine(_tdp_percussive, restored_audio, sample_rate, _tdp_percussive)
                 restored_audio = np.clip(np.nan_to_num(restored_audio, nan=0.0, posinf=0.0, neginf=0.0), -1.0, 1.0)
+                _d3_boundary_check("TDP-Recombine", _tdp_pre_audio_d3)
                 logger.info(
                     "§2.27 TDP: Recombination abgeschlossen (OLA-Crossfade 200  # §G3 (GEBOTE.md): Minimum 200ms ms Hanning)"
                 )
@@ -16900,7 +17137,9 @@ class UnifiedRestorerV3:
             }.get(material_type.value, "unknown")
             _lattice_result = _hla.analyze(restored_audio, sample_rate, instrument_tag=_hla_tag)
             if _lattice_result.needs_enforcement:
+                _lattice_pre_audio_d3 = restored_audio.copy()
                 restored_audio = _hla.enforce_coherence(restored_audio, sample_rate, _lattice_result)
+                _d3_boundary_check("HarmonicLattice", _lattice_pre_audio_d3)
                 logger.info(
                     "🎵 HarmonicLattice: Korrektur angewendet (lattice_Wert=%.3f B=%.5f n_partials_korrigiert=%d)",
                     _lattice_result.lattice_score,
@@ -16994,6 +17233,7 @@ class UnifiedRestorerV3:
                         _gec_meta["goals_met"].append(_gec_goal)
 
                 _gec_gaps.sort(reverse=True)  # größte Lücke zuerst
+                _gec_pre_audio_d3 = restored_audio.copy()
 
                 for _gec_gap_val, _gec_goal in _gec_gaps:
                     if _gec_executed >= _GEC_MAX:
@@ -17088,6 +17328,11 @@ class UnifiedRestorerV3:
                         len(_gec_gaps),
                         [g for _, g in _gec_gaps],
                     )
+                if _gec_executed > 0:
+                    # D3-Voll-Metrik-Grenzschutz für den GEC-Block (Befund
+                    # 28.11.): Goal-Recovery läuft außerhalb des Haupt-Phasen-
+                    # Loops — kumulativ verletzend ⇒ ganzer Block zurück.
+                    _d3_boundary_check("GEC-Goal-Recovery", _gec_pre_audio_d3)
         except Exception as _gec_exc:
             logger.debug("§GOAL_Ausgabe_COMPLIANCE fehlgeschlagen (nicht blockierend): %s", _gec_exc)
 
@@ -17575,6 +17820,9 @@ class UnifiedRestorerV3:
             # kein time.time()/Sampling in der Entscheidung.
             try:
                 from backend.core.wohlklang_ordnung_gate import (
+                    REST_BEITRAG_NAME as _REST_BEITRAG_PIPELINE,
+                )
+                from backend.core.wohlklang_ordnung_gate import (
                     WohlklangOrdnungEnforcer as _WOEnforcer_pipeline,
                 )
                 from backend.core.wohlklang_ordnung_gate import (
@@ -17585,6 +17833,9 @@ class UnifiedRestorerV3:
                 )
                 from backend.core.wohlklang_ordnung_gate import (
                     compute_goal_deltas as _wo_score_deltas,
+                )
+                from backend.core.wohlklang_ordnung_gate import (
+                    ordnungs_hoerschwelle as _wo_hoerschwelle,
                 )
 
                 if isinstance(_musical_goal_scores, dict) and _musical_goal_scores:
@@ -17599,12 +17850,42 @@ class UnifiedRestorerV3:
                     except Exception as _iswo_exc:
                         logger.debug("§P1-1 Eingabe-Scores für WO-Audit nicht verfügbar: %s", _iswo_exc)
 
+                    # Phantom-Delta-Fix (Befund 29.11., Bericht §7c): die
+                    # Ausgangs-Scores `_musical_goal_scores` wurden MIT
+                    # Referenz gemessen (reference=Schaden-Eingang bzw.
+                    # carrier_checkpoint) — die Eingangs-Scores oben OHNE.
+                    # authentizitaet/timbre sinken dann per Konstruktion, sobald
+                    # die Verarbeitung vom Schaden wegbewegt (= repariert) —
+                    # der Enforcer verwirft auf dieser Basis körper-tragende
+                    # Stufen (limiter/EQ/harmonic/final_eq/ExcellenceOptimizer)
+                    # und kollabiert den Ausgang (rms 0,17→0,065). Für die
+                    # Ordnungs-Delta-Basis gilt: BEIDE Seiten identisch
+                    # (reference=None) messen — die Verbraucher von
+                    # `_musical_goal_scores` (Scorecard/End-Gate) bleiben
+                    # unverändert.
+                    _wo_output_scores_refnull = None
+                    try:
+                        _wo_output_scores_refnull = _mg_checker.measure_all(
+                            restored_audio,
+                            sample_rate,
+                            reference=None,
+                        )
+                    except Exception as _woswo_exc:
+                        logger.debug("§P1-1 Ausgangs-Scores (ref=None) für WO-Audit nicht verfügbar: %s", _woswo_exc)
+
                     if isinstance(_input_scores_for_wo, dict) and _input_scores_for_wo:
-                        # Deltas berechnen (Output - Input)
-                        _wo_pipeline_deltas = _wo_score_deltas(_input_scores_for_wo, _musical_goal_scores)
+                        # Deltas berechnen (Output - Input), beide Seiten reference=None
+                        _wo_delta_output = (
+                            _wo_output_scores_refnull
+                            if isinstance(_wo_output_scores_refnull, dict) and _wo_output_scores_refnull
+                            else _musical_goal_scores
+                        )
+                        _wo_pipeline_deltas = _wo_score_deltas(_input_scores_for_wo, _wo_delta_output)
 
                         if _wo_pipeline_deltas:
-                            _wo_pipeline_result = _WOGate_pipeline().evaluate(_wo_pipeline_deltas)
+                            _wo_pipeline_result = _WOGate_pipeline().evaluate(
+                                _wo_pipeline_deltas, threshold=_wo_hoerschwelle()
+                            )
                             self._last_wohlklang_audit = _wo_pipeline_result.to_dict()
                             if _wo_pipeline_result.status == "VIOLATION":
                                 logger.warning(
@@ -17629,6 +17910,30 @@ class UnifiedRestorerV3:
                                 _wo_shapes_ok = getattr(restored_audio, "shape", None) == getattr(
                                     original_audio_for_goals, "shape", None
                                 )
+
+                                # Forensik-Dump (opt-in, nur Forschung): vor dem
+                                # Enforcement den Pre-Rollback-Zustand sichern —
+                                # für die §5b.4-Hör-Vergleichs-Paare „Schaden vs.
+                                # geschützter Ausgang“ (Befund 28.11.: die
+                                # historischen _restauriert-Dateien waren für die
+                                # Hör-Instanz 8/8 hörbar verzerrt; entscheidend ist
+                                # der AKTUELLE geschützte Zustand).
+                                if os.environ.get("AURIK_DUMP_PRE_ROLLBACK", "").strip() == "1" and _wo_shapes_ok:
+                                    try:
+                                        from scipy.io import wavfile as _wavfile_dump
+
+                                        _dump = np.asarray(restored_audio)
+                                        if _dump.ndim == 2 and _dump.shape[0] == 2 and _dump.shape[1] > 2:
+                                            _dump = _dump.T
+                                        _dump_pfad = os.path.join(tempfile.gettempdir(), "wo_pre_rollback.wav")
+                                        _wavfile_dump.write(
+                                            str(_dump_pfad),
+                                            int(sample_rate),
+                                            (np.clip(_dump, -1.0, 1.0) * 32767.0).astype(np.int16),
+                                        )
+                                        logger.info("AURIK_DUMP_PRE_ROLLBACK: %s", _dump_pfad)
+                                    except Exception as _dump_exc:
+                                        logger.debug("Pre-Rollback-Dump fehlgeschlagen: %s", _dump_exc)
 
                                 def _wo_blend_probe(_alpha: float) -> dict[str, float] | None:
                                     # Deterministische Mess-Probe je Blend-Stufe.
@@ -17659,18 +17964,73 @@ class UnifiedRestorerV3:
                                     for _pid, _entry in (getattr(self, "_phase_deltas", {}) or {}).items()
                                     if _pid in _wo_d3_beitraege and isinstance(_entry, dict)
                                 }
+                                # D3-Rest-Beitrag (Befund 28.11.): die getrackten
+                                # Beitraege decken den Kandidaten i. A. nicht ab —
+                                # der Rest K − Eingang − Σ bⱼ wird als Pseudo-Beitrag
+                                # ergaenzt, damit die Dosis-Suche auch untrackte
+                                # Verursacher konstruktiv entfernen kann (Hörordnung
+                                # §5a (hoerordnung.instructions.md)). Exakte
+                                # Rekonstruktions-Arithmetik (kein Spektral-Blend).
+                                # Auch OHNE getrackte Beiträge berechnen (Befund
+                                # 29.11.: beitraege=0 → rest=False → kein REWEIGHT
+                                # möglich → 8/10 Rollbacks); bei leerer Sammlung ist
+                                # der Rest die gesamte Verarbeitung.
+                                if _wo_shapes_ok:
+                                    try:
+                                        _wo_rest = np.array(restored_audio, dtype=np.float64) - np.array(
+                                            original_audio_for_goals, dtype=np.float64
+                                        )
+                                        for _bname_rest in sorted(_wo_d3_beitraege):
+                                            _b_rest = _wo_d3_beitraege.get(_bname_rest)
+                                            if isinstance(_b_rest, np.ndarray) and _b_rest.shape == _wo_rest.shape:
+                                                _wo_rest -= _b_rest.astype(np.float64)
+                                        _wo_rest_delta: dict[str, float] = {
+                                            str(_g_rest): float(_v_rest)
+                                            for _g_rest, _v_rest in _wo_pipeline_deltas.items()
+                                        }
+                                        for _pid_rest, _dd_rest in _wo_d3_deltas.items():
+                                            for _g_rest, _v_rest in _dd_rest.items():
+                                                try:
+                                                    _wo_rest_delta[str(_g_rest)] = float(
+                                                        _wo_rest_delta.get(str(_g_rest), 0.0)
+                                                    ) - float(_v_rest)
+                                                except (TypeError, ValueError):
+                                                    continue
+                                        _wo_rest_hat_energie = bool(np.max(np.abs(_wo_rest))) > 1e-12
+                                        _wo_rest_hat_delta = any(
+                                            abs(float(_v_rest2)) > 1e-12
+                                            for _v_rest2 in _wo_rest_delta.values()
+                                            if math.isfinite(float(_v_rest2))
+                                        )
+                                        if _wo_rest_hat_energie or _wo_rest_hat_delta:
+                                            _wo_d3_beitraege[_REST_BEITRAG_PIPELINE] = _wo_rest.astype(np.float32)
+                                            _wo_d3_deltas[_REST_BEITRAG_PIPELINE] = {
+                                                str(_g_rest3): round(float(_v_rest3), 6)
+                                                for _g_rest3, _v_rest3 in _wo_rest_delta.items()
+                                                if math.isfinite(float(_v_rest3))
+                                            }
+                                    except Exception as _wo_rest_exc:
+                                        logger.debug("§P1-1 Rest-Beitrag nicht verfügbar: %s", _wo_rest_exc)
                                 _wo_d3_kandidat: dict[str, Any] = {}
 
                                 def _wo_beitrags_probe(_staerken: dict[str, float]) -> dict[str, float] | None:
                                     # Rekonstruktion K' = K − Σⱼ(1−sⱼ)·bⱼ; die Probe
                                     # misst den tatsächlichen rekonstruierten Zustand.
                                     try:
-                                        _kand = np.array(restored_audio, copy=True, dtype=np.float64)
-                                        for _bname, _bstaerke in sorted(_staerken.items()):
-                                            _b = _wo_d3_beitraege.get(_bname)
-                                            if isinstance(_b, np.ndarray) and _b.shape == _kand.shape:
-                                                _kand -= (1.0 - float(_bstaerke)) * _b.astype(np.float64)
-                                        _kand = _kand.astype(restored_audio.dtype, copy=False)
+                                        if not _staerken or all(float(_s) <= 0.0 for _s in _staerken.values()):
+                                            # Alle Stärken 0 ⇒ gelieferter Zustand ist der
+                                            # Eingang — exakt übernehmen (kein float32-
+                                            # Rundungs-Rest aus der Beitrags-Arithmetik;
+                                            # Befund 28.11.: Mikro-Reste erzeugten falsche
+                                            # Never-worsen-/Gate-Befunde).
+                                            _kand = np.array(original_audio_for_goals, copy=True)
+                                        else:
+                                            _kand = np.array(restored_audio, copy=True, dtype=np.float64)
+                                            for _bname, _bstaerke in sorted(_staerken.items()):
+                                                _b = _wo_d3_beitraege.get(_bname)
+                                                if isinstance(_b, np.ndarray) and _b.shape == _kand.shape:
+                                                    _kand -= (1.0 - float(_bstaerke)) * _b.astype(np.float64)
+                                            _kand = _kand.astype(restored_audio.dtype, copy=False)
                                         _probe_scores = _mg_checker.measure_all(_kand, sample_rate, reference=None)
                                         if not isinstance(_probe_scores, dict) or not _probe_scores:
                                             return None
@@ -17682,6 +18042,7 @@ class UnifiedRestorerV3:
 
                                 _wo_enf = _WOEnforcer_pipeline().enforce(
                                     _wo_pipeline_deltas,
+                                    threshold=_wo_hoerschwelle(),
                                     blend_probe=_wo_blend_probe if _wo_shapes_ok else None,
                                     beitraege=_wo_d3_beitraege or None,
                                     beitrag_deltas=_wo_d3_deltas or None,
@@ -17690,6 +18051,14 @@ class UnifiedRestorerV3:
                                         if _wo_shapes_ok and _wo_d3_beitraege and _wo_d3_deltas
                                         else None
                                     ),
+                                )
+                                logger.info(
+                                    "§P1-1 D3-Eingaben: beitraege=%d deltas=%d rest=%s shapes_ok=%s action=%s",
+                                    len(_wo_d3_beitraege),
+                                    len(_wo_d3_deltas),
+                                    _REST_BEITRAG_PIPELINE in _wo_d3_beitraege,
+                                    _wo_shapes_ok,
+                                    _wo_enf.action,
                                 )
                                 _wo_applied = False
                                 if _wo_enf.action != "ACCEPT":
@@ -17735,6 +18104,23 @@ class UnifiedRestorerV3:
                                 if isinstance(self._last_wohlklang_audit, dict):
                                     self._last_wohlklang_audit["enforcement"] = dict(_wo_enf_meta)
                                 if _wo_applied:
+                                    # Wahrheitsgemäßer Audit des GELIEFERTEN Zustands
+                                    # (Hörordnung §5a.2): der Vor-Enforcement-Befund
+                                    # bleibt forensisch im enforcement-Datensatz; der
+                                    # Ergebnis-Audit zeigt den erzwungenen, verifiziert
+                                    # konformen Zustand (kein stale-VIOLATION).
+                                    try:
+                                        _wo_post_audit = _WOGate_pipeline().evaluate(
+                                            _wo_enf.enforced_deltas, threshold=_wo_hoerschwelle()
+                                        )
+                                        _wo_post_dict = _wo_post_audit.to_dict()
+                                        self._last_wohlklang_audit = dict(_wo_post_dict)
+                                        self._last_wohlklang_audit["enforcement"] = dict(_wo_enf_meta)
+                                        if isinstance(getattr(self, "_phase_metadata_accumulator", None), dict):
+                                            self._phase_metadata_accumulator["wohlklang_ordnung"] = dict(_wo_post_dict)
+                                            self._phase_metadata_accumulator.pop("wohlklang_ordnung_violation", None)
+                                    except Exception as _wo_post_exc:
+                                        logger.debug("Post-Enforcement-Audit nicht verfügbar: %s", _wo_post_exc)
                                     for _wo_ev in _wo_enf.events:
                                         logger.warning("%s", _wo_ev)
                                     logger.info(
@@ -17876,6 +18262,29 @@ class UnifiedRestorerV3:
                     "exc_msg": str(_mg_exc),
                 }
             )
+
+        # §F-Kollaps: env-gegateter Final-Dump des GELIEFERTEN Zustands
+        # (research-only; nur mit AURIK_DUMP_FINAL=1 aktiv) — Basis für die
+        # §4-Hörpaare nach dem Lader-Fix (2026-12-01): deckt auch Titel OHNE
+        # Verletzungs-Block ab (dort ist der gelieferte Zustand die Voll-Dosis).
+        if os.environ.get("AURIK_DUMP_FINAL", "").strip() == "1":
+            try:
+                from scipy.io import wavfile as _wavfile_ppd_fin
+
+                _fin_dir = os.path.join(tempfile.gettempdir(), "aurik_final_dumps")
+                os.makedirs(_fin_dir, exist_ok=True)
+                _fin_audio = np.asarray(restored_audio, dtype=np.float32)
+                if _fin_audio.ndim > 1:
+                    _fin_audio = _fin_audio.mean(axis=1)
+                _fin_audio = np.clip(_fin_audio, -1.0, 1.0)
+                _wavfile_ppd_fin.write(
+                    f"{_fin_dir}/wo_final_{len(_fin_audio)}.wav",
+                    int(sample_rate or 48000),
+                    (_fin_audio * 32767.0).astype(np.int16),
+                )
+                logger.info("AURIK_DUMP_FINAL: n=%d", len(_fin_audio))
+            except Exception as _fin_exc:
+                logger.debug("AURIK_DUMP_FINAL fehlgeschlagen: %s", _fin_exc)
 
         _cb(96, "Musical Goals geprüft…")
 
@@ -23313,7 +23722,8 @@ class UnifiedRestorerV3:
                 # in den Ergebnis-Vertrag übernehmen — report-only, damit der
                 # Ordnungs-Konformitäts-Sweep sie maschinell auswerten kann.
                 "wohlklang_ordnung": dict(
-                    (self._phase_metadata_accumulator or {}).get("wohlklang_ordnung_violation", {})
+                    (self._phase_metadata_accumulator or {}).get("wohlklang_ordnung")
+                    or (self._phase_metadata_accumulator or {}).get("wohlklang_ordnung_violation", {})
                 ),
                 "wohlklang_ordnung_enforcement": dict(
                     (self._phase_metadata_accumulator or {}).get("wohlklang_ordnung_enforcement", {})
@@ -34787,6 +35197,29 @@ class UnifiedRestorerV3:
                 self._phase_pre_snapshot = {}
         else:
             self._phase_pre_snapshot = {}
+        # D3-Fullmetrik-Ursprung (Befund 28.11.): die Proxy-Snapshots sehen
+        # nicht alle Verletzungen, die die Voll-Metrik am Ende misst — der
+        # kumulative Feed-Forward-Schutz braucht deshalb die Voll-Metrik-Scores
+        # des Phasen-Loop-Eingangs EINMAL pro Lauf (§5b
+        # (hoerordnung.instructions.md): Dosis VOR der Aktion; §5a
+        # (hoerordnung.instructions.md): nativ konform statt Rollback).
+        try:
+            if (
+                not getattr(self, "_d3_full_ursprung_scores", None)
+                and isinstance(audio, np.ndarray)
+                and len(audio.flat) >= 512
+            ):
+                from backend.core.musical_goals.musical_goals_metrics import (
+                    MusicalGoalsChecker as _MGChecker_d3full,
+                )
+
+                if getattr(self, "_d3_full_checker", None) is None:
+                    self._d3_full_checker = _MGChecker_d3full(
+                        mode=getattr(getattr(self.config, "mode", None), "value", "restoration")
+                    )
+                self._d3_full_ursprung_scores = self._d3_full_checker.measure_all(audio, _sr_for_snap, reference=None)
+        except Exception as _d3full_urspr_exc:
+            logger.debug("D3-Fullmetrik-Ursprung nicht verfügbar: %s", _d3full_urspr_exc)
         # D3: Pre-Phase-Audio für die Per-Kontributor-Beiträge vormerken
         # (Kopie — Phasen können in-place mutieren; §G188 (GEBOTE.md)).
         try:
@@ -37183,6 +37616,42 @@ class UnifiedRestorerV3:
             + (f" | Speicher: {mem_used:.1f} MiB" if mem_used is not None else "")
         )
 
+        # §F-Kollaps: env-gegateter Per-Phasen-Dump (research-only,
+        # standardmäßig AUS; nur mit AURIK_STUFEN_DUMP=1 aktiv).
+        # Dient der Kollaps-Forensik (2026-12-01: Vinyl-Voll-Dosis-Ausgang
+        # dekorreliert) — keine Verhaltensänderung im Produktionspfad.
+        if os.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+            try:
+                from scipy.io import wavfile as _wavfile_ppd
+
+                _ppd_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                os.makedirs(_ppd_dir, exist_ok=True)
+                _ppd_seq = int(getattr(self, "_aurik_phase_dump_seq", 0)) + 1
+                self._aurik_phase_dump_seq = _ppd_seq
+                _ppd_name = str(getattr(phase_metadata, "phase_id", "") or phase_name).replace("/", "_")
+                _ppd_audio = np.asarray(getattr(result, "audio", audio), dtype=np.float32)
+                if _ppd_audio.ndim > 1:
+                    _ppd_audio = _ppd_audio.mean(axis=1)
+                _ppd_audio = np.clip(_ppd_audio, -1.0, 1.0)
+                _ppd_in = np.asarray(audio, dtype=np.float32)
+                if _ppd_in.ndim > 1:
+                    _ppd_in = _ppd_in.mean(axis=1)
+                _ppd_in = np.clip(_ppd_in, -1.0, 1.0)
+                _ppd_sr = int(kwargs.get("sample_rate", 48000) or 48000)
+                _wavfile_ppd.write(
+                    f"{_ppd_dir}/{_ppd_seq:03d}_{_ppd_name}.wav",
+                    _ppd_sr,
+                    (_ppd_audio * 32767.0).astype(np.int16),
+                )
+                _wavfile_ppd.write(
+                    f"{_ppd_dir}/{_ppd_seq:03d}_{_ppd_name}_in.wav",
+                    _ppd_sr,
+                    (_ppd_in * 32767.0).astype(np.int16),
+                )
+                logger.info("AURIK_STUFEN_DUMP: %03d %s n=%d", _ppd_seq, _ppd_name, len(_ppd_audio))
+            except Exception as _ppd_exc:
+                logger.debug("AURIK_STUFEN_DUMP fehlgeschlagen: %s", _ppd_exc)
+
         if hasattr(result, "profiling"):
             result.profiling["time_seconds"] = elapsed
             if mem_used is not None:
@@ -37357,16 +37826,27 @@ class UnifiedRestorerV3:
                             ordnungs_faehige_staerke as _ofs_ps,
                         )
 
-                        if not hasattr(self, "_d3_ursprung_snap"):
-                            self._d3_ursprung_snap: dict[str, float] = {}  # type: ignore[no-redef]
-                        if not self._d3_ursprung_snap and isinstance(_pre_snap, dict) and _pre_snap:
-                            self._d3_ursprung_snap = dict(_pre_snap)
-                        if self._d3_ursprung_snap and isinstance(_post_snap, dict) and _post_snap:
-                            _delta_kum_ps = {
-                                _g: float(_post_snap.get(_g, 0.0)) - float(self._d3_ursprung_snap.get(_g, 0.0))
-                                for _g in (_post_snap.keys() | self._d3_ursprung_snap.keys())
-                            }
-                            if _ofs_ps(_delta_kum_ps) == 0.0:
+                        # Phantom-Delta-Schicht 2 (Befund 30.11.): kumulativ-vs-
+                        # URSPRUNG bestraft die aktuelle Phase für die akkumulierte
+                        # Abweichung ALLER Vor-Phasen (und ankert an der
+                        # Schadens-Statistik) — eine Phase wird nur noch für
+                        # ihren EIGENEN Beitrag (post − pre) zurückgenommen;
+                        # das Kumulative löst der End-Enforcer konstruktiv
+                        # (Dosis-Solver, REWEIGHT).
+                        if isinstance(_pre_snap, dict) and _pre_snap and isinstance(_post_snap, dict) and _post_snap:
+                            _d3_aus = os.environ.get("AURIK_D3_SCHUTZ_AUS", "").strip()
+                            if _d3_aus == "1" or (
+                                _d3_aus and _phase_delta_pid in {_p.strip() for _p in _d3_aus.split(",")}
+                            ):
+                                # Forschung (30.11.): Rücknahme dieser Phase
+                                # unterdrückt (Liste = gezielt, "1" = alle).
+                                _delta_eigen_ps = None
+                            else:
+                                _delta_eigen_ps = {
+                                    _g: float(_post_snap.get(_g, 0.0)) - float(_pre_snap.get(_g, 0.0))
+                                    for _g in (_post_snap.keys() | _pre_snap.keys())
+                                }
+                            if _delta_eigen_ps is not None and _ofs_ps(_delta_eigen_ps) == 0.0:
                                 _pre_audio_ps = getattr(self, "_d3_pre_audio", None)
                                 if (
                                     isinstance(_pre_audio_ps, np.ndarray)
@@ -37383,6 +37863,81 @@ class UnifiedRestorerV3:
                                     )
                     except Exception as _ps_exc:
                         logger.debug("D3-Phasenschutz '%s' fehlgeschlagen: %s", _phase_delta_pid, _ps_exc)
+
+                    # D3-Phasenschutz-Fullmetrik (Befund 28.11.): die Proxy-
+                    # Phasenschutz-Schicht reicht nicht — Verletzungen, die nur
+                    # die Voll-Metrik sieht (z. B. brillanz/separation_fidelity
+                    # auf Kosten authentizitaet), entgehen ihr und landen im
+                    # End-Rollback. Für VERDÄCHTIGE Phasen (Proxy-Verletzung
+                    # ODER Tier-3/4-Push) wird die kumulative Ordnung einmal mit
+                    # der vollen Metrik gegen den Phasen-Loop-Eingang geprüft
+                    # und die auslösende Phase exakt zurückgenommen — Dosis VOR
+                    # der Aktion, nativ konform (§5a/§5b
+                    # (hoerordnung.instructions.md)). Bounded: eine Messung je
+                    # verdächtiger Phase.
+                    try:
+                        if (
+                            (locals().get("_d3_viol") or (locals().get("_d3_push") or 0.0) > 0.0)
+                            and os.environ.get("AURIK_D3_SCHUTZ_AUS", "").strip() != "1"
+                            and (
+                                isinstance(getattr(self, "_d3_full_ursprung_scores", None), dict)
+                                and isinstance(_post_audio, np.ndarray)
+                                and len(_post_audio) >= 512
+                            )
+                        ):
+                            from backend.core.musical_goals.musical_goals_metrics import (
+                                MusicalGoalsChecker as _MGChecker_d3full2,
+                            )
+                            from backend.core.wohlklang_ordnung_gate import (
+                                WohlklangOrdnungGate as _WOGate_d3full,
+                            )
+                            from backend.core.wohlklang_ordnung_gate import (
+                                ordnungs_hoerschwelle as _wo_hoerschwelle,
+                            )
+
+                            if getattr(self, "_d3_full_checker", None) is None:
+                                self._d3_full_checker = _MGChecker_d3full2(
+                                    mode=getattr(getattr(self.config, "mode", None), "value", "restoration")
+                                )
+                            _post_scores_full = self._d3_full_checker.measure_all(_post_audio, _sr_snap, reference=None)
+                            _pre_audio_voll = getattr(self, "_d3_pre_audio", None)
+                            _pre_scores_full = (
+                                self._d3_full_checker.measure_all(_pre_audio_voll, _sr_snap, reference=None)
+                                if isinstance(_pre_audio_voll, np.ndarray)
+                                and _pre_audio_voll.shape == _post_audio.shape
+                                else None
+                            )
+                            if (
+                                isinstance(_post_scores_full, dict)
+                                and _post_scores_full
+                                and isinstance(_pre_scores_full, dict)
+                                and _pre_scores_full
+                            ):
+                                _delta_eigen_full = {
+                                    _g: float(_post_scores_full.get(_g, 0.0)) - float(_pre_scores_full.get(_g, 0.0))
+                                    for _g in (_post_scores_full.keys() | _pre_scores_full.keys())
+                                }
+                                _audit_full = _WOGate_d3full().evaluate(_delta_eigen_full, threshold=_wo_hoerschwelle())
+                                if _audit_full.status == "VIOLATION":
+                                    _pre_audio_full = getattr(self, "_d3_pre_audio", None)
+                                    if (
+                                        isinstance(_pre_audio_full, np.ndarray)
+                                        and isinstance(_post_audio, np.ndarray)
+                                        and _pre_audio_full.shape == _post_audio.shape
+                                    ):
+                                        result.audio = _pre_audio_full
+                                        if isinstance(getattr(self, "_phase_deltas", None), dict):
+                                            self._phase_deltas[_phase_delta_pid]["d3_revert_full"] = True
+                                        logger.warning(
+                                            "D3-Phasenschutz-Fullmetrik: '%s' verletzt kumulativ die "
+                                            "Ordnung (Voll-Metrik) — Phase zurueckgenommen: %s",
+                                            _phase_delta_pid,
+                                            _audit_full.detail,
+                                        )
+                    except Exception as _ps_full_exc:
+                        logger.debug(
+                            "D3-Phasenschutz-Fullmetrik '%s' fehlgeschlagen: %s", _phase_delta_pid, _ps_full_exc
+                        )
 
                     # §8.6g-III Laufende Psycho-Delta-Metriken: negative Delten auf
                     # natuerlichkeit/Authentizitaet/Emotion/Mikrodynamik/Transparenz
@@ -38699,7 +39254,13 @@ class UnifiedRestorerV3:
         self._d3_beitraege = {}
         self._d3_prio = {}
         self._d3_pre_audio = None
-        self._d3_ursprung_snap = {}
+        self._d3_ursprung_snap: dict[str, object] = {}
+        # D3-Fullmetrik-Phasenschutz: Ursprung-Scores + Checker je Lauf neu
+        # (§V8 (copilot-instructions.md) Song-Isolation; Befund 28.11.).
+        self._d3_full_ursprung_scores = {}
+        # Reset je Lauf (§V8 (copilot-instructions.md)); Typ-Deklaration steht an der
+        # ersten Zuweisung (oben) — hier nur der None-Reset.
+        self._d3_full_checker = None  # type: ignore[assignment]
         self._mas_fully_achieved = False
         # §Lücke-C HNR-Budget-Tracker: kumulativer HNR-Verlust durch NR-Phasen
         self._cumulative_hnr_loss_db = 0.0
@@ -49094,15 +49655,18 @@ class UnifiedRestorerV3:
                         "backend.core.musical_goals.era_vocal_profile",
                         fromlist=["get_era_vocal_profile"],
                     ).get_era_vocal_profile(int(_p01_ctx.get("decade", 1975) or 1975))
-                    _p01_vqi_kwargs = {
-                        "audio_orig": audio,
-                        "sr": sample_rate,
-                        "vocal_segments": _p01_vqi_segments or None,
-                        "skip_singer_identity": _p01_ms,
-                        "genre": str(_p01_ctx.get("genre_label") or ""),
-                        "era_profile": _p01_era_profile,
-                    }
-                    _p01_vqi_res = _p01_compute_vqi(audio_restored=output, **_p01_vqi_kwargs)
+                    # era_profile explizit statt via kwargs-Spread: der
+                    # EraVocalProfile-Callsite-Guard prüft den Parameter
+                    # statisch (§G9 (copilot-instructions.md), Befund 28.11.).
+                    _p01_vqi_res = _p01_compute_vqi(
+                        audio_orig=audio,
+                        audio_restored=output,
+                        sr=int(sample_rate),
+                        vocal_segments=_p01_vqi_segments or None,
+                        skip_singer_identity=_p01_ms,
+                        genre=str(_p01_ctx.get("genre_label") or ""),
+                        era_profile=_p01_era_profile,
+                    )
                     _song_vqi_score = float(_p01_vqi_res.get("vqi", 0.85))
                     _p01_sid = float(_p01_vqi_res.get("singer_identity_cosine", 0.85))
                     _p01_sid_fb = bool(_p01_vqi_res.get("singer_id_dsp_fallback", True))
@@ -49119,7 +49683,15 @@ class UnifiedRestorerV3:
                     if _p01_sid_fails or _p01_vqi_fails:
                         # §v10.x Rollback-Verifikation: der Snapshot gewinnt nur,
                         # wenn er das Ziel tatsächlich verbessert.
-                        _p01_rb_res = _p01_compute_vqi(audio_restored=_p01_snapshot, **_p01_vqi_kwargs)
+                        _p01_rb_res = _p01_compute_vqi(
+                            audio_orig=audio,
+                            audio_restored=_p01_snapshot,
+                            sr=int(sample_rate),
+                            vocal_segments=_p01_vqi_segments or None,
+                            skip_singer_identity=_p01_ms,
+                            genre=str(_p01_ctx.get("genre_label") or ""),
+                            era_profile=_p01_era_profile,
+                        )
                         _p01_rb_vqi = float(_p01_rb_res.get("vqi", 0.85))
                         _p01_rb_sid = float(_p01_rb_res.get("singer_identity_cosine", 0.85))
                         if _p01_rb_vqi > _song_vqi_score or (_p01_sid < 0.92 and _p01_rb_sid >= 0.92):
@@ -49238,7 +49810,12 @@ class UnifiedRestorerV3:
                     from backend.core.musical_goals.musical_goals_metrics import (
                         MusicalGoalsChecker as _P01WoChecker,
                     )
-                    from backend.core.wohlklang_ordnung_gate import WohlklangOrdnungGate as _P01WoGate
+                    from backend.core.wohlklang_ordnung_gate import (
+                        WohlklangOrdnungGate as _P01WoGate,
+                    )
+                    from backend.core.wohlklang_ordnung_gate import (
+                        ordnungs_hoerschwelle as _wo_hoerschwelle,
+                    )
 
                     if _song_goals:
                         _p01_wo_in = _P01WoChecker(
@@ -49254,7 +49831,7 @@ class UnifiedRestorerV3:
                             except (TypeError, ValueError):
                                 continue
                         if _p01_wo_deltas:
-                            _p01_wo_res = _P01WoGate().evaluate(_p01_wo_deltas)
+                            _p01_wo_res = _P01WoGate().evaluate(_p01_wo_deltas, threshold=_wo_hoerschwelle())
                             self._last_wohlklang_audit = _p01_wo_res.to_dict()
                             _p01_gates_meta["wohlklang_ordnung"] = dict(self._last_wohlklang_audit)
                             if _p01_wo_res.status == "VIOLATION":

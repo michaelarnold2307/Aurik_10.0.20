@@ -8,7 +8,26 @@
 ## 0. Mission
 
 Aurik 10 = autonomes Audio-Restaurierungsprogramm für Musik mit **weltbestem
-Wohlklang für das menschliche Gehör**. Normative Kette: `AGENTS.md` §1
+Wohlklang für das menschliche Gehör**.
+
+> **Hinweis des Users (2026-11-29):** „Final zählt der maximal erreichbare
+> Wohlklang für das menschliche Gehör, der 2026 auf einem modernen Desktop-PC
+> für jeden einzelnen Importsong erreichbar ist." — **Eigene Warnung des
+> Users am selben Tag: „Meine Vorgabe kann falsch interpretiert werden.
+> Richte Dich nach den Vorgaben und Specs."** Diese Formulierung ist daher
+> KEINE normative Quelle über der Kette und erweitert keine Leitplanken.
+> Ihre Auslegung erfolgt AUSSCHLIESSLICH über die normative Kette (§1,
+> Spec > Code > Kommentar). Maßgeblich bleiben: die Zielformel (Defekte unter
+> Maskierungsschwelle −6 dB, Musik/Gesang/Naturklang unangetastet), die
+> unumkehrbare Prioritätsfolge (Schadensfreiheit → Hörbarkeits-Reduktion →
+> Ordnungs-Konformität → Wohlklang-Steigerung; §G14 (copilot-instructions.md):
+> „Maximum" = Maximum INNERHALB der Schranken; mehr Bearbeitung als nötig ist
+> ein Verstoß), die Hörordnung (inkl. Konfliktregel „nie gegen Ebene 1"),
+> der Never-worsen-Boden, §G5-Determinismus und die Ressourcen-Budgets
+> (Spec 07 §9). „Für jeden einzelnen Importsong" = gleiche Sorgfalt und
+> Verifikation pro Song, KEINE Regel-Ausnahme pro Song; die Dosis-Kurve
+> kalibriert sich wie in §5b.4 spezifiziert (Ordnungs-Sweep + §4-Verfahren),
+nicht über eine eigene Lesart dieser Vorgabe. Normative Kette: `AGENTS.md` §1
 (Pfeil: `AGENTS.md` liest zuerst, dann `.github/copilot-instructions.md`,
 `.github/VERBOTEN.md`, Hörordnung, Domain-Regeln, Specs).
 
@@ -1302,3 +1321,153 @@ nächste Schritt. Kein Flag-Flip, keine Klang-Design-Änderung, kein
 GPU-Training. Belege:
 `docs/reports/current/2026-11-16_d_k3_106_song_budget_isolation.md` /
 `.json`, Register D-K3-106.
+
+**Update 2026-11-28 (Wohlklang-Ordnungs-Durchbruch — Dosis-Solver, uncommitted im Working Tree):**
+§5a-konformer konstruktiver Enforcement-Stapel implementiert: (1) `ordnungs_dosis`/
+`DOSIS_STUFEN` im Stärke-Hub (`backend/core/strength_calibration_hub.py` — lineare
+Vorhersage, gemessene Verifikation); (2) Rest-Beitrag `__untracked_rest__`
+(`backend/core/wohlklang_ordnung_gate.py` + Pipeline — exakte Arithmetik, All-Null
+inkl. Rest = ehrlicher ROLLBACK); (3) ExcellenceOptimizer-D3-Beitrag; (4)
+Voll-Metrik-Phasenschutz an Phasen-Grenzen UND an allen Out-of-Loop-Stufen
+(Excellence, HPG, TDP, HarmonicLattice, GEC — `_d3_boundary_check`);
+(5) wahrheitsgemäße Zählung (Post-Enforcement-Audit, Sweep `violiert` = residual;
+Exact-Input-Snap der Probe). Diagnose-Kette belegt: Schutz greift live (Excellence,
+HarmonicLattice, GEC, phase_03/47, hum exakt zurückgenommen); auf Schellack
+(dropout) lässt die strikte ε=1e-9-Ordnung KEINEN konformen nicht-trivialen
+Zustand zu ⇒ verifiziert konformer Eingang. **Re-Sweep-5-v4 ABGESCHLOSSEN
+(28.11., SWEEP_DONE): 0 Verletzungen, 10 Voll-Rollbacks** (alle 10 Titel —
+Wahrheit korrekt: kein stale-VIOLATION; ehrliche Rollbacks; Beleg
+`docs/reports/current/2026-11-28_wohlklang_ordnungs_sweep.jsonl`, 10 Zeilen;
+Log `/tmp/resweep5_v4_resume.log`; /tmp wurde 28.11. ~16:00 geräumt, der Lauf
+wurde per Resume zu Ende geführt).
+**§5b.4 HÖR-BASIERT BEANTWORTET (28.11., Hör-Instanz):** Runde
+`hoer_entscheidung.py --hoeren wo_ordnung_5b4 --seed 42` (8 Paare,
+Schaden A vs. historische Pipeline-Restauration B, p25-gematcht):
+Transkript-Antworten l,r,r,r,l,l,l,r — mit der deterministischen
+seed-42-Links/Rechts-Zuordnung exakt dekodiert: **B gewinnt 8/8,
+p = 0,0078 (exakter zweiseitiger Vorzeichentest), signifikant.** „Die
+Alternative zur Auswahl klang 8× völlig verzerrt“ = der SCHADEN A. Die
+Hör-Instanz bevorzugt damit genau den Zustand, den die strikte ε=1e-9-
+Prüfung per Rollback verwirft ⇒ **die strikte Schwelle ist auf Schellack zu
+streng; Mikro-Metrik-Kosten unterhalb der Hörbarkeit dürfen keinen Rollback
+auslösen.** Beleg `hoer_verdikt_wo_ordnung_5b4.json` (aus der
+Sitzungs-Transkription rekonstruiert; `scripts/hoer_entscheidung.py` gehärtet:
+Ctrl+C/EOF rettet bisherige Urteile). Forensik-Dump vorbereitet:
+`AURIK_DUMP_PRE_ROLLBACK=1` schreibt den aktuellen Schutz-Ausgang vor dem
+End-Rollback nach `/tmp/wo_pre_rollback.wav` (in `unified_restorer_v3.py`,
+env-geschützt, kein Verhaltens-Delta).
+**Wiederaufnahme (nächster Agent, geordnet) — Stand 29.11. ~06:20:**
+1. **Schwellen-Kalibrierung (§5b.4) ERLEDIGT (29.11.):** Vertrag
+   `threshold=None` = strikt (Mess-Null) bleibt erhalten
+   (`test_teildosis_optimum_mit_relevanzschwelle`); die PRODUKTION reicht
+   `ordnungs_hoerschwelle()` EXPLIZIT ein — aufgelöst auf
+   `GoalPriorityProtocol.REGRESSION_EPSILON` (0,012, §2.29) als EINE
+   Quelle der Wahrheit (FC-Audit + FC-Veto nutzten den Wert bereits seit
+   SUP-F8; kein zweiter Schwellenwert). Verdrahtet an allen 9
+   Entscheidungs-Stellen (FC-Callback, D3-Grenzprüfungen ×2,
+   Pipeline-Pre/Post-Audit, End-Enforcement, D3-Fullmetrik,
+   P0.1-Song-Gate in `unified_restorer_v3.py` + `naturalness_optimizer.py`);
+   `feedback_chain.py` lief bereits mit demselben Wert (SUP-F8) — unverändert.
+   Forensik: Verletzungen tragen `improvement`/`cost`-Beträge. Env-Override
+   `AURIK_ORDNUNGS_THRESHOLD` (nur Forschung). 125/125 Tests grün (inkl.
+   9 neuer `TestHoerschwelle5b4`-Vertragstests). **Smoke bestätigt (29.11.,
+   1 Titel, `--fenster 20`, Beleg `/tmp/smoke_threshold_5b4.jsonl`):
+   VIOLATION=False ROLLBACK=False, SWEEP_DONE 0/0** — zwei supra-JND-
+   Verletzungen wurden konstruktiv per REWEIGHT gelöst
+   (`__untracked_rest__` gedrosselt, blend_factor **1.0000** = volle
+   Verarbeitung erhalten, Ebene-1-Schutz aktiv, Restverletzungen 0).
+   **v5-Endlauf ERGEBNIS (10 Titel): 0 Verletzungen, 8 Rollbacks** —
+   Root-Cause gefundsen und behoben (29.11., Bericht §6):
+   (1) `__untracked_rest__` wurde bei leerer Phasen-Sammlung nie berechnet
+   (Pipeline-Bedingung `and _wo_d3_beitraege and _wo_d3_deltas`) → kein
+   REWEIGHT möglich; (2) `kalibriere` nullte den Rest vorab (Start 0.0
+   bleibt 0.0) statt ihn zu dosieren — zuwider dem Hub-Vertrag
+   `test_dosis_rest_wird_mitdosiert` (§5b kontinuierliche Stufen);
+   (3) DOSIS_STUFEN endeten bei 0,0625 — bei Kosten ~ −0,20 fand die
+   Suche darunter keine Stufe mehr und endete ehrlich im Rollback
+   (Schadens-Auslieferung). Behoben: Rest IMMER berechnet (bei
+   `_wo_shapes_ok`), Rest IMMER dosierbar (Start 1.0; chirurgische
+   Entfernung bleibt für GETRACKTE Beiträge), Stufen-Kette erweitert auf
+   (1.0 … 0.0625, 0.03125, 0.015625, 0.0). 91/91 Tests grün (neu:
+   `test_rest_nur_kandidat_teildosis_statt_rollback` pinnt das
+   Produktions-Szenario; `test_rest_alles_null_endet_als_rollback`
+   unverändert — strikt bleibt ehrlicher Rollback der Notfall).
+   **v6b-Abnahme-Lauf läuft** (10 Titel, --paare 10 --seed 42, FORCE_CPU,
+   Log `/tmp/resweep6b_2911.log`). Der v5-Beleg ist als Vor-Fix-Evidenz
+   archiviert: `2026-11-29_archiv_resweep5_v5_vorfix_wohlklang-ordnungs-sweep.jsonl`.
+   **Falle (29.11., zweimal getroffen):** der Default-Ausgang ist
+   `<heutiges Datum>_wohlklang_ordnungs_sweep.jsonl` — ein zweiter Lauf am
+   selben Tag resumet und überspringt ALLE Zeilen als „fertig" (v6 = No-Op,
+   „0 gelaufene Titel"). Vor jedem Neulauf: Tages-Beleg archivieren
+   (Namens-Muster `*_archiv_*` mit Bindestrichen = nicht im Gate-Glob).
+   Zweite Falle: Watcher-Loop nie im SELBEN Kommando wie den Lauf-Start
+   platzieren (der Launch-Text enthält den Ziel-String ⇒ Self-Match, der
+   Watcher endet nie). Danach `scripts/wohlklang_system_gate.py` → grün →
+   Commit. PARALLELE LAST VERMEIDEN während des Laufs (Determinismus,
+   D-K3-GoNoGo).**
+2. **Absicherung Hör-Instanz (nach v5):** Paar „Schaden vs. AKTUELLER
+   Schutz-Ausgang“ (`wo_ordnung_5b4_aktuell`, p25-gematcht) — **Runde 1 vom
+   29.11. UNGÜLTIG:** Generator-Defekt (gleiche Dtype-Falle wie 28.11.)
+   hatte alle 4 Stimuli ~100 % auf ±1 geclippt; die Hör-Eindrücke waren
+   Generator-Artefakte. Behoben mit dem kanonischen, vertragsgetesteten
+   Generator `scripts/erstelle_wo_ordnung_hoerpaare.py` (dtype-sicherer
+   Lader, Schreib-Verifikation, p25-Matching auf die leisere Seite; 6 Pins
+   `tests/unit/test_wo_ordnung_hoerpaare.py`; FILE_REGISTRY nachgezogen);
+   Paare regeneriert + verifiziert (kein Sample > 0,999, p25-Seiten gleich),
+   Verdikt-Datei invalidiert/geleert — **Neu-Anhörung ERFOLGT (29.11.,
+   Stimuli verifiziert): A (Schaden) gewinnt 2/2** — die aktuelle
+   Voll-Dosis ist hörbar schlechter als der Schaden; die §5b.4-Richtung
+   ist für den AKTUELLEN Stapel widerlegt (die Rollbacks schützen zu
+   Recht). **REGRESSION quantifiziert (Rock dropout):** historisch rms
+   0,169/p25 0,050 · Schaden rms 0,172/p25 0,051 · aktuell rms 0,065/p25
+   0,0055 (Körper ~9× kollabiert). Log-Forensik: D3-Phasenschutz nimmt
+   körper-tragende Stufen zurück (limiter/EQ/harmonic_restoration/
+   final_eq), D3-Fullmetrik den kompletten ExcellenceOptimizer-Ausgang
+   (obwohl die Direktmessung §7a die Ziele verbessert sieht),
+   phase_40_loudness_normalization blend=0,46 (Ebene-1-Invariante).
+   **Priorität 1 statt Kurven-Kalibrierung: Phantom-Delta-Defekt
+   beweisen (`_wo_pipeline_deltas` vs. Direktmessung am selben Zustand) +
+   kollabierende Stufe identifizieren; Ziel: aktueller Voll-Dosis-Ausgang
+   ≥ historischer Qualität, dann erst Neu-Hörprobe.** Bericht §7b/§7c.
+   **ERLEDIGT 29./30.11. in drei Schichten:** (1) Phantom-Delta-Wurzel
+   code-bewiesen (Eingang reference=None vs. Ausgang reference=Schaden;
+   AuthentizitaetMetric = Chroma-Korrelation gegen den Schaden) + Fix
+   (WO-Delta-Basis beide Seiten reference=None, Pins) — Kollaps geheilt
+   (rms 0,065→0,158/0,185, §P1-1 PASS, kein Rollback); (2) D3-Grenz-/
+   Phasen-Prüfungen vergleichen jetzt den Eigen-Beitrag post − pre statt
+   kumulativ-vs-URSPRUNG (5 Stellen, Pins); (3) **Hörrunden 2+3 (30.11.,
+   gültige Stimuli): Schaden gewinnt jeweils 2/2** — D3-AUS-Experiment
+   zeigt: die Rücknahmen sind NICHT die Ursache (Ausgang praktisch
+   identisch), sondern **die Basis-Verarbeitung ist seit 2026-11-18
+   regressiert** (aktuell korr 0,253/delta_rms 0,202 zum historischen
+   Ausgang; Stärken fast überall 0,25–0,46, phase_24_dropout_repair nur
+   0,349). **NÄCHSTER SCHRITT (Priorität 1): Upstream-Forensik — welche
+   Änderung seit 2026-11-18 senkt die Basis-Verarbeitung? Verdächtige:
+   §5b.4-Schwellen-Verdrahtung (28.11.) im Closed-Loop/Stärke-Pfad
+   (`naturalness_optimizer.py` Zeile ~362, FC-Callback, P0.1-Song-Gate),
+   D1-Maßnahmen-Kills, Phasen-Plan. Anker: historische
+   `_restauriert.wav` (2026-11-18) als Referenz-Messung; Ziel: aktueller
+   Ausgang auf historischem Verarbeitungs-Niveau, dann Hörrunde 4.**
+   Spec-Regel „Referenz-Disziplin der Ziel-Messung“ ist verankert
+   (Hörordnung §1 + §III-[RELEASE_MUST], alle Gates grün, Berichte
+   `2026-11-29_literatur_…md` + `spec_evidence/2026-11-29_…md`).
+   Research-Env `AURIK_D3_SCHUTZ_AUS=1` (bit-neutral) für die Forensik.
+3. **Commit des Gesamtpakets** (Working Tree, uncommitted):
+   `backend/core/{strength_calibration_hub,unified_restorer_v3,wohlklang_ordnung_gate,naturalness_optimizer}.py`,
+   `scripts/{hoer_entscheidung,wohlklang_ordnungs_sweep,erstelle_witness_kopf_hoerproben}.py`,
+   `.github/SOTA_DEFICIT_REGISTER.md`, `.gitignore`, 7 Unit-Test-Dateien,
+   `docs/SOTA_HANDOVER.md`, `docs/reports/current/2026-11-27_aspade_architekturentscheidung.md`
+   (MM = wartende A-SPADE-Korrektur + 5 Baseline-Pins-Nachzüge, Tests grün),
+   Neu-Dateien `2026-11-28_archiv_resweep5_v1/v2/v3_…jsonl` (FILE_REGISTRY-
+   Pflicht beachten). HEAD `1bc15f49` (A-SPADE-Architektur-Entscheidung),
+   Pre-Commit-Gates vorher lokal grün prüfen.
+Bericht `docs/reports/current/2026-11-28_dosis_solver_wohlklang_ordnung.md`
+(§5 enthält die §5b.4-Buchung mit dem 8/8-Befund).
+**MUSHRA n≥30 ERLEDIGT (28.11., n=150):** `ohr_panel.py --erzeuge-paare
+--verzeichnis /tmp/mushra_quellen` (50 MUSDB-Test-Mixes verlinkt) →
+`ohr_kalibrieren.py` → `models/ohr/ohr_prior.json` (aurik.ohr_prior/2,
+musik_mos +0,43 / defektlast +0,36). Hör-Befund Teildosis-Optimum bei
+Sättigung („Mittelwert zwischen A und B“) = §5b.4-Kalibrierungs-Anker —
+Beleg `2026-11-28_mushra_n30_ohr_prior.md`, Urteile
+`2026-11-28_ohr_urteile_mushra150.json`. F8/F15 (D-K4-4/D-K4-11) sind damit
+planbar (GPU-Fenster).

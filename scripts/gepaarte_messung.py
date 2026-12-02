@@ -14,6 +14,7 @@ Verwendung:
       --rezepte dropout,kassette,hum,wowflutter,kompression,clicks \
       --weizen-flags <17 Flags, Komma-getrennt>
 """
+
 from __future__ import annotations
 
 import argparse
@@ -31,7 +32,7 @@ if str(_ROOT) not in sys.path:
 os.environ.setdefault("AURIK_FORCE_CPU", "1")
 os.environ.setdefault("AURIK_NO_RT_LIMIT", "1")
 
-from scripts.messe_kanalsatz_ab import (  # noqa: E402
+from scripts.messe_kanalsatz_ab import (
     KANALSAETZ_FLAGS,
     _paare_auswaehlen,
     _parse_flags,
@@ -150,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             try:
                 fertig.add(json.loads(line)["stamm"])
-            except Exception as exc:  # noqa: BLE001 - Resumme-Zeilen sind Belegdaten
+            except Exception as exc:
                 logging.getLogger(__name__).debug("Überspringe korrupte Resume-Zeile: %s", exc)
     if fertig:
         print(f"RESUME: {len(fertig)} Paar(e) bereits fertig — übersprungen", flush=True)
@@ -163,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
             bz = _ein_pass(pfad, "b1", [], kind_skript)
             kz = _ein_pass(pfad, "k", weizen, kind_skript)
             bz2 = _ein_pass(pfad, "b2", [], kind_skript)
-        except Exception as exc:  # noqa: BLE001 - Paar überspringen statt Kampagne abbrechen
+        except Exception as exc:
             logging.getLogger(__name__).warning("Paar %s fehlgeschlagen (%s) — übersprungen", stamm, exc)
             continue
         flip = (
@@ -174,8 +175,10 @@ def main(argv: list[str] | None = None) -> int:
             "stamm": stamm,
             "status": "instabil_d_k3_gonogo" if flip else "ok",
             "bestand_stabilitaet": {
-                "mos_b1": bz["delta_musik_mos"], "mos_b2": bz2["delta_musik_mos"],
-                "dl_b1": bz["delta_defektlast"], "dl_b2": bz2["delta_defektlast"],
+                "mos_b1": bz["delta_musik_mos"],
+                "mos_b2": bz2["delta_musik_mos"],
+                "dl_b1": bz["delta_defektlast"],
+                "dl_b2": bz2["delta_defektlast"],
             },
             "bestand_delta_musik_mos": round(bz["delta_musik_mos"], 4),
             "bestand_delta_defektlast": round(bz["delta_defektlast"], 4),

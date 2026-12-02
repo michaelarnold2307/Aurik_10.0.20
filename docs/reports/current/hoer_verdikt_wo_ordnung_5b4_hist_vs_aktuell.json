@@ -1,0 +1,29 @@
+{
+  "n_verdikte": 2,
+  "n_entscheidend": 2,
+  "gleichstaende": 0,
+  "siege_a": 2,
+  "siege_b": 0,
+  "siegquote_a": 1.0,
+  "p_wert_vorzeichen_test": 0.5,
+  "signifikant": false,
+  "schema": "aurik.ab_stats/1",
+  "label_a": "Bestand/Referenz (A)",
+  "label_b": "Challenger (B)",
+  "kandidat_seite": "B",
+  "entscheidung": "Wohlklang-Ordnung §5b.4 Kalibrierung: Schaden (A) vs. AKTUELLER Voll-Dosis-Kandidat (B, p25-gematcht) — klingt B besser?",
+  "quelle": "scripts/hoer_entscheidung.py",
+  "n_trials_gesamt": 2,
+  "trials": {
+    "music_delta_rock_dropout_wav__1": {
+      "stamm": "Music Delta - Rock (dropout).wav",
+      "preferred": "r",
+      "gewinner": "A"
+    },
+    "snowmine_curfews_vinyl_wav__2": {
+      "stamm": "Snowmine - Curfews (vinyl).wav",
+      "preferred": "l",
+      "gewinner": "A"
+    }
+  }
+}

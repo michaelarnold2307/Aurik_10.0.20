@@ -279,7 +279,7 @@ def test_mono_decode_pfad_quelltext_pin() -> None:
         'defekt_variante(x, "bandlimit", rng)',
         'defekt_variante(y, "rausch", rng)',
         "klicker(y, rng, dichte=4.0)",
-        "np.tanh(8.0 * x) / np.tanh(8.0)",
+        "y = np.clip(x, -_thr, _thr)",
         "return _mp3_128(x)",
     ):
         assert token in src_rezept
