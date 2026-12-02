@@ -212,6 +212,44 @@ Priorität C→B→A→D→E/F:
 
 ## 3. Zustand & Wiederherstellung nach Abbruch/Reboot
 
+**Stand 2026-12-02 (Commit `5d153d61`, alle Pre-Commit-Gates grün):**
+- **Commit `5d153d61`:** Ordnungs-Sweep + Dosis-Solver + Phantom-Delta-Fix
+  (Wohlklang-Ordnung: §5b.4-Schwellen-Verdrahtung, Rest-Dosierung, Delta-Basis
+  reference=None — `docs/reports/current/2026-11-28_dosis_solver_wohlklang_ordnung.md`
+  §2/§7a–7l); Gate-Hygiene: Sprache-Guard-Env-Rename `AURIK_STUFEN_DUMP`,
+  B108-tempfile, N811/F811/RUF007/R2, compute_vqi-explizit; Anti-Regression
+  Bug 9/12. Sweep-Lader-Defekt behoben (int16-Normierung,
+  `docs/reports/current/2026-12-01_wo_kollaps_forensik_lader_defekt.md`,
+  Pins `tests/unit/test_wohlklang_ordnungs_sweep_loader.py`).
+- **Offenes P1-Item: Upstream-Forensik (Dosis-Solver-Bericht §7i–§7k, weiter
+  aus dem Stand 2026-11-29):** die Basis-Verarbeitung ist seit 2026-11-18
+  regressiert (Hörrunden 2+3: Schaden gewinnt je 2/2; Stärken fast überall
+  0,25–0,46, phase_24_dropout_repair nur 0,349). **Wurzel gefunden + behoben
+  2026-12-02** (`docs/reports/current/2026-12-02_p1_regressions_forensik.md`):
+  Commit `730c1638` (2026-11-19) führte den Closed-Loop-Stärke-Regelkreis mit
+  Restorability-Prior (0,20–0,45) + 70/30-Blend gelernt-dominant ab Phase 1 ein.
+  Fix: Initialstärke material-neutral 1.0 + Blend nur mit ≥1 gemessener Phase
+  (`strength_calibration_hub.closed_loop_blend_strength`, §V7-zentral) +
+  Pins `tests/unit/test_closed_loop_strength_anchor.py` (99/99 Ziel-Tests grün).
+  **Offen: Smoke auf „Music Delta - Rock (dropout)“ (FORCE_CPU, Kriterium
+  §4 des Berichts) + Hörrunde 4 (§4).**
+  Anker: historische `_restauriert.wav` (2026-11-18); Research-Env
+  `AURIK_D3_SCHUTZ_AUS=1`.
+- **v6b-Befunde gelten unverändert** (Dosis-Solver-Bericht §7, Beleg
+  `docs/reports/current/2026-11-29_wohlklang_ordnungs_sweep.jsonl`):
+  0 Verletzungen, aber 8 Rollbacks auf 10 Volltiteln; „Dosis-Suche endete beim
+  Eingang“ = 15 — die Maschinerie liefert die maximal-konforme Stufe, der
+  Verbleib ist die §5b.4-Kurven-Kalibrierung per §4 (kein autonomer
+  Code-Schritt).
+- **Register-Hygiene 2026-12-02:** D-K3-112 geschlossen (Pre-Analyse-Cache-Fix
+  committed + verifiziert, Paar 1 B1≡B2); D-K3-113 in 10 Kanal-Träger-Zeilen
+  D-K3-114…D-K3-123 aufgelöst (je Kanal EINE offene Zeile — legaler §4-Flip je
+  Kanal buchbar) + Vertragstest `tests/unit/test_flag_freigabe_witness_kanaele.py`;
+  D-K3-109/110/111 auf den committed Stand nachgezogen;
+  `.github/WETTBEWERBS_PARITAET.md`-Hygiene geprüft (LUECKE-Schritte vollständig,
+  GESICHERT-Runbook verlinkt, keine Statuswechsel, 28.11.-Invalidierung der
+  clicks-/hum-Urteile vermerkt).
+
 **Wiederaufnahme-Stand 2026-11-25 (~13:00, HEAD `580631e8`):**
 - **D-K3-GoNoGo-Wurzel gefunden und behoben:** Der Schutz-Arm (`backend/core/audio_preprocessing_protector.py`) bildete seinen Temp-Kollisions-Schlüssel als `sha1` über **Restaurierungs-Daten** (nicht über den Schaden-Input) — unter Last kollidierte fremder Temp-Bestand und der Pass kippte auf Passthrough (0.0-Delta-Paare). Fix: `sha1` über den **normierten Schaden-Input** → 4-Byte-Seed → `np.random.default_rng` (deterministisch §G5, Speicher-Konstante unverändert). Bericht: `docs/reports/current/2026-11-25_d_k3_gonogo_drt12_bericht.md`. **Ehrlichkeits-Korrektur (25.11., git-verifiziert):** die Zuschreibung an `audio_preprocessing_protector.py` ist unhaltbar (Datei nie in der Git-Historie) — der **tatsächlich gemessene** Cross-Prozess-Leak ist der content-adressierte Pre-Analyse-Cache (D-K3-112, fixiert per deepcopy-Isolation).
 - **ZWEITE Wurzel gefunden + behoben (Bisektion, `scripts/drift_bisektion_probe.py`):** Die Vor-Phasen-Notbremse in `unified_restorer_v3.py` las den **Live-Speicher** (available < 4.0 GB) — unter Last variierte die Phasen-Teilnahme (27 vs. 33 Deferrals, Merge-Menge unterschiedlich) ⇒ identische Läufe drifteten. **Fix (Commit `…` RAM-Planung):** `backend/core/ml_memory_budget.py::ram_deferral_projektion` — Normalpfad = eigene RSS-Projektion + statische Phasen-Schätzung gegen **maschinenfestes** Budget; Live-Notbremse (4.0 GB) bleibt unverändert als reine Notfall-Sicherung. Verifikation unter Last: Planer feuerte deterministisch, **Phasen-Ausgänge bit-identisch** (KEINE divergierende Phase); Rest-Vektor `phase_03`-Teilnahme via `_resolved_defects_accumulator` (In-Prozess-Übertrag) — durch Child-pro-Pass umgangen. 9 Vertragstests `tests/unit/test_ml_memory_ram_planung.py`.

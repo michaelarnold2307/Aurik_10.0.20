@@ -14,7 +14,13 @@ Architektur inspiriert von Demucs/Wave-U-Net:
 Loss: Multi-Resolution STFT Loss (3 FFT-Größen) + L1-Waveform
       + HF-Band-Loss (§v10.19) + optional maskierungs-informierter A1-Hör-Loss
       (KP-7/F11 Re-Training: ``--a1-weight``, Muster SOTA-A1/EAR-VAE — Lader aus
-      ``train_banquet_vinyl_finetune.load_a1_masking_loss``, §G9 (copilot-instructions.md) eine Quelle).
+      ``train_banquet_vinyl_finetune.load_a1_masking_loss``, §G9 (copilot-instructions.md) eine Quelle)
+      + optionale KP-7-Härtung (2026-12-02, Paritäts-Register „HF-/Bandbreiten-
+      Rekonstruktion“): ``--hf-gain-cap-weight`` (Gain-Obergrenze für treue
+      Rekonstruktion) und ``--naturalness-weight`` (Natürlichkeits-Term gegen
+      flaches, rausch-ähnliches HF). Beide Defaults 0.0 ⇒ Bestandsverhalten
+      bit-identisch; deterministische Loss-Komponenten ohne Eigen-RNG (§G5 (copilot-instructions.md)
+      — Seeds pro Session gelten weiter).
 """
 
 import sys
@@ -27,10 +33,20 @@ import torch.nn as nn
 import torch.nn.functional as F
 from scipy.signal import butter, sosfiltfilt
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Import-Robustheit (§V7 (copilot-instructions.md): Ursache statt Symptom):
+# Beide Einbindungsarten (Skript-Aufruf ``python scripts/train_bw_v5.py`` UND
+# Modul-Import ``from scripts.train_bw_v5 import …`` in Tests) brauchen
+# (a) das scripts/-Verzeichnis für den flachen BANQUET-Lader-Import und
+# (b) den Repo-Root für ``backend.core.training_artifacts``.
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+_ROOT = str(Path(__file__).resolve().parent.parent)
+for _p in (_SCRIPTS_DIR, _ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 # §G9 (copilot-instructions.md): eine Quelle — der A1-Hör-Loss-Lader liegt
-# kanonisch im BANQUET-Finetune-Skript; ``sys.path[0]`` = scripts/ (Skript-Aufruf).
+# kanonisch im BANQUET-Finetune-Skript; der flache Import läuft über den
+# oben eingefügten scripts/-Pfad (Skript-Aufruf und Modul-Import gleich).
 from train_banquet_vinyl_finetune import load_a1_masking_loss
 
 from backend.core.training_artifacts import save_guarded
@@ -43,6 +59,30 @@ SR = 22050
 CHUNK_SEC = 3.0  # seconds per training chunk
 CHUNK_SAMPLES = int(CHUNK_SEC * SR)
 CUTOFFS = [3000, 5000, 8000, 11000]
+
+# ═══════════════════════════════════════════════════════════════════════════
+# KP-7-BW-V5-Härtung (2026-12-02): deterministische Plausibilitäts-Loss-Terme
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Physikalisch begründete Obergrenze für treue Rekonstruktion: Die HF-Energie
+# des Ausgangs darf die HF-Energie der Referenz (Vollband-Target) höchstens um
+# +3 dB (linear 2.0) überschreiten. Der abgelehnte A1-Retrain lag bei 51,0–85,8
+# linear gegenüber dem Eingang
+# (docs/reports/current/2026-10-27_kp7_hf_gate_v2.json) — Energie, die im
+# Original nicht existiert, ist Artefakt-Inflation, keine Rekonstruktion.
+# Die Toleranz deckt Schätzfehler ab, kein Boosting.
+HF_GAIN_CAP_LINEAR = 2.0
+# Bandgrenze der beiden Terme: deckungsgleich mit dem kalibrierten
+# A1-Gate-Band > 3 kHz (scripts/validate_bw_v5_hf_gate.py, GAIN_BAND_HZ) —
+# Loss und Gate messen dieselbe Frequenzregion (§V7 (copilot-instructions.md):
+# eine Quelle, keine Parallel-Definitionen).
+HF_LOSS_BAND_HZ = 3000.0
+# Float32-sicherer Nenner-Boden für den Gain-Quotienten (§0a
+# (copilot-instructions.md)): Ein Stille-Target hat keine HF-Energie; ohne
+# Boden dividiert der Term durch 0 und der quadrierte Gain-Überschuss
+# überläuft float32 (Befund 2026-12-02, Pins test_bw_v5_loss_gate_haertung).
+# 1e-9 ≈ −180 dBFS ist weit unter jeder realen Signal-Energie.
+HF_TARGET_EPS = 1e-9
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Synthetic audio generator
@@ -283,6 +323,94 @@ def hf_band_loss(pred_wave, target_wave, cutoff_hz=8000.0, sr=SR):
     return F.mse_loss(pred_hf, target_hf)
 
 
+def _hf_band_energies(wave: torch.Tensor, cutoff_hz: float, sr: int) -> torch.Tensor:
+    """HF-Bandenergie je Batch-Element (Bins > cutoff_hz), NaN-sicher.
+
+    Layout-Vertrag: channels-first (B, 1, T) wie im gesamten Training.
+    eps-Boden gegen Division durch Null (§0a (copilot-instructions.md)).
+    Deterministisch: reine Funktion der Eingaben, kein Eigen-RNG (§G5 (copilot-instructions.md)).
+    """
+    n_fft = 1024
+    hop = n_fft // 4
+    win = torch.hann_window(n_fft, device=wave.device)
+    spec = torch.stft(wave.squeeze(1), n_fft=n_fft, hop_length=hop, window=win, return_complex=True)  # (B, F, T)
+    freqs = torch.fft.rfftfreq(n_fft, 1 / sr).to(wave.device)
+    mask = (freqs > cutoff_hz).float().unsqueeze(-1)  # (F, 1)
+    e_hf = (spec.abs().pow(2) * mask).sum(dim=(-2, -1))  # (B,)
+    return e_hf + 1e-20
+
+
+def hf_gain_cap_loss(
+    pred_wave: torch.Tensor,
+    target_wave: torch.Tensor,
+    max_gain_linear: float = HF_GAIN_CAP_LINEAR,
+    cutoff_hz: float = HF_LOSS_BAND_HZ,
+    sr: int = SR,
+) -> torch.Tensor:
+    """Gain-Obergrenzen-Term: bestraft HF-Energie des Ausgangs ÜBER der Referenz.
+
+    ``gain = E_HF(pred) / E_HF(target)`` (linear, Band > cutoff_hz). Unterhalb
+    von ``max_gain_linear`` (Default 2.0 ≈ +3 dB) wirkt der Term nicht —
+    Rekonstruktion bis zur Referenz-Energie ist erwünscht und wird allein vom
+    HF-Band-Loss gezogen. Darüber greift eine quadratische Strafe:
+    ``relu(gain / max_gain_linear - 1)^2``.
+
+    Physikalische Begründung der Obergrenze: treue Rekonstruktion erzeugt
+    keine Energie, die im Vollband-Target nicht existiert; die Toleranz deckt
+    Schätzfehler. Deterministisch (kein Eigen-RNG, §G5 (copilot-instructions.md)); NaN-sicher über eps-Böden (§0a
+    (copilot-instructions.md)); Layout: channels-first (B, 1, T).
+    """
+    e_pred = _hf_band_energies(pred_wave, cutoff_hz, sr)
+    e_target = _hf_band_energies(target_wave, cutoff_hz, sr)
+    gain = e_pred / e_target.clamp_min(HF_TARGET_EPS)  # linear, > 1 = über Referenz
+    over = torch.relu(gain / max_gain_linear - 1.0)
+    return over.pow(2).mean()
+
+
+def naturalness_loss(
+    pred_wave: torch.Tensor,
+    target_wave: torch.Tensor,
+    cutoff_hz: float = HF_LOSS_BAND_HZ,
+    sr: int = SR,
+) -> torch.Tensor:
+    """Natürlichkeits-Term: bestraft HF-Spektren, die FLACHER sind als die Referenz.
+
+    Flaches (rausch-ähnliches) HF ist das charakteristische Artefakt des
+    A1-Retrain-Befunds (+17 dB HF-Boost, 51,0–85,8 linear,
+    docs/reports/current/2026-10-27_kp7_hf_gate_v2.json). Maß: spektrale
+    Flachheit je Batch-Element im Band > cutoff_hz (geometrisches /
+    arithmetisches Mittel der Bin-Energien, ∈ (0, 1], 1 = weiß). Einseitige
+    Strafe ``relu(flachheit_pred - flachheit_target)^2`` — ein STEILERES
+    (natürlicheres) Ausgangs-HF als das Target wird nicht bestraft.
+
+    Deterministisch (kein Eigen-RNG, §G5 (copilot-instructions.md));
+    NaN-sicher über eps-Böden (§0a (copilot-instructions.md));
+    Layout: channels-first (B, 1, T).
+    """
+    n_fft = 1024
+    hop = n_fft // 4
+    win = torch.hann_window(n_fft, device=pred_wave.device)
+    pred_spec = torch.stft(
+        pred_wave.squeeze(1), n_fft=n_fft, hop_length=hop, window=win, return_complex=True
+    )  # (B, F, T)
+    target_spec = torch.stft(target_wave.squeeze(1), n_fft=n_fft, hop_length=hop, window=win, return_complex=True)
+    freqs = torch.fft.rfftfreq(n_fft, 1 / sr).to(pred_wave.device)
+    mask_f = (freqs > cutoff_hz).float()  # (F,)
+    n_bins = mask_f.sum()
+    eps = 1e-20
+    e_pred_bin = (pred_spec.abs().pow(2) * mask_f.unsqueeze(-1)).sum(dim=-1)  # (B, F)
+    e_target_bin = (target_spec.abs().pow(2) * mask_f.unsqueeze(-1)).sum(dim=-1)
+    # Log-Mittel nur über gemaskte Bins (Null-Bins zählen als eps-Boden, §0a).
+    log_mean_pred = (torch.log(e_pred_bin + eps) * mask_f).sum(dim=-1) / (n_bins + eps)
+    log_mean_target = (torch.log(e_target_bin + eps) * mask_f).sum(dim=-1) / (n_bins + eps)
+    ari_mean_pred = e_pred_bin.sum(dim=-1) / (n_bins + eps)
+    ari_mean_target = e_target_bin.sum(dim=-1) / (n_bins + eps)
+    flatness_pred = torch.exp(log_mean_pred) / (ari_mean_pred + eps)
+    flatness_target = torch.exp(log_mean_target) / (ari_mean_target + eps)
+    excess = torch.relu(flatness_pred - flatness_target)
+    return excess.pow(2).mean()
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # Training
 # ═══════════════════════════════════════════════════════════════════════════
@@ -300,6 +428,9 @@ def train(
     out_dir="models/bw_reconstructor",
     skip_export=False,
     pregen_samples=0,
+    hf_gain_cap_weight=0.0,
+    naturalness_weight=0.0,
+    hf_gain_cap_linear=HF_GAIN_CAP_LINEAR,
 ):
     # §G5 (copilot-instructions.md): Seeds pro Session — reproduzierbare Trainingsläufe.
     torch.manual_seed(seed)
@@ -358,6 +489,13 @@ def train(
 
     print(f"Epochs: {epochs}, Batch: {batch_size}, Steps/epoch: {steps_per_epoch}")
     print(f"LR: {lr}, MR-STFT Loss (waveform)")
+    if hf_gain_cap_weight > 0.0:
+        print(
+            f"HF-Gain-Cap-Loss: aktiv (Gewicht {hf_gain_cap_weight}, "
+            f"Obergrenze {hf_gain_cap_linear:.2f} linear ≈ +3 dB über Referenz-HF)"
+        )
+    if naturalness_weight > 0.0:
+        print(f"Natürlichkeits-Term: aktiv (Gewicht {naturalness_weight})")
     print()
 
     # KP-7-Performance: per-Step-Datengenerierung (make_synthetic + butter_lp,
@@ -420,6 +558,16 @@ def train(
             loss = loss_wave + 0.5 * loss_stft + 6.0 * loss_hf
             if a1_loss_fn is not None:
                 loss = loss + a1_weight * a1_loss_fn(pred, y)
+            # KP-7-Härtung (2026-12-02): optionale Plausibilitäts-Terme.
+            # Defaults 0.0 ⇒ Bestandsverhalten bit-identisch; das Re-Training
+            # im GPU-Fenster aktiviert sie explizit (Werte im Report
+            # docs/reports/current/2026-12-02_bw_v5_loss_gate_haertung.md).
+            if hf_gain_cap_weight > 0.0:
+                loss_cap = hf_gain_cap_loss(pred, y, max_gain_linear=hf_gain_cap_linear)
+                loss = loss + hf_gain_cap_weight * loss_cap
+            if naturalness_weight > 0.0:
+                loss_nat = naturalness_loss(pred, y)
+                loss = loss + naturalness_weight * loss_nat
 
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
@@ -516,6 +664,24 @@ if __name__ == "__main__":
         default=0,
         help="KP-7: synthetischen Pool EINMAL vorab erzeugen (deterministisch, §G5, copilot-instructions.md) — 0 = Legacy-Generierung je Step",
     )
+    p.add_argument(
+        "--hf-gain-cap-weight",
+        type=float,
+        default=0.0,
+        help="KP-7-Härtung (2026-12-02): Gewicht des HF-Gain-Obergrenzen-Terms (0.0 = aus, Bestandsverhalten)",
+    )
+    p.add_argument(
+        "--naturalness-weight",
+        type=float,
+        default=0.0,
+        help="KP-7-Härtung (2026-12-02): Gewicht des Natürlichkeits-Terms gegen flaches HF (0.0 = aus, Bestandsverhalten)",
+    )
+    p.add_argument(
+        "--hf-gain-cap-linear",
+        type=float,
+        default=HF_GAIN_CAP_LINEAR,
+        help="KP-7-Härtung (2026-12-02): Obergrenze der HF-Energie(pred)/HF-Energie(target) — Default 2.0 ≈ +3 dB (physikalisch begründet)",
+    )
     args = p.parse_args()
     train(
         args.epochs,
@@ -529,4 +695,7 @@ if __name__ == "__main__":
         args.out_dir,
         args.skip_export,
         args.pregen_samples,
+        args.hf_gain_cap_weight,
+        args.naturalness_weight,
+        args.hf_gain_cap_linear,
     )

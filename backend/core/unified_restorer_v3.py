@@ -42428,18 +42428,25 @@ class UnifiedRestorerV3:
                             # Strength verschmelzen (70% gelernt, 30% material).
                             _cls = getattr(self, "_closed_loop_state", None)
                             if _cls is not None and _cls.state in ("hold", "stronger", "weaker"):
-                                _learned = float(_cls.current_strength)
-                                # Nur anwenden wenn die gelernte Strength signifikant abweicht
-                                if abs(_learned - _combined_strength) > 0.03:
-                                    _blend = 0.70 * _learned + 0.30 * _combined_strength
-                                    logger.debug(
-                                        "§v10.600 ClosedLoop-Blend %s: material=%.3f learned=%.3f → blended=%.3f",
-                                        phase_id,
-                                        _combined_strength,
-                                        _learned,
-                                        _blend,
+                                try:
+                                    from backend.core.strength_calibration_hub import (
+                                        closed_loop_blend_strength,
                                     )
-                                    _combined_strength = float(np.clip(_blend, 0.05, 1.0))
+
+                                    # §v10.600: gelernte Stärke nur mit Mess-Evidenz einmischen —
+                                    # ein ungemessener Restorability-Prior darf die material-/
+                                    # defekt-basierte Stärke nicht dämpfen (Befund 2026-12-02,
+                                    # Dosis-Solver-Bericht §7i, Wurzel Commit 730c1638).
+                                    _combined_strength = closed_loop_blend_strength(
+                                        _combined_strength,
+                                        float(getattr(_cls, "current_strength", _combined_strength)),
+                                        int(getattr(_cls, "total_phases_measured", 0)),
+                                    )
+                                except Exception as _blend_exc:
+                                    logger.warning(
+                                        "§v10.600 ClosedLoop-Blend nicht verfügbar (%s) — material-basierte Stärke bleibt unverändert",
+                                        _blend_exc,
+                                    )
 
                             # §Psychoacoustic: reduce processing strength where defects are
                             # partially masked — the ear cannot detect what is below the masking

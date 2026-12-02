@@ -26,6 +26,8 @@ import logging
 import math
 from typing import Any
 
+import numpy as np
+
 from backend.core.wohlklang_ordnung_gate import _EPSILON, VIOLATION, WohlklangOrdnungGate
 
 logger = logging.getLogger(__name__)
@@ -46,6 +48,49 @@ def _sauber(deltas: dict[str, float] | None) -> dict[str, float]:
             continue
         out[str(k)] = v
     return out
+
+
+def closed_loop_blend_strength(
+    material_strength: float,
+    learned_strength: float,
+    measured_phases: int,
+    *,
+    learned_weight: float = 0.70,
+) -> float:
+    """Closed-Loop-Blend (§v10.600): gelernte Stärke nur mit Mess-Evidenz einmischen.
+
+    Wurzel-Befund 2026-12-02 (P1-Regressions-Forensik, Dosis-Solver-Bericht
+    §7i): Commit `730c1638` (2026-11-19) führte den Regelkreis mit einem
+    Restorability-PRIOR (0,20–0,45) ein, der ab Phase 1 mit 70 % Gewicht in
+    die material-/defekt-basierte Stärke (≈1,0 auf Schadens-Titeln) geblendet
+    wurde — gemessene Stärken fielen auf 0,25–0,46 (Hörrunden 2+3: Schaden
+    gewinnt je 2/2). Ein UNGEMESSENER Prior darf die Defekt-Reparatur nicht
+    dämpfen: ohne mindestens eine gemessene Phase bleibt die material-basierte
+    Stärke unverändert; erst Messungen dürfen den Wert verschieben (§v10.600
+    „quality_delta messen → anpassen“, Never-worsen-Boden).
+
+    Deterministisch, NaN-sicher (§0a (copilot-instructions.md)); eine Quelle
+    für die Closed-Loop-Blend-Entscheidung (§V7 (copilot-instructions.md)).
+    """
+    try:
+        _mat = float(np.clip(material_strength, 0.0, 1.0))
+    except (TypeError, ValueError):
+        return 0.0
+    if math.isnan(_mat) or math.isinf(_mat):
+        return 0.0
+    if int(measured_phases) < 1:
+        return _mat
+    try:
+        _learned = float(np.clip(learned_strength, 0.0, 1.0))
+    except (TypeError, ValueError):
+        return _mat
+    if math.isnan(_learned) or math.isinf(_learned):
+        return _mat
+    # Kleinst-Abweichung unverändert lassen (bisherige 0.03-Schwelle).
+    if abs(_learned - _mat) <= 0.03:
+        return _mat
+    _blend = learned_weight * _learned + (1.0 - learned_weight) * _mat
+    return float(np.clip(_blend, 0.05, 1.0))
 
 
 def ordnungs_faehige_staerke(

@@ -334,19 +334,20 @@ class ClosedLoopState:
         SKIP = "skip"
 
     def _compute_initial_strength(self) -> float:
-        """Berechnet die initiale Strength aus Restorability (wie joint_calibrator)."""
-        rs = self.restorability_score
-        if rs >= 90:
-            s = 0.20
-        elif rs >= 60:
-            s = 0.35
-        elif rs >= 30:
-            s = 0.40
-        else:
-            s = 0.45
-        # Chain depth boost
-        depth_boost = 1.0 + (self.transfer_chain_depth - 1) * 0.08
-        return round(float(np.clip(s * depth_boost, 0.10, 0.60)), 3)
+        """Initiale Strength: material-neutral 1.0 — KEIN Restorability-Prior.
+
+        Wurzel-Befund 2026-12-02 (P1-Regressions-Forensik): der Restorability-
+        Prior (0,20–0,45) wurde ab Phase 1 mit 70 % Gewicht in die material-/
+        defekt-basierte Stärke geblendet und dämpfte Defekt-Reparatur-Phasen
+        auf 0,25–0,46 (Regression seit Commit `730c1638`, 2026-11-19 — einen
+        Tag nach dem historischen Anker 2026-11-18). Der Regelkreis startet
+        deshalb auf der vollen Stärke und passt NUR aus gemessenen
+        Qualitäts-Deltas an (§v10.600; das Blend-Gate in
+        `strength_calibration_hub.closed_loop_blend_strength` verlangt
+        mindestens eine Messung, `closed_loop_calibrate` re-verankert den
+        State an der tatsächlich verwendeten Stärke).
+        """
+        return 1.0
 
     def record_phase(
         self,
