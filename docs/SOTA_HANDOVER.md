@@ -236,15 +236,21 @@ Priorität C→B→A→D→E/F:
   11-s-Exzerpt läuft über `_restore_optimized` (kein ClosedLoop im Pfad —
   der Init liegt im Hauptkörper von `restore()`, den Volltitel-/Chunked-Läufe
   erreichen); der Regelkreis (und damit der Blend) greift im Hauptpfad der
-  Sweeps. End-to-End-Bestätigung: v8-Sweep (10 Volltitel).
+  Sweeps. **v8-Sweep 2026-12-02 ERFOLGREICH** (10 Volltitel, Seed 42,
+  FORCE_CPU, Beleg `docs/reports/current/2026-12-02_wohlklang_ordnungs_sweep.jsonl`):
+  **0 Verletzungen, 0 Rollbacks, 0 Voll-Rollbacks** (v6b: 0/8); Enforcer nur
+  noch REWEIGHT blend_factor 1.0; Wohlklang-System-Gate grün
+  („0 Verletzungen, 0 Voll-Rollbacks“). Übrig bleibt die Hörrunde 4 (§4) als
+  menschliche Bestätigung des Wohlklangs.
   Anker: historische `_restauriert.wav` (2026-11-18); Research-Env
   `AURIK_D3_SCHUTZ_AUS=1`.
-- **v6b-Befunde gelten unverändert** (Dosis-Solver-Bericht §7, Beleg
-  `docs/reports/current/2026-11-29_wohlklang_ordnungs_sweep.jsonl`):
-  0 Verletzungen, aber 8 Rollbacks auf 10 Volltiteln; „Dosis-Suche endete beim
-  Eingang“ = 15 — die Maschinerie liefert die maximal-konforme Stufe, der
-  Verbleib ist die §5b.4-Kurven-Kalibrierung per §4 (kein autonomer
-  Code-Schritt).
+- **v8-Sweep 2026-12-02 abgeschlossen (Beleg
+  `docs/reports/current/2026-12-02_wohlklang_ordnungs_sweep.jsonl`):**
+  **0 Verletzungen, 0 Rollbacks, 0 Voll-Rollbacks auf 10 Volltiteln** (Seed 42,
+  FORCE_CPU, ~3 h); Enforcer nur noch REWEIGHT (blend_factor 1.0);
+  Wohlklang-System-Gate grün. v6b-Befunde (0 Verletzungen, aber 8 Rollbacks,
+  „Dosis-Suche endete beim Eingang“ = 15) sind damit überholt; der Verbleib ist
+  die §5b.4-Kurven-Kalibrierung per §4 (kein autonomer Code-Schritt).
 - **Register-Hygiene 2026-12-02:** D-K3-112 geschlossen (Pre-Analyse-Cache-Fix
   committed + verifiziert, Paar 1 B1≡B2); D-K3-113 in 10 Kanal-Träger-Zeilen
   D-K3-114…D-K3-123 aufgelöst (je Kanal EINE offene Zeile — legaler §4-Flip je

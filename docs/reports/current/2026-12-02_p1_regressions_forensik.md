@@ -68,8 +68,16 @@ Determinismus.
     „generic_type RpcBackendOptions“). Der Smoke belegt damit die Basis-
     Pfad-Nähe zum historischen Anker, NICHT die Blend-Wirkung selbst — die
     ist durch die Unit-Pins (`test_closed_loop_strength_anchor.py`) und die
-    Hub-Reinheit abgedeckt. Vollständiger End-to-End-Beweis: v8-Sweep
-    (10 Titel, fixierter Lader) mit aktivem Regelkreis als nächster Lauf.
+    Hub-Reinheit abgedeckt.
+- **v8-Sweep 2026-12-02 (End-to-End-Bestätigung, Hauptpfad der Volltitel):**
+  10 Volltitel, Seed 42, FORCE_CPU, ~3 h, Exit 0. Beleg
+  `docs/reports/current/2026-12-02_wohlklang_ordnungs_sweep.jsonl`:
+  **0 Verletzungen, 0 Rollbacks, 0 Voll-Rollbacks** (v6b: 0 Verletzungen /
+  8 Rollbacks); Enforcer ausschließlich REWEIGHT mit blend_factor 1.0 (kein
+  Rückdrehen auf den Eingang); `scripts/wohlklang_system_gate.py` grün
+  („0 Verletzungen, 0 Voll-Rollbacks“) — das maschinelle Erfolgskriterium
+  aus §G14 (copilot-instructions.md) ist erfüllt. goals_passed 8–10/10 je
+  Titel (niederrangige Goals werden lexikografisch korrekt umgewichtet).
 - **Hörrunde 4** (`wo_ordnung_5b4_hist_vs_aktuell`, §7k) bleibt §4
   (menschliche Bestätigung) — kein autonomer Schritt.
 
