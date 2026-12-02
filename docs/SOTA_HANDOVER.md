@@ -244,6 +244,14 @@ Priorität C→B→A→D→E/F:
   menschliche Bestätigung des Wohlklangs.
   Anker: historische `_restauriert.wav` (2026-11-18); Research-Env
   `AURIK_D3_SCHUTZ_AUS=1`.
+- **DRT-12-Kampagnen-Wiederholung am NEUEN System GESTARTET 2026-12-02 20:03**
+  (nach P1-Rekalibrierung + v8-Sweep, §DRT-12-Bericht §5 „wird nach der
+  Rekalibrierung wiederholt“): 18 Paare (gleiche Auswahl wie 25.11.), Seed 42,
+  nice 19, CPU-only, Ausgang `data/gepaarte_messung_20261202_neusystem.jsonl`,
+  Log `/tmp/gepaarte_neusystem_0212.log` — ETA ~26–31 h; läuft parallel zum
+  BW-V5-Retrain (CPU-Kampagne vs. GPU-Training, RAM-Planung §4b greift).
+  Danach: Aggregat je Rezept (DRT-12-Abschluss), D-K3-110-Modus-A-Korpus-
+  Aggregat und D-K3-111-SMR-Kanal-Messung auf dieser Datenbasis.
 - **GPU-Welle 2026-12-02 (User-Vorgabe „Erledige die aktuellen Aufgaben aus
   der Historie“):** die vier GPU-Ketten sind seit 2026-11-23 vollständig
   (§3-48(h)); der konkrete offene GPU-Job ist der **BW-V5-Retrain mit dem
