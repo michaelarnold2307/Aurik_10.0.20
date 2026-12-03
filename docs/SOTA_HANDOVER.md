@@ -250,8 +250,16 @@ Priorität C→B→A→D→E/F:
   nice 19, CPU-only, Ausgang `data/gepaarte_messung_20261202_neusystem.jsonl`,
   Log `/tmp/gepaarte_neusystem_0212.log` — ETA ~26–31 h; läuft parallel zum
   BW-V5-Retrain (CPU-Kampagne vs. GPU-Training, RAM-Planung §4b greift).
-  Danach: Aggregat je Rezept (DRT-12-Abschluss), D-K3-110-Modus-A-Korpus-
-  Aggregat und D-K3-111-SMR-Kanal-Messung auf dieser Datenbasis.
+  **DRT-12-ABGESCHLOSSEN 2026-12-03** (18/18 Paare, `data/gepaarte_messung_20261202_neusystem.jsonl`):
+  14 ok, 4 instabil (Snowmine hum/kompression + 2 weitere — B1≠B2 trotz Cache-Fix,
+  neuer Befund). **Aggregat je Rezept (ok-Paare):** wowflutter 3/3 inert (Δ=0),
+  clicks 1/3 inert ΔMOS+0.001, dropout 2/3 inert ΔMOS+0.011, hum 1/3 inert
+  ΔMOS−0.023, kassette 1/3 inert ΔMOS+0.010, kompression 0/3 inert ΔMOS−0.064.
+  **Kernbefund: 8/14 ok-Paare exakt inert — Witness-Kanäle feuern auf diesem
+  Material nicht.** Wo sie feuern (kompression, hum), wirken sie leicht
+  verschlechternd — konsistent mit dem Ablations-Befund 2026-11-15. Der Hebel
+  ist die Default-Pfad-Rekalibrierung, nicht der Witness-Satz. D-K3-110/111
+  können auf dieser Datenbasis weiterbearbeitet werden.
 - **B3-Re-Messung nach P1-Fix — User-Vorgabe 2026-12-03 ("abgelehnte Themen
   könnten zwischenzeitlich grün sein"):** ALLE 17 B3-Ablehnungen stammen aus
   der Zeit VOR dem P1-Closed-Loop-Fix (Stärke 0.25–0.46 → 1.0 material-neutral).
