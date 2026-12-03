@@ -49946,6 +49946,21 @@ class UnifiedRestorerV3:
                 _meta["m1b_retry_types"] = list(_m1b_chunked_types)
             if _last_result is not None:
                 _meta["analytics_last_chunk"] = dict(getattr(_last_result, "metadata", {}) or {})
+            # D-K3-60 [RELEASE_MUST] §8.6b: WCS-Gate-Metadaten im Chunked-Pfad
+            # aus den Chunk-Results ins Song-Meta aggregieren, damit der Export
+            # die echten Werte traegt statt Default-Leerwerte (0.0 / profile="").
+            _wcs_gate_candidates = [
+                dict(getattr(_cr, "metadata", {}) or {}).get("worldclass_composite_gate")
+                for _cr in [_first_result, _last_result]
+                if _cr is not None
+            ]
+            _wcs_gate_candidates = [g for g in _wcs_gate_candidates if isinstance(g, dict) and g.get("wcs") is not None]
+            if _wcs_gate_candidates:
+                _meta["worldclass_composite_gate"] = (
+                    _wcs_gate_candidates[-1]
+                    if len(_wcs_gate_candidates) == 1
+                    else max(_wcs_gate_candidates, key=lambda g: float(g.get("wcs", 0.0) or 0.0))
+                )
             if _inviting_song is not None:
                 _meta["inviting_gate_song_level"] = _inviting_song
 
