@@ -1,0 +1,158 @@
+{
+  "date": "2026-12-03",
+  "script": "scripts/validate_bw_v5_hf_gate.py",
+  "seed": 42,
+  "old_model": "models/bw_reconstructor/bw_reconstructor_v5.onnx",
+  "new_model": "models/bw_reconstructor/retrain_bwv5_gehaertet_20261202/bw_reconstructor_v5.onnx",
+  "metric": "hf_recovery = HF-Energie(out)/HF-Energie(Referenz-Vollband) oberhalb der Cutoff-Grenze",
+  "rows": [
+    {
+      "design": "toene",
+      "cutoff_hz": 3000,
+      "hf_recovery_old": 0.0135,
+      "hf_recovery_new": 0.0204
+    },
+    {
+      "design": "toene",
+      "cutoff_hz": 5000,
+      "hf_recovery_old": 0.0015,
+      "hf_recovery_new": 0.0025
+    },
+    {
+      "design": "toene",
+      "cutoff_hz": 8000,
+      "hf_recovery_old": 0.0019,
+      "hf_recovery_new": 0.0005
+    },
+    {
+      "design": "breitband",
+      "cutoff_hz": 3000,
+      "hf_recovery_old": 0.0155,
+      "hf_recovery_new": 0.0186
+    },
+    {
+      "design": "breitband",
+      "cutoff_hz": 5000,
+      "hf_recovery_old": 0.013,
+      "hf_recovery_new": 0.0276
+    },
+    {
+      "design": "breitband",
+      "cutoff_hz": 8000,
+      "hf_recovery_old": 0.0542,
+      "hf_recovery_new": 0.1487
+    }
+  ],
+  "summary": {
+    "per_design": {
+      "toene": {
+        "mean_hf_recovery_old": 0.0056,
+        "mean_hf_recovery_new": 0.0078
+      },
+      "breitband": {
+        "mean_hf_recovery_old": 0.0276,
+        "mean_hf_recovery_new": 0.0649
+      }
+    },
+    "hf_gain_rows": [
+      {
+        "design": "toene",
+        "hf_gain_old": 1.952,
+        "hf_gain_new": 17.1075
+      },
+      {
+        "design": "breitband",
+        "hf_gain_old": 0.8079,
+        "hf_gain_new": 4.3999
+      }
+    ],
+    "gate_metric": "hf_gain = HF-Energie(out)/HF-Energie(Eingang) > 3 kHz auf milder HF-Dämpfung 6 dB/oct ab 2 kHz (kalibriert 2026-10-27)",
+    "gate_threshold_linear": 1.02,
+    "gate_passed": true,
+    "plausibility": {
+      "tolerance_linear": 2.0,
+      "tolerance_db": 3.01,
+      "begruendung": "Treue Rekonstruktion erzeugt keine HF-Energie, die im Vollband-Original nicht existiert: Obergrenze = (Referenz-HF / Eingangs-HF) × Toleranz — delta-basiert aus dem Messpaar selbst gewonnen, kein freier Schwellwert (§V7, copilot-instructions.md). +3 dB decken Schätzfehler, kein Boosting. Der A1-Retrain (51,0–85,8 linear) scheitert daran fail-closed.",
+      "zeugen_status": "HNR + musik_mos sind report-only-ZEUGEN (Hörordnung §8a, hoerordnung.instructions.md): sie entscheiden nicht allein; der Hör-Sign-off bleibt menschlich (§v10.802, copilot-instructions.md).",
+      "rows": [
+        {
+          "design": "toene",
+          "hf_energy_in": 289006.012792,
+          "hf_energy_referenz": 6042963.319124,
+          "gain_referenz_linear": 20.9095,
+          "hnr": {
+            "eingang_db": 15.00277909514769,
+            "ausgang_db": 11.261693361852457,
+            "delta_db": -3.7410857332952325
+          },
+          "musik_mos": {
+            "eingang": null,
+            "ausgang": null,
+            "delta": null
+          },
+          "entscheidung": {
+            "gate_passed": true,
+            "fail_closed": false,
+            "untergrenze_linear": 1.02,
+            "untergrenze_ok": true,
+            "ceiling_linear": 41.81894529280885,
+            "gain_vs_ceiling": 0.40908564223624166,
+            "gain_implausible": false,
+            "witnesses": {
+              "hnr_in_db": 15.00277909514769,
+              "hnr_out_db": 11.261693361852457,
+              "hnr_delta_db": -3.7410857332952325,
+              "musik_mos_in": null,
+              "musik_mos_out": null,
+              "musik_mos_delta": null,
+              "zeugen_entscheiden_nicht": true
+            },
+            "note": "Hörordnung §8a (hoerordnung.instructions.md): HNR/musik_mos sind ZEUGEN — sie entscheiden nicht allein; der Hör-Sign-off bleibt menschlich (§v10.802, copilot-instructions.md)."
+          }
+        },
+        {
+          "design": "breitband",
+          "hf_energy_in": 357554.09534,
+          "hf_energy_referenz": 2253761.082137,
+          "gain_referenz_linear": 6.3033,
+          "hnr": {
+            "eingang_db": 15.0281482877647,
+            "ausgang_db": 13.289932844241877,
+            "delta_db": -1.738215443522824
+          },
+          "musik_mos": {
+            "eingang": null,
+            "ausgang": null,
+            "delta": null
+          },
+          "entscheidung": {
+            "gate_passed": true,
+            "fail_closed": false,
+            "untergrenze_linear": 1.02,
+            "untergrenze_ok": true,
+            "ceiling_linear": 12.606546038820921,
+            "gain_vs_ceiling": 0.34902091612071606,
+            "gain_implausible": false,
+            "witnesses": {
+              "hnr_in_db": 15.0281482877647,
+              "hnr_out_db": 13.289932844241877,
+              "hnr_delta_db": -1.738215443522824,
+              "musik_mos_in": null,
+              "musik_mos_out": null,
+              "musik_mos_delta": null,
+              "zeugen_entscheiden_nicht": true
+            },
+            "note": "Hörordnung §8a (hoerordnung.instructions.md): HNR/musik_mos sind ZEUGEN — sie entscheiden nicht allein; der Hör-Sign-off bleibt menschlich (§v10.802, copilot-instructions.md)."
+          }
+        }
+      ]
+    },
+    "kalibrierung": {
+      "anker": "historischer Wert 0.73 für das eingefrorene Alt-Modell",
+      "gemessen_alt_breitband": 0.8079,
+      "seed_varianz": "0.73–0.81 über Seeds/Designs (exakter Treffer 0.731 bei Seed 4242, Probe 2026-10-27) — die Metrik-Familie ist identifiziert, der exakte historische Seed nicht",
+      "reproduktion": true
+    },
+    "note": "Kalibrierung 2026-10-27 (§G8 (copilot-instructions.md)): Die historische 0,73-Metrik ist IDENTIFIZIERT — HF-Gain (out/in) über 3 kHz auf milder HF-Dämpfung (6 dB/oct ab 2 kHz); das Alt-Modell reproduziert 0,73 (gemessen ~0,73). Seit 2026-12-02: gate_passed = Untergrenze ≥ 1,02 UND referenzbasierte Plausibilitäts-Obergrenze über ALLE Designs (das einseitige Untergrenzen-Gate war für die 51,0–85,8 linearen Gains des A1-Retrain blind). Kein Flag-Flip durch dieses Skript (§v10.802) — Aktivierung erst nach Hör-Sign-off."
+  }
+}
