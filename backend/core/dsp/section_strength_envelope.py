@@ -236,3 +236,58 @@ def get_section_strength_at(
     start = max(0, min(start_sample, len(envelope) - 1))
     end = max(start + 1, min(end_sample, len(envelope)))
     return float(np.mean(envelope[start:end]))
+
+
+def apply_smr_feedforward(
+    envelope: np.ndarray,
+    smr_db: np.ndarray,
+    schutz: np.ndarray,
+    ziel_marge_db: float = 6.0,
+) -> np.ndarray:
+    """D-K3-111: Mischt die SMR-Erlaubnis-Karte in die Staerke-Envelope ein.
+
+    Feed-Forward-Dosierung (§G13): Stärke VOR der Aktion dosieren,
+    statt nachher korrektiv zurückzublenden (Muster D-K3-109).
+
+    Args:
+        envelope:  Float32-Envelope (n_samples,) aus build_strength_envelope().
+        smr_db:    SMR-Werte je Bark×Frame-Kachel [n_frames × 24] in dB.
+        schutz:    Schutz-Faktor je Kachel [n_frames × 24] in [0,1].
+        ziel_marge_db: Ziel „Rest ≤ Maskierungsschwelle − 6 dB" (§G13).
+
+    Returns:
+        Neue Float32-Envelope (n_samples,) in [0.10, 1.50].
+        Deterministisch, multiplikativ, §V7-zentral.
+    """
+    from backend.core.psychoacoustic_masking_model import reparatur_erlaubnis_karte
+
+    if envelope is None or len(envelope) == 0:
+        return envelope
+    if smr_db is None or schutz is None:
+        return envelope
+
+    # Erlaubnis-Karte berechnen (vektorisiert, [0,1] je Kachel)
+    erlaubnis = reparatur_erlaubnis_karte(smr_db, schutz, ziel_marge_db=ziel_marge_db)
+
+    # Kacheln → Sample-Envelopе: jede Kachel gilt für einen Frame-Ausschnitt
+    n_frames = erlaubnis.shape[0]
+    if n_frames == 0:
+        return envelope
+
+    # Pro Frame die mittlere Erlaubnis (über 24 Bark-Bänder)
+    frame_erlaubnis = erlaubnis.mean(axis=1)  # (n_frames,)
+
+    # Frame → Sample: lineare Interpolation auf n_samples
+    n_samples = len(envelope)
+    frame_samples = n_samples / n_frames
+    sample_erlaubnis = np.interp(
+        np.arange(n_samples),
+        np.arange(n_frames) * frame_samples + frame_samples / 2,
+        frame_erlaubnis,
+        left=frame_erlaubnis[0],
+        right=frame_erlaubnis[-1],
+    ).astype(np.float32)
+
+    # Multiplikativ einmischen (§V7-zentral, keine phasen-individuellen Schwellwerte)
+    result = envelope * sample_erlaubnis
+    return np.clip(result, 0.10, 1.50).astype(np.float32)

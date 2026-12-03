@@ -1,27 +1,15 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-03 18:38 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-03 19:36 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
 
 | Status | Pfad | Art |
 |---|---|---|
-| M | `.github/FILE_REGISTRY.md` | modifiziert |
 | M | `.github/SOTA_DEFICIT_REGISTER.md` | modifiziert |
-| M | `TASK_CHANGES.md` | modifiziert |
-| A | `docs/reports/current/2026-12-03_wohlklang_ordnungs_sweep.jsonl` | neu |
-| M | `docs/reports/current/b3_objektivbeschluss_M12-WF4.json` | modifiziert |
-| M | `docs/reports/current/b3_objektivbeschluss_M4-Defekt.json` | modifiziert |
-| M | `docs/reports/current/b3_objektivbeschluss_M4-ERA.json` | modifiziert |
-| M | `docs/reports/current/b3_objektivbeschluss_M4-Loudness.json` | modifiziert |
-| M | `docs/reports/current/b3_objektivbeschluss_M4-Material.json` | modifiziert |
-| M | `docs/reports/current/b3_stufenmessung_M12-WF4.json` | modifiziert |
-| M | `docs/reports/current/b3_stufenmessung_M4-Defekt.json` | modifiziert |
-| M | `docs/reports/current/b3_stufenmessung_M4-ERA.json` | modifiziert |
-| M | `docs/reports/current/b3_stufenmessung_M4-Loudness.json` | modifiziert |
-| M | `docs/reports/current/b3_stufenmessung_M4-Material.json` | modifiziert |
-| ?? | `scripts/b3_adaptive_strength.py` | ungetrackt |
+| M | `backend/core/dsp/section_strength_envelope.py` | modifiziert |
+| ?? | `docs/reports/current/2026-12-03_wohlklang_ordnungs_sweep.jsonl` | ungetrackt |
 
 ## Entscheidungen
 
