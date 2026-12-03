@@ -1,6 +1,6 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-02 17:17 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-03 18:38 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
@@ -9,20 +9,19 @@
 |---|---|---|
 | M | `.github/FILE_REGISTRY.md` | modifiziert |
 | M | `.github/SOTA_DEFICIT_REGISTER.md` | modifiziert |
-| M | `.github/WETTBEWERBS_PARITAET.md` | modifiziert |
-| M | `backend/core/closed_loop_calibrator.py` | modifiziert |
-| M | `backend/core/strength_calibration_hub.py` | modifiziert |
-| M | `backend/core/unified_restorer_v3.py` | modifiziert |
-| M | `docs/SOTA_HANDOVER.md` | modifiziert |
-| A | `docs/reports/current/2026-12-02_bw_v5_loss_gate_haertung.md` | neu |
-| A | `docs/reports/current/2026-12-02_p1_regressions_forensik.md` | neu |
-| M | `reports/spec_drift_baseline.json` | modifiziert |
-| M | `scripts/train_bw_v5.py` | modifiziert |
-| M | `scripts/validate_bw_v5_hf_gate.py` | modifiziert |
-| A | `tests/unit/test_bw_v5_loss_gate_haertung.py` | neu |
-| A | `tests/unit/test_closed_loop_strength_anchor.py` | neu |
-| A | `tests/unit/test_flag_freigabe_witness_kanaele.py` | neu |
-| ?? | `docs/reports/current/2026-12-02_register_handover.md` | ungetrackt |
+| M | `TASK_CHANGES.md` | modifiziert |
+| A | `docs/reports/current/2026-12-03_wohlklang_ordnungs_sweep.jsonl` | neu |
+| M | `docs/reports/current/b3_objektivbeschluss_M12-WF4.json` | modifiziert |
+| M | `docs/reports/current/b3_objektivbeschluss_M4-Defekt.json` | modifiziert |
+| M | `docs/reports/current/b3_objektivbeschluss_M4-ERA.json` | modifiziert |
+| M | `docs/reports/current/b3_objektivbeschluss_M4-Loudness.json` | modifiziert |
+| M | `docs/reports/current/b3_objektivbeschluss_M4-Material.json` | modifiziert |
+| M | `docs/reports/current/b3_stufenmessung_M12-WF4.json` | modifiziert |
+| M | `docs/reports/current/b3_stufenmessung_M4-Defekt.json` | modifiziert |
+| M | `docs/reports/current/b3_stufenmessung_M4-ERA.json` | modifiziert |
+| M | `docs/reports/current/b3_stufenmessung_M4-Loudness.json` | modifiziert |
+| M | `docs/reports/current/b3_stufenmessung_M4-Material.json` | modifiziert |
+| ?? | `scripts/b3_adaptive_strength.py` | ungetrackt |
 
 ## Entscheidungen
 
