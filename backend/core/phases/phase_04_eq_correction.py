@@ -861,6 +861,16 @@ class EQCorrectionPhase(PhaseInterface):
 
         # §2.71 Strength-Envelope: Chirurgische EQ nur in Defekt-Regionen
         _strength_env = kwargs.get("strength_envelope")
+        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13)
+        _smr_db = kwargs.get("smr_db")
+        _schutz = kwargs.get("schutz")
+        if _strength_env is not None and _smr_db is not None and _schutz is not None:
+            try:
+                from backend.core.dsp.section_strength_envelope import apply_smr_feedforward
+                _strength_env = apply_smr_feedforward(_strength_env, _smr_db, _schutz)
+            except Exception as _smr_exc:  # pylint: disable=broad-except
+                logger.debug("D-K3-111 SMR-FF nicht blockierend: %s", _smr_exc)
+
         if _strength_env is not None:
             try:
                 from backend.core.strength_envelope import apply_strength_envelope
