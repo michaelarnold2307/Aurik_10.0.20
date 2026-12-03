@@ -252,6 +252,18 @@ Priorität C→B→A→D→E/F:
   BW-V5-Retrain (CPU-Kampagne vs. GPU-Training, RAM-Planung §4b greift).
   Danach: Aggregat je Rezept (DRT-12-Abschluss), D-K3-110-Modus-A-Korpus-
   Aggregat und D-K3-111-SMR-Kanal-Messung auf dieser Datenbasis.
+- **B3-Re-Messung nach P1-Fix — User-Vorgabe 2026-12-03 ("abgelehnte Themen
+  könnten zwischenzeitlich grün sein"):** ALLE 17 B3-Ablehnungen stammen aus
+  der Zeit VOR dem P1-Closed-Loop-Fix (Stärke 0.25–0.46 → 1.0 material-neutral).
+  10 HOCH-Risiko-Kandidaten wurden bei künstlich niedriger Stärke gemessen:
+  M4-Material/ERA/Defekt/Loudness, M12-WF4, M12-TPV2, M5-vocos, W-2 (SCNet),
+  W-3 (SGMSE+), A-1 (Audibility). **Re-Messungs-Kette gestartet 2026-12-03
+  04:25** (PID 1214517, detached): wartet auf BW-V5-Ende → B3-Re-Messung aller
+  10 Stufen (`scripts/b3_stufenmessung.py --stages M4-Material,M4-ERA,
+  M4-Defekt,M4-Loudness,M12-WF4,M12-TPV2,M5-vocos,W-2,W-3,A-1 --clips 6`),
+  Log `/tmp/b3_remessung_0212.log`. DRT-12-Kampagnen-Befund "Satz inert" (25.11.)
+  ebenfalls bei Stärke 0.25–0.46 gemessen — Witness-Kanäle könnten bei 1.0
+  wirksam sein.
 - **GPU-Welle 2026-12-02 (User-Vorgabe „Erledige die aktuellen Aufgaben aus
   der Historie“):** die vier GPU-Ketten sind seit 2026-11-23 vollständig
   (§3-48(h)); der konkrete offene GPU-Job ist der **BW-V5-Retrain mit dem
