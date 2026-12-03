@@ -26,7 +26,9 @@ from scripts.sota_deficit_gate import (
     entry_evidence_ok,
     main,
     parse_register,
+    registry_dirs,
     validate,
+    validate_path_coverage,
 )
 
 _COPILOT = ROOT / ".github" / "copilot-instructions.md"
@@ -326,3 +328,61 @@ def test_dreistellige_ids_sind_fuer_das_gate_sichtbar() -> None:
     ids = {eintrag.id for eintrag in eintraege}
     assert "D-K3-105" in ids, "dreistellige ID nicht geparst"
     assert len(eintraege) == len(zeilen), "Registerzeile für das Gate unsichtbar"
+
+
+def _model_root(tmp_path: Path, registry_rows: list[str], fingerprint_dirs: list[str]) -> Path:
+    """Minimales Repo mit `models/alpha/w.npy`, einem leeren Job-Verzeichnis und einem Archiv."""
+    (tmp_path / "models" / "alpha").mkdir(parents=True)
+    (tmp_path / "models" / "alpha" / "w.npy").write_bytes(b"\x93NUMPY")
+    (tmp_path / "models" / "leer").mkdir()
+    (tmp_path / "models" / "leer" / ".train_job.lock").write_text("{}", encoding="utf-8")
+    (tmp_path / "models" / "_archive_20260101").mkdir()
+    (tmp_path / "models" / "_archive_20260101" / "alt.npy").write_bytes(b"\x93NUMPY")
+    github = tmp_path / ".github"
+    github.mkdir()
+    (github / "ML_MODEL_DOMAIN_REGISTRY.md").write_text("\n".join(registry_rows) + "\n", encoding="utf-8")
+    headings = "\n\n".join(f"### `{name}`" for name in fingerprint_dirs)
+    (github / "ML_ARTIFACT_FINGERPRINTS.md").write_text(headings + "\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_path_coverage_flags_model_dir_without_registry_row_or_fingerprint(tmp_path: Path) -> None:
+    """(P1)/(P2): ein deployter Modellpfad ohne Domänen-Zeile/Fingerabdruck ist ein K4-Ungoverned-Path."""
+    root = _model_root(tmp_path, ["| `andere` | Beleg | Rolle |"], [])
+
+    problems = validate_path_coverage(root)
+
+    assert any(p.startswith("(P1)") and "models/alpha" in p for p in problems)
+    assert any(p.startswith("(P2)") and "models/alpha" in p for p in problems)
+
+
+def test_path_coverage_accepts_covered_dirs_and_ignores_jobs_and_archives(tmp_path: Path) -> None:
+    root = _model_root(tmp_path, ["| `alpha` | Beleg | Rolle |"], ["alpha"])
+
+    assert validate_path_coverage(root) == []
+
+
+def test_path_coverage_without_local_models_is_vacuous(tmp_path: Path) -> None:
+    assert validate_path_coverage(tmp_path) == []
+
+
+def test_registry_dirs_reads_first_cell_only_and_strips_models_prefix() -> None:
+    text = "\n".join(
+        [
+            "| `witness_hum` | Beleg `models/andere/x.json` | Rolle |",
+            "| **`vocos`** | Beleg | Rolle |",
+            "| `models/ear_vae/encoder.onnx` | Beleg | Rolle |",
+            "| `ear_vae_upstream/…/x.onnx` | Beleg | Rolle |",
+        ]
+    )
+
+    assert registry_dirs(text) == {"witness_hum", "vocos", "ear_vae", "ear_vae_upstream"}
+
+
+def test_real_model_dirs_are_governed() -> None:
+    """Bestands-Nachweis (2026-12-03): alle deployten Modellverzeichnisse tragen Domänen-Zeile + Fingerabdruck.
+
+    Vorher 22 (P1) + 80 (P2) Verstöße — `ML_ARTIFACT_FINGERPRINTS.md` war durch einen
+    Teil-Probe-Lauf (Commit c1501093) auf 6 von 95 Verzeichnissen geschrumpft.
+    """
+    assert validate_path_coverage(ROOT) == []

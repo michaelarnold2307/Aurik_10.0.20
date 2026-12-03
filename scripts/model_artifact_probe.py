@@ -34,9 +34,15 @@ werden muss.
 
 Aufruf::
 
-    python scripts/model_artifact_probe.py                  # JSON + Markdown
+    python scripts/model_artifact_probe.py                  # JSON + Markdown (Vollbestand)
     python scripts/model_artifact_probe.py --list-only      # nur Bestandsliste
-    python scripts/model_artifact_probe.py --dirs ear_vae   # Teilmenge
+    python scripts/model_artifact_probe.py --dirs ear_vae   # Teilmenge, in die Bestands-DB eingemischt
+
+**Single-Writer-Disziplin (Pfeiler 4, seit 2026-12-03):** Ein ``--dirs``-Lauf
+mischt die frisch probierten Verzeichnisse in die bestehende Bestands-DB
+(``--out``) ein und erzeugt das Markdown aus dem **gemergten** Vollbestand.
+Existiert keine DB, bleibt die kanonische Dokumentation unverändert (Warnung
+nach §V6 (copilot-instructions.md)) — eine Teilmenge überschreibt sie nie.
 
 Rein lesend; schreibt ausschließlich die beiden Ausgabedateien.
 """
@@ -82,7 +88,12 @@ ARTIFACT_SUFFIXES: tuple[str, ...] = (
     ".ort",
     ".engine",
     ".pb",
+    ".th",
+    ".npz",
 )
+# Endungslose Checkpoints (z. B. MP-SENet ``g_best_dns``) zählen ab dieser Größe,
+# sofern Torch-Zip-/Pickle-Magic vorliegt (Befund 2026-12-03: fehlten in der Probe).
+EXTENSIONLESS_MIN_BYTES: int = 1 << 20
 SKIP_DIRS: frozenset[str] = frozenset({".git", ".venv", "venv", ".cache", "__pycache__", "node_modules", ".mypy_cache"})
 DOC_SUFFIXES: tuple[str, ...] = (".json", ".md", ".yaml", ".yml", ".txt")
 
@@ -174,6 +185,24 @@ def _magic(path: Path, n: int = 8) -> str:
             return fh.read(n).hex()
     except OSError:
         return ""
+
+
+def is_artifact_candidate(path: Path) -> bool:
+    """Modellartefakt nach Endung — oder endungsloser Torch-Checkpoint (Zip-/Pickle-Magic, ≥ 1 MiB)."""
+    if not path.is_file():
+        return False
+    suffix = path.suffix.lower()
+    if suffix in ARTIFACT_SUFFIXES:
+        return True
+    if suffix:
+        return False
+    try:
+        if path.stat().st_size < EXTENSIONLESS_MIN_BYTES:
+            return False
+    except OSError:
+        return False
+    magic = bytes.fromhex(_magic(path)) if _magic(path) else b""
+    return magic.startswith(b"PK\x03\x04") or magic[:1] == b"\x80"
 
 
 def _scalars_of(obj: Any, depth: int = 0, max_depth: int = 2) -> dict[str, Any]:
@@ -430,7 +459,52 @@ def probe_onnx(path: Path) -> dict[str, Any]:
     info["has_external_data"] = any(init.data_location == 1 for init in graph.initializer)
     data_file = path.with_suffix(path.suffix + ".data")
     info["external_data_file"] = data_file.name if data_file.exists() else None
+    info["external_data_locations"] = sorted(
+        {entry.value for init in graph.initializer for entry in init.external_data if entry.key == "location"}
+    )
     return info
+
+
+def probe_npz(path: Path) -> dict[str, Any]:
+    """`.npz`: Zip-Einträge (Array-Namen), keine Daten."""
+    info: dict[str, Any] = {"format": "npz"}
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = sorted(zf.namelist())
+            info["zip_entries"] = len(names)
+            info["zip_entry_sample"] = names[:8]
+            info["uncompressed_bytes"] = sum(i.file_size for i in zf.infolist())
+    except (zipfile.BadZipFile, OSError) as exc:
+        info["error"] = f"{type(exc).__name__}: {exc}"
+    return info
+
+
+def external_data_identity(path: Path, info: dict[str, Any], hash_limit_mb: int) -> list[dict[str, Any]]:
+    """Identität der External-Data-Gewichte eines ONNX (Größe + SHA-256).
+
+    Der SHA-256 der ``.onnx`` allein identifiziert die Gewichte NICHT: bei
+    gleichem Layout (Offsets/Längen) bleibt die Graph-Datei nach einem Retraining
+    byte-identisch, nur die ``.onnx.data`` ändert sich (Befund 2026-12-03 — betraf
+    u. a. die aktiven Modelle ``htdemucs_6s``, ``ear_vae_ft_*``, ``ast``, ``panns``).
+    """
+    names = set(info.get("external_data_locations") or [])
+    if info.get("external_data_file"):
+        names.add(str(info["external_data_file"]))
+    identities: list[dict[str, Any]] = []
+    for name in sorted(names):
+        data_path = path.parent / name
+        if not data_path.is_file():
+            identities.append({"file": name, "missing": True})
+            continue
+        size = data_path.stat().st_size
+        record: dict[str, Any] = {"file": name, "size_bytes": size}
+        if size <= hash_limit_mb * 1024 * 1024:
+            record["sha256"] = _sha256(data_path)
+        else:
+            record["sha256"] = None
+            record["hash_note"] = f"übersprungen (> {hash_limit_mb} MB)"
+        identities.append(record)
+    return identities
 
 
 def probe_safetensors(path: Path) -> dict[str, Any]:
@@ -527,7 +601,10 @@ def probe_file(path: Path, hash_limit_mb: int) -> dict[str, Any]:
     try:
         if suffix == ".onnx":
             entry.update(probe_onnx(path))
-        elif suffix in (".pth", ".pt", ".pyt", ".ckpt"):
+            identities = external_data_identity(path, entry, hash_limit_mb)
+            if identities:
+                entry["external_data"] = identities
+        elif suffix in (".pth", ".pt", ".pyt", ".ckpt", ".th", ""):
             if is_zip:
                 entry.update(probe_torch_zip(path))
             elif is_pickle:
@@ -542,6 +619,8 @@ def probe_file(path: Path, hash_limit_mb: int) -> dict[str, Any]:
             entry.update(probe_joblib(path))
         elif suffix == ".npy":
             entry.update(probe_numpy(path))
+        elif suffix == ".npz":
+            entry.update(probe_npz(path))
         elif suffix == ".ts":
             entry.update(probe_torchscript(path) if is_zip else _describe_non_model_file(path, suffix))
         else:
@@ -606,12 +685,16 @@ def collect_doc_evidence(directory: Path) -> dict[str, Any]:
     return evidence
 
 
+def _entry_total_bytes(entry: dict[str, Any]) -> int:
+    """Artefaktgröße inklusive External-Data-Gewichte (sie tragen den Großteil der Parameter)."""
+    extra = sum(int(e.get("size_bytes") or 0) for e in entry.get("external_data") or [])
+    return int(entry["size_bytes"]) + extra
+
+
 def probe_directory(directory: Path, hash_limit_mb: int) -> dict[str, Any]:
     """Alle Artefakte eines Modellverzeichnisses probieren + Doku-Evidenz."""
     artifacts = sorted(
-        p
-        for p in directory.rglob("*")
-        if p.is_file() and p.suffix.lower() in ARTIFACT_SUFFIXES and not any(part in SKIP_DIRS for part in p.parts)
+        p for p in directory.rglob("*") if is_artifact_candidate(p) and not any(part in SKIP_DIRS for part in p.parts)
     )
     probed: list[dict[str, Any]] = []
     for path in artifacts:
@@ -626,13 +709,19 @@ def probe_directory(directory: Path, hash_limit_mb: int) -> dict[str, Any]:
         "doc_evidence": collect_doc_evidence(directory),
         "artifacts": probed,
     }
-    record["total_bytes"] = sum(int(a["size_bytes"]) for a in record["artifacts"])
+    record["total_bytes"] = sum(_entry_total_bytes(a) for a in record["artifacts"])
     return record
 
 
-def _provenance_relations(
-    records: list[dict[str, Any]], archive_name: str = "_archive_20260920"
-) -> list[dict[str, Any]]:
+ARCHIVE_PREFIX = "_archive_"
+
+
+def _is_archive(dir_name: str) -> bool:
+    """Archiv-Verzeichnisse (``_archive_<datum>``) sind Herkunftsbelege, kein deployter Bestand."""
+    return dir_name.startswith(ARCHIVE_PREFIX)
+
+
+def _provenance_relations(records: list[dict[str, Any]], archive_name: str | None = None) -> list[dict[str, Any]]:
     """Herkunftsbeziehungen Archiv ↔ deploytes Artefakt (bytescharf, §III.13).
 
     Drei belegte Relationen — in dieser Reihenfolge geprüft:
@@ -644,10 +733,14 @@ def _provenance_relations(
 
     Das ist die maschinelle Form des EAR-VAE-Beweises (Basis ↔ Finetune) über
     **alle** archivierten Artefakte; sie ersetzt jede Doku-Annahme.
+
+    ``archive_name=None`` (Default) behandelt **jedes** ``_archive_*``-Verzeichnis
+    als Archiv; kein Archiv zählt je als „deployter" Partner (Befund 2026-12-03:
+    ein zweites Archiv ``_archive_20261028`` wurde zuvor als deployt gewertet).
     """
-    deployed = [r for r in records if r["dir"] != archive_name]
-    archive = next((r for r in records if r["dir"] == archive_name), None)
-    if archive is None:
+    deployed = [r for r in records if not _is_archive(r["dir"])]
+    archives = [r for r in records if (r["dir"] == archive_name if archive_name else _is_archive(r["dir"]))]
+    if not archives:
         return []
     by_sha: dict[str, list[str]] = {}
     by_params: dict[int, list[str]] = {}
@@ -659,25 +752,40 @@ def _provenance_relations(
             if art.get("param_count"):
                 by_params.setdefault(int(art["param_count"]), []).append(tag)
     relations: list[dict[str, Any]] = []
-    for art in archive["artifacts"]:
-        sha = art.get("sha256")
-        params = art.get("param_count")
-        entry: dict[str, Any] = {
-            "archive_path": f"{archive_name}/{art['path']}",
-            "param_count": params,
-            "size_bytes": art.get("size_bytes"),
-        }
-        if sha and str(sha) in by_sha:
-            entry["relation"] = "byte-identisch"
-            entry["partners"] = by_sha[str(sha)]
-        elif params and int(params) in by_params:
-            entry["relation"] = "architektur-gleich"
-            entry["partners"] = by_params[int(params)]
-        else:
-            entry["relation"] = "ohne-gegenstueck"
-            entry["partners"] = []
-        relations.append(entry)
+    for archive in archives:
+        for art in archive["artifacts"]:
+            sha = art.get("sha256")
+            params = art.get("param_count")
+            entry: dict[str, Any] = {
+                "archive_path": f"{archive['dir']}/{art['path']}",
+                "param_count": params,
+                "size_bytes": art.get("size_bytes"),
+            }
+            if sha and str(sha) in by_sha:
+                entry["relation"] = "byte-identisch"
+                entry["partners"] = by_sha[str(sha)]
+            elif params and int(params) in by_params:
+                entry["relation"] = "architektur-gleich"
+                entry["partners"] = by_params[int(params)]
+            else:
+                entry["relation"] = "ohne-gegenstueck"
+                entry["partners"] = []
+            relations.append(entry)
     return relations
+
+
+def _assemble_report(records: list[dict[str, Any]], loose: list[dict[str, Any]]) -> dict[str, Any]:
+    """Report-Struktur aus Verzeichnis-Records + losen Artefakten (eine Quelle der Summen)."""
+    ordered = sorted(records, key=lambda r: r["dir"])
+    return {
+        "root": "models",
+        "directory_count": len(ordered),
+        "artifact_count": sum(r["artifact_count"] for r in ordered) + len(loose),
+        "total_bytes": sum(r["total_bytes"] for r in ordered) + sum(_entry_total_bytes(a) for a in loose),
+        "directories": ordered,
+        "loose_artifacts": loose,
+        "provenance": _provenance_relations(ordered),
+    }
 
 
 def build_report(models_dir: Path, only: list[str] | None, hash_limit_mb: int) -> dict[str, Any]:
@@ -692,17 +800,49 @@ def build_report(models_dir: Path, only: list[str] | None, hash_limit_mb: int) -
         logger.info("Probe: %s", directory.name)
         records.append(probe_directory(directory, hash_limit_mb))
     for item in sorted(models_dir.iterdir(), key=lambda p: p.name):
-        if item.is_file() and item.suffix.lower() in ARTIFACT_SUFFIXES:
+        if is_artifact_candidate(item):
             loose.append(probe_file(item, hash_limit_mb))
-    return {
-        "root": "models",
-        "directory_count": len(records),
-        "artifact_count": sum(r["artifact_count"] for r in records) + len(loose),
-        "total_bytes": sum(r["total_bytes"] for r in records) + sum(a["size_bytes"] for a in loose),
-        "directories": records,
-        "loose_artifacts": loose,
-        "provenance": _provenance_relations(records),
-    }
+    return _assemble_report(records, loose)
+
+
+def load_report(path: Path) -> dict[str, Any] | None:
+    """Kanonische Bestands-DB laden; ``None`` bei fehlender/defekter Datei (§V6 (copilot-instructions.md): wird geloggt)."""
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        logger.warning(
+            "Bestands-DB %s nicht lesbar (%s) — kein Merge möglich (§V6 (copilot-instructions.md))", path, exc
+        )
+        return None
+    if not isinstance(payload, dict) or not isinstance(payload.get("directories"), list):
+        logger.warning(
+            "Bestands-DB %s hat kein gültiges Schema — kein Merge möglich (§V6 (copilot-instructions.md))", path
+        )
+        return None
+    return payload
+
+
+def merge_reports(
+    existing: dict[str, Any], partial: dict[str, Any], present_dirs: set[str] | None = None
+) -> dict[str, Any]:
+    """Teil-Probe in den Vollbestand einmischen (Single-Writer-Disziplin, Pfeiler 4).
+
+    Ersetzt NUR die frisch probierten Verzeichnisse; alle übrigen Records bleiben
+    erhalten. Records von Verzeichnissen, die laut ``present_dirs`` nicht mehr
+    existieren, werden entfernt (die DB bildet den deployten Ist-Stand ab).
+    Summen und Herkunftsbelege werden aus dem Ergebnis NEU berechnet — nie aus
+    der Teilmenge (Befund 2026-11-14: ein ``--dirs``-Lauf überschrieb das
+    Vollbestands-Dokument mit 6 von 95 Verzeichnissen).
+    """
+    probed = {r["dir"] for r in partial["directories"]}
+    kept = [
+        r
+        for r in existing["directories"]
+        if r["dir"] not in probed and (present_dirs is None or r["dir"] in present_dirs)
+    ]
+    return _assemble_report(kept + list(partial["directories"]), list(partial["loose_artifacts"]))
 
 
 def _fmt_bytes(value: int) -> str:
@@ -748,10 +888,21 @@ def _artifact_fingerprint(entry: dict[str, Any]) -> str:
     if entry.get("text_preview"):
         parts.append(f"Textdatei: {entry['text_preview'][:80]}")
     if entry.get("op_mix"):
-        top = list(entry["op_mix"].items())[:4]
+        # Reihenfolge explizit (Häufigkeit, dann Name): die Bestands-DB speichert mit sort_keys=True —
+        # die Dict-Reihenfolge ginge sonst nach jedem JSON-Round-Trip (Merge-Lauf) verloren.
+        top = sorted(entry["op_mix"].items(), key=lambda kv: (-int(kv[1]), kv[0]))[:4]
         parts.append("ops: " + ", ".join(f"{k}×{v}" for k, v in top))
     if entry.get("zip_entries") and not parts:
         parts.append(f"{entry['zip_entries']} Zip-Einträge")
+    for ext in entry.get("external_data") or []:
+        if ext.get("missing"):
+            parts.append(f"Ext-Daten {ext['file']} FEHLT")
+        elif ext.get("sha256"):
+            parts.append(
+                f"Ext-Daten {ext['file']} {_fmt_bytes(int(ext['size_bytes']))} SHA `{str(ext['sha256'])[:16]}…`"
+            )
+        else:
+            parts.append(f"Ext-Daten {ext['file']} {_fmt_bytes(int(ext['size_bytes']))} (ungehasht)")
     for flag in ("error", "probe_error", "note", "hash_note"):
         if entry.get(flag):
             parts.append(f"[{flag}: {entry[flag]}]")
@@ -809,7 +960,7 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
             lines.append("**Lokale Karten/Lizenzen:**")
             lines.append("")
             for doc in docs[:4]:
-                lines.append(f"- `{doc['file']}` — `{doc['head'][:200]}`")
+                lines.append(f"- `{doc['file']}` — `{doc['head'][:200].strip()}`")
             lines.append("")
         lines.append("| Artefakt | Größe | SHA-256 | Gemessener Fingerabdruck |")
         lines.append("| --- | --- | --- | --- |")
@@ -839,7 +990,7 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
             ("architektur-gleich", "Architektur-gleich, Gewichte verschieden (Finetune/Generation)"),
             ("ohne-gegenstueck", "Ohne Gegenstück im deployten Bestand"),
         )
-        lines.append("## Herkunftsbelege (`_archive_20260920` ↔ deployt)")
+        lines.append("## Herkunftsbelege (`_archive_*` ↔ deployt)")
         lines.append("")
         lines.append(
             "> Maschinell gemessen (SHA-256 bzw. Parameterzahl) — Muster des "
@@ -864,7 +1015,8 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
             lines.append("")
 
     md_path.parent.mkdir(parents=True, exist_ok=True)
-    md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # Hook-sauber (markdownlint MD038/end-of-file-fixer): keine Leerzeichen am Zeilenende, genau ein Datei-Ende
+    md_path.write_text("\n".join(line.rstrip() for line in lines).rstrip("\n") + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -873,7 +1025,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--models-dir", type=Path, default=MODELS_DIR)
     parser.add_argument("--out", type=Path, default=DEFAULT_JSON)
     parser.add_argument("--md", type=Path, default=DEFAULT_MD)
-    parser.add_argument("--hash-limit-mb", type=int, default=1024, help="SHA-256 nur bis zu dieser Dateigröße")
+    parser.add_argument(
+        "--hash-limit-mb",
+        type=int,
+        default=8192,
+        help="SHA-256 nur bis zu dieser Dateigröße (Default 8192 MB — deckt alle derzeitigen Artefakte inkl. External-Data)",
+    )
     parser.add_argument("--dirs", nargs="*", default=None, help="nur diese Verzeichnisse probieren")
     parser.add_argument("--no-md", action="store_true", help="kein Markdown schreiben")
     parser.add_argument("--list-only", action="store_true", help="nur Bestandsliste, keine Probe")
@@ -885,17 +1042,45 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.list_only:
         for directory in sorted(p for p in args.models_dir.iterdir() if p.is_dir()):
-            count = sum(1 for p in directory.rglob("*") if p.is_file() and p.suffix.lower() in ARTIFACT_SUFFIXES)
+            count = sum(1 for p in directory.rglob("*") if is_artifact_candidate(p))
             sys.stdout.write(f"{directory.name}\t{count}\n")
         return 0
 
     report = build_report(args.models_dir, args.dirs, args.hash_limit_mb)
+    write_md = not args.no_md
+    if args.dirs:
+        # Teil-Probe (Pfeiler 4, Single-Writer): die kanonische Vollbestands-DB und -Dokumentation
+        # werden NIE aus einer Teilmenge geschrieben (Befund 2026-11-14: 6 von 95 Verzeichnissen
+        # überschrieben `.github/ML_ARTIFACT_FINGERPRINTS.md`).
+        if not report["directories"]:
+            logger.error("--dirs %s: kein Verzeichnis in %s gefunden — nichts geschrieben", args.dirs, args.models_dir)
+            return 2
+        present = {p.name for p in args.models_dir.iterdir() if p.is_dir() and p.name not in SKIP_DIRS}
+        base = load_report(args.out)
+        if base is not None:
+            report = merge_reports(base, report, present)
+            unprobed = sorted(present - {r["dir"] for r in report["directories"]})
+            if unprobed:
+                logger.warning(
+                    "%d Verzeichnisse liegen in %s, aber noch nicht in der Bestands-DB: %s (§III.13 — voller Lauf nötig)",
+                    len(unprobed),
+                    args.models_dir,
+                    ", ".join(unprobed[:12]) + (" …" if len(unprobed) > 12 else ""),
+                )
+        else:
+            write_md = False
+            logger.warning(
+                "Teil-Probe (--dirs) ohne Bestands-DB %s — Dokumentation %s bleibt UNVERÄNDERT "
+                "(§V6 (copilot-instructions.md)); ein Lauf ohne --dirs erzeugt die Vollbestands-Dokumentation",
+                args.out,
+                args.md,
+            )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
     logger.info(
         "Report: %s (%d Verzeichnisse, %d Artefakte)", args.out, report["directory_count"], report["artifact_count"]
     )
-    if not args.no_md:
+    if write_md:
         write_markdown(report, args.md)
         logger.info("Dokumentation: %s", args.md)
     return 0

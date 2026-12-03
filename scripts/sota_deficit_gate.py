@@ -9,6 +9,11 @@ kuratierte Modell-Manifest (§G9 (copilot-instructions.md) — eine Quelle):
       Evidenz (§III.13 (copilot-instructions.md) Evidenzpflicht — kein Urteil
       ohne Beleg; ``unbekannt`` ist die ehrliche Angabe).
   (c) Defizit-Klasse ohne Klassendeklaration oder ohne Registereintrag.
+  (P) Pfad-Vollständigkeit (K4-„Ungoverned-Path"-Prüfung der SOTA-Definition je
+      Pfad, `.github/WETTBEWERBS_PARITAET.md`): jedes deployte Modellverzeichnis
+      unter `models/` (≥ 1 Artefakt, ohne Archive) hat (P1) eine Zeile in
+      `.github/ML_MODEL_DOMAIN_REGISTRY.md` und (P2) einen Abschnitt in
+      `.github/ML_ARTIFACT_FINGERPRINTS.md` (§III.13, §G9 (copilot-instructions.md)).
 
 Zusätzlich muss **jeder** Eintrag mindestens einen auflösbaren Repo-Pfad in
 Backticks zitieren — die unbelegte Domänen-Behauptung ist genau der Defekt,
@@ -34,6 +39,8 @@ logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTER = ROOT / ".github" / "SOTA_DEFICIT_REGISTER.md"
+DOMAIN_REGISTRY_REL = Path(".github") / "ML_MODEL_DOMAIN_REGISTRY.md"
+FINGERPRINTS_REL = Path(".github") / "ML_ARTIFACT_FINGERPRINTS.md"
 
 REQUIRED_CLASSES: tuple[str, ...] = ("K0", "K1", "K2", "K3", "K4")
 STATUS_ENUM: tuple[str, ...] = ("offen", "in-arbeit", "geschlossen", "bewusst-akzeptiert")
@@ -58,6 +65,8 @@ ENTRY_ID_RE = re.compile(r"^D-K(\d)-\d{1,3}$")
 BACKTICK_RE = re.compile(r"`([^`]+)`")
 PATHISH_RE = re.compile(r"^[\w./-]+$")
 SEPARATOR_RE = re.compile(r":?-{3,}:?")
+REGISTRY_ROW_RE = re.compile(r"^\|\s*\*{0,2}`([^`]+)`\*{0,2}\s*\|", re.MULTILINE)
+FINGERPRINT_HEADING_RE = re.compile(r"^### `([^`]+)`", re.MULTILINE)
 
 HEADER_CELLS: tuple[str, ...] = ("ID", "Artefakt", "Klasse", "Domäne", "Evidenz", "Status", "Blocker", "Beleg")
 
@@ -241,6 +250,73 @@ def validate(
     return problems
 
 
+def deployed_model_dirs(models_dir: Path) -> list[str]:
+    """Deployte Modellverzeichnisse: ≥ 1 Artefakt, ohne Archive (``_*``) und versteckte (``.*``).
+
+    Das Artefakt-Kriterium kommt aus ``scripts.model_artifact_probe`` (§G9 (copilot-instructions.md) — eine Quelle
+    für „was ist ein Modellartefakt"). Leere Job-Verzeichnisse (nur ``.train_job.lock``)
+    verlangen keine Domänen-Aussage.
+    """
+    if not models_dir.is_dir():
+        return []
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from scripts.model_artifact_probe import SKIP_DIRS, is_artifact_candidate
+
+    names: list[str] = []
+    for directory in sorted(p for p in models_dir.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+        if any(
+            is_artifact_candidate(item) and not any(part in SKIP_DIRS for part in item.parts)
+            for item in directory.rglob("*")
+        ):
+            names.append(directory.name)
+    return names
+
+
+def registry_dirs(text: str) -> set[str]:
+    """Modellverzeichnisse mit eigener Tabellenzeile in der Domänen-Registry (erste Zelle)."""
+    found: set[str] = set()
+    for token in REGISTRY_ROW_RE.findall(text):
+        cleaned = token.strip()
+        if cleaned.startswith("models/"):
+            cleaned = cleaned[len("models/") :]
+        found.add(cleaned.split("/")[0])
+    return found
+
+
+def validate_path_coverage(root: Path = ROOT) -> list[str]:
+    """K4-Vollständigkeits-Prüfung (P1/P2): jeder deployte Modellpfad ist governed.
+
+    Ein Pfad ohne Domänen-Zeile oder ohne Fingerabdruck ist ein „Ungoverned-Path-Defizit"
+    der SOTA-Definition je Pfad — er wird nicht still geduldet (§III.13 (copilot-instructions.md),
+    §G9 (copilot-instructions.md), §V7 (copilot-instructions.md)). Ohne lokale Modelle (z. B.
+    CI-Checkout) gibt es nichts zu prüfen.
+    """
+    dirs = deployed_model_dirs(root / "models")
+    if not dirs:
+        return []
+    problems: list[str] = []
+    for rel, label in ((DOMAIN_REGISTRY_REL, "P1"), (FINGERPRINTS_REL, "P2")):
+        path = root / rel
+        if not path.is_file():
+            problems.append(f"({label}) {rel.as_posix()} fehlt — Pfad-Vollständigkeit nicht prüfbar")
+            continue
+        text = path.read_text(encoding="utf-8")
+        covered = registry_dirs(text) if label == "P1" else set(FINGERPRINT_HEADING_RE.findall(text))
+        how = (
+            "Domäne evidenzbasiert nachtragen (§III.13/§G9 (copilot-instructions.md))"
+            if label == "P1"
+            else "python scripts/model_artifact_probe.py --dirs <name> (merged) bzw. Vollauf (§III.13 (copilot-instructions.md))"
+        )
+        for name in dirs:
+            if name not in covered:
+                problems.append(
+                    f"({label}) models/{name}: keine Zeile/kein Abschnitt in {rel.as_posix()} — "
+                    f"Ungoverned-Path (K4); {how}"
+                )
+    return problems
+
+
 def audit(register_path: Path = REGISTER, root: Path = ROOT) -> dict:
     """Führt die komplette Register-Prüfung aus (maschinenlesbares Ergebnis)."""
     register_path = Path(register_path)
@@ -256,7 +332,7 @@ def audit(register_path: Path = REGISTER, root: Path = ROOT) -> dict:
         entries, declared = parse_register(text)
     except ValueError as exc:
         return {"register": str(register_path), "entries": 0, "classes": [], "violations": [f"(Format) {exc}"]}
-    violations = validate(entries, declared, root=root)
+    violations = validate(entries, declared, root=root) + validate_path_coverage(root)
     return {
         "register": str(register_path),
         "entries": len(entries),

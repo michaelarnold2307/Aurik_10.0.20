@@ -111,6 +111,24 @@ geführt als `audio-allgemein` mit lokalen Konfigurations-Messungen).. Auch im a
 | `witness_compression_artifacts` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
 | `witness_transport_bump` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
 | `tf_gridnet_v2` | `scripts/train_tf_gridnet_denoiser.py` → MUSDB18-HQ-Mixture + Rauschen (Musik, 2.000 Paare, Seed 42) — M9-V2-Kandidat | Kandidat: `scripts/export_tf_gridnet_onnx.py` + `verify_m9_gate.py --modell` nach bestandenem Gate (Produktions-Artefakte bleiben unangetastet) |
+| `tf_gridnet` | `scripts/train_tf_gridnet_denoiser.py` → `data/tfgrid_pairs` (300 Paare, Beleg `data/tfgrid_pairs/manifest.json`: clean = MUSDB18-HQ-Mixture, noisy = clean + additives Rauschen, Seed 42, `scripts/prepare_tfgrid_pairs.py`) — M9-V1-Kandidat | Kandidat hinter `use_tf_gridnet_quality` (Default AUS); Gate verfehlt (D-K4-2) |
+| `tp_v2` | `models/tp_v2/manifest.json`: `real_dir` `data/tp2_transient_pairs` (200 MUSDB18-HQ-Stem-Segmente, `scripts/prepare_tp2_transient_pairs.py`), 0 synthetische Segmente, Seed 42 — TP-V2-Phasenschätzer | Kandidat hinter `use_tp_v2_phase` (Default AUS, D-K4-8) |
+| `wf4_warp_head` | `models/wf4_warp_head/manifest.json`: `material` = musik, 300 Echtpaare `data/wf4_warp_pairs` (MUSDB18-HQ, `scripts/prepare_wf4_warp_pairs.py`) + 4096 synthetische Harmonische — WF-V4-Warp-Kopf | Kandidat hinter `use_wf4_warp_head` (Default AUS, D-K4-7) |
+| `gender_head` | `scripts/train_gender_head.py` → MERT-v1-330M-Features auf 144 MUSDB18-HQ-Vocal-Stems (`data/gender_labels.csv`; Beleg `models/gender_head/train_report_gender_head.json`, val_accuracy 0,5833) — Gender-Kopf | bewusst-verwaist: Konsum offen (D-K3-102-Kontext); Genauigkeit zu schwach für einen Signalpfad |
+| `ohr` | `models/ohr/ohr_prior.json` (`aurik.ohr_prior/2`): logistischer Hör-Prior über 7 Zeugen-Merkmale, gefittet auf 149 A/B-Urteile an Musikstücken (`scripts/ohr_panel.py`, `scripts/ohr_kalibrieren.py`) — **kein neuronales Modell** | Hör-Kalibrierung (kein Signalpfad) |
+| `klassen_koepfe` | `scripts/train_witness_kopf.py` → k398-Regionen je Klasse (`data/klassen_paare/manifest.jsonl`: Musik, clean/schaden, leak-frei); 241 Artefakte inkl. Backups/Sweeps (Fingerabdrücke: `.github/ML_ARTIFACT_FINGERPRINTS.md`) — Reparatur-Köpfe | Kandidaten hinter `use_witness_kopf_*` (Default AUS, §4-Träger D-K3-114…D-K3-123) |
+| `witness_clicks` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_clicks/report.json` (Seed 42, n_train 2412, Holdout-AUC 0,9995, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_clipping` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_clipping/report.json` (Seed 42, n_train 18, Holdout-AUC 1,0000, Gate bestanden — dünne Datenbasis) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_dropout_head_contact` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_dropout_head_contact/report.json` (Seed 42, n_train 30, Holdout-AUC 0,7473, Gate verfehlt: Holdout-AUC < 0,80) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_dropout_oxide` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_dropout_oxide/report.json` (Seed 42, n_train 186, Holdout-AUC 1,0000, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_dropouts` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_dropouts/report.json` (Seed 42, n_train 924, Holdout-AUC 1,0000, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_dynamic_compression_excess` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_dynamic_compression_excess/report.json` (Seed 42, n_train 180, Holdout-AUC 1,0000, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_hum` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_hum/report.json` (Seed 42, n_train 58, Holdout-AUC 1,0000, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_jitter_artifacts` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_jitter_artifacts/report.json` (Seed 42, n_train 1998, Holdout-AUC 0,9913, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_phase_rotation` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_phase_rotation/report.json` (Seed 42, n_train 910, Holdout-AUC 1,0000, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_tape_head_clog` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_tape_head_clog/report.json` (Seed 42, n_train 1136, Holdout-AUC 0,9799, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_tape_splice_artifact` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_tape_splice_artifact/report.json` (Seed 42, n_train 102, Holdout-AUC 0,9877, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
+| `witness_wow` | `scripts/train_witness_detektor.py` → k398-Regionen (Musik, clean/schaden, leak-frei); Beleg `models/witness_wow/report.json` (Seed 42, n_train 188, Holdout-AUC 1,0000, Gate bestanden) — Schadens-Witness | Report-only-Zeuge (`backend/core/dsp/witness_detektor.py`) |
 
 ---
 
@@ -184,6 +202,7 @@ ONNX-Artefakte (Encoder, Decoder, Ende-zu-Ende) — deckungsgleich mit
 | `vocos` | Vocos (LibriTTS, Sprache) | Vocoder-Stufe 24 kHz | Signalpfad-Risiko |
 | `vocos_48khz` | `kittn/vocos-mel-48khz-alpha1` — **Sprache, belegt (2026-10-08):** Owner-Aussage in HF-Discussion #2 (2026-04-17) — „mostly podcasts I had scraped, plus VCTK and Expresso" (Sprach-Korpora, **kein Gesang**); Owner warnt selbst: „reconstruction quality is quite poor" (Karte: „Training details: TODO") | Vocoder-Stufe 48 kHz (primär) | **§III.11 (copilot-instructions.md): Sprach-Signalpfad auf Musik/Gesang nur als §V6-Fallback (hat nie Gesang gesehen) — Primär-Rolle offen; Ersatz: BigVGAN-F3 (D-K0-1, C4 ausstehend) oder Gesangs-Finetune** |
 | `versa` | wavlab-speech VERSA (Sprach-Eval-Toolkit) | Verzeichnis = Toolkit; der gleichnamige Aurik-Plugin nutzt **SingMOS Pro** (Gesang) | Namens-Verwechslung (§0) |
+| `mpsenet` | Upstream-Basis (Repo-Kopie, 16 kHz laut `models/mpsenet/best_ckpt/config.json`): `scripts/train_mp_senet_musik.py` Zeile 4 „Originally trained on DNS5 Challenge (speech at 16kHz)"; `scripts/export_mp_senet_onnx.py`: `g_best_vb` = VoiceBank+DEMAND | Herkunftsbeleg zum Musik-Finetune `models/mp_senet/` — kein Produktionskonsument (§G9, eine Quelle) | niedrig (kein Signalpfad) |
 
 ---
 
@@ -199,6 +218,7 @@ ONNX-Artefakte (Encoder, Decoder, Ende-zu-Ende) — deckungsgleich mit
 | `dac` | `dac_44khz` (44,1 kHz = CD-/Musik-Rate) | Musik-inklusive; Inpainting-Conditioning |
 | `hifi_gan` | HiFi-GAN-**Topologie** lokal gemessen (80 Mel-Bänder, [8,8,2,2]/[16,16,4,4] = 256×, Kanäle 128/64 ⇒ 0,93 M Parameter, 22 050 Hz; s. Mess-Block §4a); **kein offizieller Checkpoint** (V1: 512 Kanäle/13,9 M; V2: [4,4,2,2]/[8,8,4,4]) ⇒ §III.13 (copilot-instructions.md): `unbekannt`; die Zuordnung „UNIVERSAL_V1" ist architektur-**widerlegt** | Vocoder-Fallback, `sota_speech_superres.py` — Signalpfad mit **unbelegter** Domäne (Risiko bleibt; §V6 (copilot-instructions.md)-Fallback + §III.13-Beleg offen) |
 | `panns` | AudioSet (PANNs CNN14) | Liefert die 527 Tags für BEATs-Ersatz |
+| `rt60_regressor` | Raumakustik, **weder Musik- noch Sprachkorpus**: `models/rt60_regressor/manifest.json` (`n_rirs` = 1, DFN-Asset `rir_sim_1001_…`, GT-RT60 aus dem Dateinamen) + deterministische synthetische RIRs (`scripts/train_rt60_regressor.py`) | Kandidat hinter `use_rt60_regressor` (Default AUS); Datenbasis dünn (1 RIR, Muster D-K2-5) |
 
 ---
 
@@ -295,6 +315,30 @@ ehrlich als offen dokumentiert (keine Vermutung, §V7 (copilot-instructions.md))
 | Modell | Anmerkung |
 | --- | --- |
 | `nara_wpe` | WPE-Dereverberation ist **unüberwacht** (kein Trainingskorpus) → für Musik **und** Sprache gleichermaßen gültig. **Kein** Domänen-Problem. |
+
+---
+
+## 5a. Domäne `unbekannt` und Verzeichnisse ohne Modellartefakt (Nachtrag 2026-12-03)
+
+> **Anlass (K4-Vollständigkeits-Prüfung, SOTA-Definition je Pfad):** 24
+> Verzeichnisse unter `models/` hatten keine Registry-Zeile (Verstoß gegen
+> „Registry im selben Commit aktualisieren“, §G9 (copilot-instructions.md));
+> 20 davon sind oben (§1/§3/§4) nachgetragen, die übrigen 4 haben **keine**
+> belegbare Trainings-Domäne bzw. kein Modellartefakt — sie werden hier ehrlich
+> geführt (§III.13: `unbekannt`, nie ersatzweise „Sprache"). Maschinell
+> gepinnt durch `scripts/sota_deficit_gate.py` (Prüfung P1: jedes
+> `models/`-Verzeichnis hat eine Registry-Zeile) — die Kopfzahlen in §0 sind der
+> Stand 2026-10-13; alle in §1/§3/§4 nachgetragenen Verzeichnisse sind Musik,
+> Audio-allgemein oder Sprach-**Basis** ohne Signalpfad — kein neuer
+> sprach-trainierter Signalpfad.
+
+| Verzeichnis | Befund (am Artefakt gemessen bzw. Modell-Karte) | Warum nicht belegbar | Rolle |
+| --- | --- | --- | --- |
+| `ear_vae2_upstream` | `checkpoints/ear_vae2.pt` (178,36 M Parameter, SHA `c87215f8…`); `models/ear_vae2_upstream/README.md`: „spectral-domain **music** autoencoder“ (48 kHz Stereo), Gewichte „retrained on publicly available datasets“ | Korpus nicht benannt ⇒ `unbekannt` (deckungsgleich mit D-K0-9) | Herkunfts-/Vergleichsbestand; NO-GO v2 (Hör-Instanz 2026-11-05), v1-Finetune bleibt aktiv |
+| `hubert` | `hubert_model.onnx` (+ `.onnx.data`, 94,37 M Parameter = HuBERT-Base-Größe) | kein lokales Trainings-Skript, keine Modell-Karte, keine SHA-Gleichheit ⇒ `unbekannt` | bewusst-verwaist: Herkunftsbeleg zum RVC-Backbone (`scripts/model_inventory.py`, Verdrahtungs-Audit) |
+| `rvc` | `hubert_base.pt` (94,70 M Parameter, fairseq-Konfiguration ohne Korpus-Feld), `rmvpe.pt` (90,47 M Parameter ≈ `rmvpe/rmvpe.onnx` mit 90,40 M, **nicht** SHA-gleich) | Herkunftsbelege ohne Korpus-Evidenz ⇒ `unbekannt` | kein Produktionskonsument (`backend/core/dsp/voice_conversion.py` nennt RVC nur als Container-Beispiel) |
+| `diffwave_vocal_inpaint` | enthält nur `.train_job.lock` — **kein** Artefakt | kein Modell ⇒ keine Domänen-Aussage | Trainings-Job-Verzeichnis; Zielartefakt `models/diffwave/diffwave_vocal_ft.ckpt` (`scripts/train_diffwave_vocal_inpaint.py`) |
+| `_archive_20261028` | Archiv: `D-K0-4_models_miipher_dit_whisper_denoiser_best` | Archiv, kein deployter Bestand | Beleg zu D-K0-4 (`.github/SOTA_DEFICIT_REGISTER.md`) |
 
 ---
 
