@@ -250,7 +250,13 @@ Priorität C→B→A→D→E/F:
   nice 19, CPU-only, Ausgang `data/gepaarte_messung_20261202_neusystem.jsonl`,
   Log `/tmp/gepaarte_neusystem_0212.log` — ETA ~26–31 h; läuft parallel zum
   BW-V5-Retrain (CPU-Kampagne vs. GPU-Training, RAM-Planung §4b greift).
-  **DRT-12-ABGESCHLOSSEN 2026-12-03** (18/18 Paare, `data/gepaarte_messung_20261202_neusystem.jsonl`):
+  **SWEEP-SEED-123-BEFUND 2026-12-03** (laufend): 1 Voll-Rollback bei
+  "Alexander Ross - Goodbye Bolero (amp_drift)" — viol=False, rollback_triggered=False.
+  Unterschied zum v8-Sweep (seed 42, 0 Rollbacks): anderer Titel-Satz (seed 123).
+  Möglicher neuer Rollback-Pfad bei amp_drift-Material. Nach Sweep-Abschluss
+  forensisch analysieren.
+
+**DRT-12-ABGESCHLOSSEN 2026-12-03** (18/18 Paare, `data/gepaarte_messung_20261202_neusystem.jsonl`):
   14 ok, 4 instabil (Snowmine hum/kompression + 2 weitere — B1≠B2 trotz Cache-Fix,
   neuer Befund). **Aggregat je Rezept (ok-Paare):** wowflutter 3/3 inert (Δ=0),
   clicks 1/3 inert ΔMOS+0.001, dropout 2/3 inert ΔMOS+0.011, hum 1/3 inert
