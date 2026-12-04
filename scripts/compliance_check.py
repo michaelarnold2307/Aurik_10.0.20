@@ -292,6 +292,23 @@ RULES: list[Rule] = [
         ],
         severity="error",
     ),
+    # R22 — §V6 Pegel-Klassen (D-K3-139, Norm-Vorschlag N5):
+    # ML→DSP-Fallback MUSS logger.warning() + Begründung haben (§V6 (copilot-instructions.md)).
+    Rule(
+        id="R22",
+        description=(
+            "§V6 Pegel-Klassen (D-K3-139): ML→DSP-Fallback MUSS logger.warning() + Begründung "
+            "haben (§V6 (copilot-instructions.md): Silent-Failure-Verbot) — Fallback-Pfade ohne "
+            "warning-Log sind verboten"
+        ),
+        pattern=re.compile(r"\b(?:fallback|Ersatzpfad|ersatzpfad)\b"),
+        allow_in=[
+            "tests/",
+            "scripts/",
+            "plugins/_vendor_muq/",
+        ],
+        severity="warning",
+    ),
 ]
 
 # ---------------------------------------------------------------------------
