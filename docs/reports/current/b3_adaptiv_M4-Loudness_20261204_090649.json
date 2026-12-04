@@ -1,0 +1,17 @@
+{
+  "schema": "aurik.adaptiver_staerke_beschluss/1",
+  "stage": "M4-Loudness",
+  "optimal_gs": 1.4296875,
+  "never_worsen": true,
+  "delta_mos_mean": -0.0007999999999997343,
+  "delta_last_mean": -0.0016600000000000059,
+  "n_fenster": 5,
+  "konvergiert": false,
+  "seed": 42,
+  "timestamp": "2026-12-04T09:06:49+0100",
+  "gs_bereich": [
+    0.5,
+    1.5
+  ],
+  "empfehlung": "global_scalar=1.430 fuer M4-Loudness — empfohlen (ΔMOS=-0.0008, ΔDL=-0.0017)"
+}
