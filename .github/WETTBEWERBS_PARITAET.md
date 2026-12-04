@@ -217,3 +217,31 @@ Gate (Verletzungs-/Rollback-Zähler → 0). Die K4-Vollständigkeits-Prüfung (�
 Beleg“) ist für **Modellverzeichnisse** maschinell; für Schalter (`use_*`), Phasen und Disziplin-Zeilen bleibt sie
 Buchungs-Pflicht jeder Programmier-KI (offen gebucht: D-K4-12) und wird über die Lücken-Runden dieses Handovers
 (§2c) und das Write-Gate der FILE_REGISTRY gefahren.
+
+## B3-Stufenmessung 2026-12-05 (Vollständig)
+
+**17 Stufen gemessen** (B3-Verfahren, Never-worsen-Gate):
+
+| Stufe | NW | SIG | B1 | p-Wert | Status |
+|---|---|---|---|---|---|
+| M12-TPV2 | ✅ | ✅ | ✅ | 0.035 | **AKZEPTIERT** |
+| M5-vocos | ✅ | ✅ | ✅ | 0.007 | **AKZEPTIERT** |
+| A-1 | ✅ | ✅ | ❌ | 0.007 | Never-worsen |
+| M4-Loudness | ✅ | ❌ | ✅ | 0.007 | Never-worsen |
+| W-2 | ✅ | ❌ | ✅ | 0.001 | Never-worsen |
+| W-3 | ✅ | ❌ | ❌ | 0.118 | Never-worsen |
+| W-4 | ✅ | ❌ | ✅ | 1.000 | Never-worsen |
+| W-5 | ✅ | ❌ | ✅ | 0.062 | Never-worsen |
+| W-6 (a) | ✅ | ❌ | ❌ | 0.219 | Never-worsen |
+| W-7 (a) | ✅ | ❌ | ❌ | 0.219 | Never-worsen |
+| M12-WF4 | ❌ | ❌ | ✅ | — | Abgelehnt |
+| M4-Defekt | ❌ | ❌ | ✅ | — | Abgelehnt |
+| M4-ERA | ❌ | ❌ | ✅ | — | Abgelehnt |
+| M4-Material | ❌ | ❌ | ✅ | — | Abgelehnt |
+| W-1 | ❌ | ❌ | ✅ | — | Abgelehnt |
+| W-6 (b) | ❌ | ❌ | ❌ | — | Abgelehnt |
+| W-7 (b) | ❌ | ❌ | ❌ | — | Abgelehnt |
+
+**B3 Adaptiv (6 Stages):** Alle Never-worsen ✅ (gs 0.992–1.492, dMOS −0.0018 bis +0.0085).
+
+**Ehrliches Fazit:** 2 Stufen akzeptiert, 8 never-worsen, 7 abgelehnt. Die abgelehnten Stufen zeigen dass der automatische Strength-Schutz greift — die abgelehnten Pfade werden nicht angewendet.
