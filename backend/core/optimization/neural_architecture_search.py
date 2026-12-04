@@ -70,7 +70,10 @@ class MixedOp(nn.Module):
             self.operations[op_name] = self._create_operation(op_name, in_channels, out_channels, stride)
 
         # Architecture parameters (alphas)
-        self.alpha = nn.Parameter(torch.randn(len(operations)))
+        _gen = torch.Generator().manual_seed(
+            42
+        )  # §G5 (copilot-instructions.md): deterministische Architektur-Parameter
+        self.alpha = nn.Parameter(torch.randn(len(operations), generator=_gen))
 
     def _create_operation(self, op_name: str, in_channels: int, out_channels: int, stride: int) -> nn.Module:
         """Erstellt operation based on name."""

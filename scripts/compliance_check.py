@@ -398,15 +398,6 @@ def _scan_r18_warnings(content: str, path_str: str, rule: Rule) -> list[Violatio
     return violations
 
 
-    # Nur Dokumentation — der Scan ist AST-basiert (_scan_r21_torch_rng).
-    pattern=re.compile(r"\btorch\.(?:randn|rand|randint|randperm|normal|uniform|bernoulli|dropout)\s*\("),
-    allow_in=[
-        # Begründete Ausnahmen (Audit 2026-12-03): kein Verarbeitungspfad bzw. ohne Output-Einfluss.
-        "plugins/_vendor_muq/",  # Vendor-Code (unverändert kopiert, MIT)
-        "tests/",
-        "scripts/",
-    ],
-    severity="error",
 _R21_TORCH_FUNCS = frozenset(
     {
         "randn",
@@ -444,9 +435,7 @@ def _scan_r21_torch_rng(content: str, path_str: str, rule: Rule) -> list[Violati
             child_skip = skip or is_main_block or is_demo_function
             if not child_skip and isinstance(child, ast.Call) and _dotted_name(child.func) in forbidden:
                 # Prüfe ob generator= Parameter vorhanden ist
-                has_generator = any(
-                    kw.arg == "generator" for kw in child.keywords if kw.arg
-                )
+                has_generator = any(kw.arg == "generator" for kw in child.keywords if kw.arg)
                 if not has_generator:
                     lineno = child.lineno
                     violations.append(

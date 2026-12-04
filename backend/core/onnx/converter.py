@@ -344,7 +344,8 @@ class ModelSpecificConverter:
 
         # Create dummy input (2 channels, 10 seconds)
         assert torch is not None
-        dummy_input = torch.randn(1, 2, sample_rate * 10)
+        _gen = torch.Generator().manual_seed(42)  # §G5 (copilot-instructions.md): deterministisches Dummy-Input
+        dummy_input = torch.randn(1, 2, sample_rate * 10, generator=_gen)
 
         success = converter.convert(
             pytorch_model=model,
@@ -374,7 +375,8 @@ class ModelSpecificConverter:
 
         # DCCRN expects mono audio
         assert torch is not None
-        dummy_input = torch.randn(1, 1, sample_rate * 5)
+        _gen = torch.Generator().manual_seed(42)  # §G5 (copilot-instructions.md): deterministisches Dummy-Input
+        dummy_input = torch.randn(1, 1, sample_rate * 5, generator=_gen)
 
         success = converter.convert(
             pytorch_model=model, output_path=output_path, sample_input=dummy_input, validate=True

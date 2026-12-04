@@ -12,7 +12,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-
 # Parametrisierte Sweep-Längen: 0, 1, 100, n_fft-1 (unter n_fft)
 SWEEP_LENGTHS = [0, 1, 100, 2047]  # 2047 = n_fft-1 für n_fft=2048
 
@@ -23,6 +22,7 @@ class TestPsychoacousticsShortAudio:
     @pytest.mark.parametrize("n_samples", SWEEP_LENGTHS)
     def test_stft_short_audio_no_crash(self, n_samples: int) -> None:
         from backend.core.dsp.psychoacoustics import compute_specific_loudness_zwicker
+
         audio = np.zeros(max(1, n_samples), dtype=np.float32)
         try:
             result = compute_specific_loudness_zwicker(audio, 48000)
@@ -39,6 +39,7 @@ class TestKeyEstimationShortAudio:
     @pytest.mark.parametrize("n_samples", SWEEP_LENGTHS)
     def test_stft_short_audio_no_crash(self, n_samples: int) -> None:
         from backend.core.dsp.key_estimation import estimate_key_krumhansl
+
         audio = np.zeros(max(1, n_samples), dtype=np.float32)
         try:
             result = estimate_key_krumhansl(audio, 48000)
@@ -53,6 +54,7 @@ class TestSpectralGateShortAudio:
     @pytest.mark.parametrize("n_samples", SWEEP_LENGTHS)
     def test_stft_short_audio_no_crash(self, n_samples: int) -> None:
         from backend.core.dsp.spectral_gate import gate_audio
+
         audio = np.zeros(max(1, n_samples), dtype=np.float32)
         try:
             result = gate_audio(audio, 48000)
@@ -69,6 +71,7 @@ class TestTransientEnergyShortAudio:
     @pytest.mark.parametrize("n_samples", SWEEP_LENGTHS)
     def test_stft_short_audio_no_crash(self, n_samples: int) -> None:
         from backend.core.musical_goals.transient_energy_metric import get_transient_energy_metric
+
         metric = get_transient_energy_metric()
         audio = np.zeros(max(1, n_samples), dtype=np.float32)
         try:

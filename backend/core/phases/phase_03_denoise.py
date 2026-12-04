@@ -2888,12 +2888,13 @@ class DenoisePhase(PhaseInterface):
         # durchgelassen. In defektfreien/Gesangs-Regionen (Envelope→0.0)
         # bleibt das Original erhalten → kein unnötiger Kollateralschaden.
         _strength_env = kwargs.get("strength_envelope")
-        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13)
+        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13 (copilot-instructions.md) (copilot-instructions.md))
         _smr_db = kwargs.get("smr_db")
         _schutz = kwargs.get("schutz")
         if _strength_env is not None and _smr_db is not None and _schutz is not None:
             try:
                 from backend.core.dsp.section_strength_envelope import apply_smr_feedforward
+
                 _strength_env = apply_smr_feedforward(_strength_env, _smr_db, _schutz)
             except Exception as _smr_exc:  # pylint: disable=broad-except
                 logger.debug("Verarbeitungsschritt03 D-K3-111 SMR-FF nicht blockierend: %s", _smr_exc)

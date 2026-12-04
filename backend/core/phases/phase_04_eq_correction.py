@@ -686,7 +686,7 @@ class EQCorrectionPhase(PhaseInterface):
         else:
             adjusted_curve = params["eq_curve"]  # type: ignore[assignment]
 
-        # §Lücke-E MicrophoneSignature Protection-EQ: Authentischen Mic-Charakter schützen.
+        # Lücke-E MicrophoneSignature Protection-EQ: Authentischen Mic-Charakter schützen.
         # mic_signature ist via _restoration_context in kwargs → verhindert EQ-Überkorrektur
         # am charakteristischen Präsenz-Peak und Nahbesprechungseffekt.
         _mic_sig_p04 = kwargs.get("mic_signature")
@@ -707,7 +707,7 @@ class EQCorrectionPhase(PhaseInterface):
                         if _freq_p04 <= _prox_hz_p04 and adjusted_curve[_freq_p04] < -0.5:
                             adjusted_curve[_freq_p04] = -0.5
                 logger.debug(
-                    "§Lücke-E MicChar: %s Schutz aktiv, priority=%s",
+                    "Lücke-E MicChar: %s Schutz aktiv, priority=%s",
                     getattr(_mic_sig_p04, "detected_mic", "?"),
                     _prot_priority_p04,
                 )
@@ -813,7 +813,7 @@ class EQCorrectionPhase(PhaseInterface):
         except Exception as _pm_exc:
             logger.debug("Verarbeitungsschritt04 masking clamp nicht blockierend: %s", _pm_exc)
 
-        # §C7 Spectral Optimal Transport — optional post-EQ spectral alignment.
+        # C7 Spectral Optimal Transport — optional post-EQ spectral alignment.
         # Applies a minimal 1D Wasserstein transport (exact in 1D: cumsum-inverse) to
         # gently nudge the post-EQ spectrum toward the material+era reference spectral
         # profile.  Strength ≤ 0.25 × effective_strength (advisory, non-gate-sensitive).
@@ -832,7 +832,7 @@ class EQCorrectionPhase(PhaseInterface):
                 )
                 _sot_applied = True
         except Exception as _sot_exc:
-            logger.debug("§C7 Spectral-OT nicht blockierend: %s", _sot_exc)
+            logger.debug("C7 Spectral-OT nicht blockierend: %s", _sot_exc)
 
         # §V24 (Spec-Vintage-Guard) Spektralfarbe-Prüfung nach EQ (§2.74, non-blocking WARNING)
         try:
@@ -849,7 +849,7 @@ class EQCorrectionPhase(PhaseInterface):
                 "§V24 (Spec-Vintage-Guard) Verarbeitungsschritt_04 spectral_color nicht blockierend: %s", _sc_exc_p04
             )
 
-        # §V26 Onset-Schutz nach EQ (§2.77, non-blocking)
+        # V26 Onset-Schutz nach EQ (§2.77, non-blocking)
         try:
             from backend.core.dsp.onset_guard import (  # pylint: disable=import-outside-toplevel
                 apply_onset_protection_mask as _opm_p04,
@@ -857,16 +857,17 @@ class EQCorrectionPhase(PhaseInterface):
 
             result_audio = _opm_p04(audio, result_audio, None, max_delta_db=1.5)
         except Exception as _opm_exc_p04:
-            logger.debug("§V26 Verarbeitungsschritt_04 onset_guard nicht blockierend: %s", _opm_exc_p04)
+            logger.debug("V26 Verarbeitungsschritt_04 onset_guard nicht blockierend: %s", _opm_exc_p04)
 
         # §2.71 Strength-Envelope: Chirurgische EQ nur in Defekt-Regionen
         _strength_env = kwargs.get("strength_envelope")
-        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13)
+        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13 (copilot-instructions.md))
         _smr_db = kwargs.get("smr_db")
         _schutz = kwargs.get("schutz")
         if _strength_env is not None and _smr_db is not None and _schutz is not None:
             try:
                 from backend.core.dsp.section_strength_envelope import apply_smr_feedforward
+
                 _strength_env = apply_smr_feedforward(_strength_env, _smr_db, _schutz)
             except Exception as _smr_exc:  # pylint: disable=broad-except
                 logger.debug("D-K3-111 SMR-FF nicht blockierend: %s", _smr_exc)
@@ -942,7 +943,7 @@ class EQCorrectionPhase(PhaseInterface):
         strength: float,
         transfer_chain: list[str] | None = None,
     ) -> np.ndarray:
-        """§C7 Spectral Optimal Transport — 1D Wasserstein spectral alignment.
+        """C7 Spectral Optimal Transport — 1D Wasserstein spectral alignment.
 
         Computes the exact 1D Wasserstein transport between the post-EQ power
         spectral density and a reference material+era profile, then applies
@@ -999,7 +1000,7 @@ class EQCorrectionPhase(PhaseInterface):
 
         # Build current vs reference band energies and compute transport correction
         eq_corrections: dict[str, float] = {}
-        # §v10.127 Depth-aware bass: tiefere Ketten verlieren mehr Bass →
+        # §v10.127 (copilot-instructions.md) Depth-aware bass: tiefere Ketten verlieren mehr Bass →
         # erlaube stärkere Korrektur im Bass-Band.
         _td_p04 = len(transfer_chain) if transfer_chain else 0
         _bass_depth_factor = float(np.clip(1.0 + max(0, _td_p04 - 2) * 0.25, 1.0, 2.0))
@@ -1011,10 +1012,10 @@ class EQCorrectionPhase(PhaseInterface):
             ref_delta_db = ref_profile.get(band_name, 0.0)
             # Transport correction: nudge current energy toward reference
             correction_db = ref_delta_db - current_energy_db
-            # §v10.127: Bass-Korrektur mit Depth-Faktor verstärken
+            # §v10.127 (copilot-instructions.md): Bass-Korrektur mit Depth-Faktor verstärken
             if band_name == "bass" and _td_p04 >= 3:
                 correction_db *= _bass_depth_factor
-            # §v10.127 Adaptive Bass-Restoration: Statt hartem ±3dB-Cap den
+            # §v10.127 (copilot-instructions.md) Adaptive Bass-Restoration: Statt hartem ±3dB-Cap den
             # tatsächlichen Bass-Verlust messen und proportional korrigieren.
             # Kassetten mit 4 Generationen haben oft 10-20 dB Bass-Defizit —
             # ein 3dB-Cap macht die Korrektur wirkungslos.
@@ -1061,7 +1062,7 @@ class EQCorrectionPhase(PhaseInterface):
                         lp = _safe_sosfiltfilt04(sos, result[ch])
                         result[ch] = lp * gain_lin + (result[ch] - lp)
         except Exception as _filter_exc:
-            logger.debug("§C7 Spectral-OT filter nicht blockierend: %s", _filter_exc)
+            logger.debug("C7 Spectral-OT filter nicht blockierend: %s", _filter_exc)
             return np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)  # type: ignore[no-any-return]
 
         result = np.nan_to_num(result, nan=0.0, posinf=0.0, neginf=0.0)
@@ -1382,7 +1383,7 @@ class EQCorrectionPhase(PhaseInterface):
         # Apply filter
         if audio.ndim == 2:
             filtered = np.zeros_like(audio)
-            # §v10.31: channels-aware per-channel filtering. Pipeline audio is
+            # §v10.31 (copilot-instructions.md): channels-aware per-channel filtering. Pipeline audio is
             # channels-first (2,N). Use correct axis for each format.
             if audio.shape[0] == 2 and audio.shape[1] > 2:
                 # channels-first (2, N): filter along axis 1 (samples)

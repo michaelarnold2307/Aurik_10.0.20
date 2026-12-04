@@ -37,8 +37,9 @@ class DummyMusicDataset(torch.utils.data.Dataset):
         return self.n
 
     def __getitem__(self, idx):
-        x = torch.randn(1, 44100 * 5)  # 5 Sekunden Mono
-        y = x + 0.01 * torch.randn_like(x)  # Ziel: Clean + kleine Störung
+        _gen = torch.Generator().manual_seed(idx % (2**31))  # §G5 (copilot-instructions.md): deterministisch pro Sample
+        x = torch.randn(1, 44100 * 5, generator=_gen)  # 5 Sekunden Mono
+        y = x + 0.01 * torch.randn(1, 44100 * 5, generator=_gen)  # Ziel: Clean + kleine Störung
         return x, y
 
 

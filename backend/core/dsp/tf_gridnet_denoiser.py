@@ -9,7 +9,7 @@ Default (§III.9 (copilot-instructions.md): kleine lokale Modelle bevorzugen).
 Vertrag:
     - Flag: ``backend.core.music_model_flags.use_tf_gridnet_quality`` (SOTA-M9,
       vorhanden, Default False). False ⇒ keine Verhaltensänderung. Aktivierung
-      erst nach Never-worsen-Gate + Hörordnungs-Sign-off (§v10.802
+      erst nach Never-worsen-Gate + Hörordnungs-Sign-off (§v10.802 (copilot-instructions.md)
       (copilot-instructions.md)).
     - ONNX-Modell (optional): models/tf_gridnet/tf_gridnet_quality.onnx.
       Input ``log_mag`` float32 (1, F, T) mit F = N_FFT//2+1 und
@@ -174,7 +174,7 @@ def _synthesis(spec: np.ndarray, ctx: dict[str, int]) -> np.ndarray:
     return res_ola
 
 
-# ── Never-worsen-Harness (§v10.26) ───────────────────────────────────────────
+# ── Never-worsen-Harness (§v10.26 (.github/specs/v10.26_autonomer_never_worsen_arbiter.md)) ───────────────────────────────────────────
 
 
 def default_quality_scorer(mono: np.ndarray, sample_rate: int) -> float:
@@ -182,7 +182,7 @@ def default_quality_scorer(mono: np.ndarray, sample_rate: int) -> float:
 
     Kombiniert Pegel (RMS), HF-Erhalt (Brillanz) und Crest-Faktor (Transienten).
     Bewusst grob: die finale Abnahme läuft über das Never-worsen-Gate plus
-    Hörordnungs-Sign-off (§v10.802 (copilot-instructions.md)).
+    Hörordnungs-Sign-off (§v10.802 (copilot-instructions.md) (copilot-instructions.md)).
     """
     x = np.nan_to_num(np.asarray(mono, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
     if x.size == 0:
@@ -210,7 +210,7 @@ def never_worsen_select(
     scorer: Callable[[np.ndarray, int], float] | None = None,
     margin: float = NEVER_WORSEN_MARGIN,
 ) -> np.ndarray:
-    """Liefert den Kandidaten — oder bit-identisch die Eingabe (§V6-Warning).
+    """Liefert den Kandidaten — oder bit-identisch die Eingabe (§V6 (VERBOTEN.md)-Warning).
 
     Args:
         input_audio:  Referenz (Layout beliebig, wie beim Denoiser).
@@ -398,7 +398,7 @@ class TFGridNetDenoiser:
 
         Args:
             audio: (N,), (2, N) oder (N, 2) float; Layout bleibt erhalten.
-            sample_rate: 48 kHz erwartet (Vertrag), sonst None (§V6-Warning).
+            sample_rate: 48 kHz erwartet (Vertrag), sonst None (§V6 (VERBOTEN.md)-Warning).
             scorer: optionaler Never-worsen-Proxy (ersetzt den Konstruktor-Wert).
         """
         if not self.is_available():
@@ -466,7 +466,7 @@ def get_tf_gridnet_denoiser() -> TFGridNetDenoiser:
     return _tfg_singleton
 
 
-# ── Quality-Mode-Stufe (Flag-Gate, §V6-Fallback) ──────────────────────────────
+# ── Quality-Mode-Stufe (Flag-Gate, §V6 (VERBOTEN.md)-Fallback) ──────────────────────────────
 
 
 def apply_tf_gridnet_quality_stage(
@@ -558,7 +558,8 @@ def build_tf_gridnet_model(n_freq: int = N_FFT // 2 + 1, hidden: int = 64, n_blo
     class TFGridNetClassModel(nn.Module):
         def __init__(self, freq_bins: int, hidden_dim: int, blocks: int) -> None:
             super().__init__()
-            self.freq_emb = nn.Parameter(torch.randn(freq_bins, hidden_dim) * 0.02)
+            _gen = torch.Generator().manual_seed(42)  # §G5 (copilot-instructions.md): deterministische Initialisierung
+            self.freq_emb = nn.Parameter(torch.randn(freq_bins, hidden_dim, generator=_gen) * 0.02)
             self.in_proj = nn.Linear(1, hidden_dim)
             layers: list[nn.Module] = []
             for i in range(blocks):

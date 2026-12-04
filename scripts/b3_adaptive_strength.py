@@ -140,7 +140,6 @@ def staerke_messen(
     seed: int,
 ) -> dict:
     """Misst eine Stärkestufe blind: AN bei gegebenem global_scalar vs. AUS."""
-    rng = random.Random(f"{seed}:{name}:{gs:.3f}")
     paare: list[dict] = []
     mos_an, mos_aus = [], []
     last_an, last_aus = [], []

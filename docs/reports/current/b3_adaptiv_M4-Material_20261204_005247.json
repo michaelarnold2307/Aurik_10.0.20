@@ -4,14 +4,11 @@
   "optimal_gs": 1.4921875,
   "never_worsen": true,
   "delta_mos_mean": 0.00846000000000018,
-  "delta_last_mean": -3.999999999998449e-05,
+  "delta_last_mean": -3.999999999998449e-5,
   "n_fenster": 5,
   "konvergiert": false,
   "seed": 42,
   "timestamp": "2026-12-04T00:52:47+0100",
-  "gs_bereich": [
-    0.5,
-    1.5
-  ],
+  "gs_bereich": [0.5, 1.5],
   "empfehlung": "global_scalar=1.492 fuer M4-Material — empfohlen (ΔMOS=+0.0085, ΔDL=-0.0000)"
 }

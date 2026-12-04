@@ -119,11 +119,14 @@ class AudioRestorationDataset(Dataset):
         degraded_path, clean_path = self.audio_pairs[idx]
 
         # Load actual audio files using soundfile (SOTA)
+        _gen = torch.Generator().manual_seed(
+            42
+        )  # §G5 (copilot-instructions.md): deterministischer Ersatzpfad (vor try, damit except ihn kennt)
         try:
             if not _HAS_SOUNDFILE or sf is None:
                 logger.warning("soundfile nicht verfügbar — Ersatzpfad auf synthetische Daten")
-                degraded_audio = torch.randn(1, self.samples)
-                clean_audio = torch.randn(1, self.samples)
+                degraded_audio = torch.randn(1, self.samples, generator=_gen)
+                clean_audio = torch.randn(1, self.samples, generator=_gen)
             else:
                 # Load real audio at native sample rate, then resample to target SR
                 deg_data, deg_sr = sf.read(str(degraded_path), dtype="float32", always_2d=True)
@@ -172,8 +175,8 @@ class AudioRestorationDataset(Dataset):
                 clean_path,
                 e,
             )
-            degraded_audio = torch.randn(1, self.samples)
-            clean_audio = torch.randn(1, self.samples)
+            degraded_audio = torch.randn(1, self.samples, generator=_gen)
+            clean_audio = torch.randn(1, self.samples, generator=_gen)
 
         if self.normalize:
             max_deg = degraded_audio.abs().max() + 1e-8

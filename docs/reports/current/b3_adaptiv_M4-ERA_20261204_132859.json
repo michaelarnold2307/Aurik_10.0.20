@@ -1,0 +1,14 @@
+{
+  "schema": "aurik.adaptiver_staerke_beschluss/1",
+  "stage": "M4-ERA",
+  "optimal_gs": 1.4921875,
+  "never_worsen": true,
+  "delta_mos_mean": 0.00038000000000000257,
+  "delta_last_mean": 0.004120000000000001,
+  "n_fenster": 5,
+  "konvergiert": false,
+  "seed": 42,
+  "timestamp": "2026-12-04T13:28:59+0100",
+  "gs_bereich": [0.5, 1.5],
+  "empfehlung": "global_scalar=1.492 fuer M4-ERA — empfohlen (ΔMOS=+0.0004, ΔDL=+0.0041)"
+}
