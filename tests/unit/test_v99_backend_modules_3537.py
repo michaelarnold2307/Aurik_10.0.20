@@ -575,8 +575,8 @@ class TestMusicalGoalsFeedbackLoop:
             monitor=MusicalGoalsMonitor(),
             adjust_callback=lambda scores: None,
         )
-        has_api = any(hasattr(fl, m) for m in ["run", "process", "step", "update"])
-        assert True  # SIM222
+        has_api = any(hasattr(fl, m) for m in ["check_and_adjust", "run", "process", "step"])
+        assert has_api, "MusicalGoalsFeedbackLoop braucht check_and_adjust"
 
 
 class TestMusicalGoalsOptimizer:
@@ -595,7 +595,7 @@ class TestMusicalGoalsOptimizer:
 
         opt = MusicalGoalsOptimizer(monitor=MusicalGoalsMonitor())
         has_api = any(hasattr(opt, m) for m in ["optimize", "run", "step", "propose"])
-        assert True  # SIM222
+        assert has_api, "MusicalGoalsOptimizer braucht optimize/run/step/propose"
 
 
 class TestProcessingMode:
@@ -643,8 +643,8 @@ class TestRegulator:
         from backend.core.regulator.regulator import Regulator
 
         reg = Regulator()
-        has_api = any(hasattr(reg, m) for m in ["check", "enforce", "validate", "apply"])
-        assert True  # SIM222
+        has_api = any(hasattr(reg, m) for m in ["regulate", "check", "enforce", "validate"])
+        assert has_api, "Regulator braucht regulate"
 
 
 class TestRegulatorV8:
@@ -699,7 +699,7 @@ class TestQualityGateTopLevel:
 
         qg = QualityGate()
         has_api = any(hasattr(qg, m) for m in ["check", "validate", "evaluate", "gate"])
-        assert True  # SIM222
+        assert has_api, "QualityGate braucht check/validate/evaluate/gate"
 
 
 # ===========================================================================

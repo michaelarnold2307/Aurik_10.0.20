@@ -166,7 +166,7 @@ class TestCoreIADReexport:
         detector = IntroducedArtifactDetector()
         result = detector.detect(original, restored, sr=48000)
         # Könnte verschiedene Namen haben
-        assert True  # SIM222
+        assert result is not None, "detect() muss Ergebnis liefern"
 
     def test_19_stereo_input_no_crash(self):
         """Stereo-Input → kein Absturz."""
