@@ -269,6 +269,24 @@ RULES: list[Rule] = [
         ],
         severity="error",
     ),
+    # R21 — torch-RNG im Verarbeitungspfad (Determinismus, §G5 (copilot-instructions.md))
+    Rule(
+        id="R21",
+        description=(
+            "torch.<fn>() ohne generator= im Verarbeitungspfad verboten (§G5 (copilot-instructions.md): "
+            "Zufall mit fixem Seed, pro Session — nicht global) — torch.Generator mit fixem Seed verwenden; "
+            "Aufrufe unter `if __name__ == '__main__'` und in Test-/Demo-Funktionen sind ausgenommen"
+        ),
+        # Nur Dokumentation — der Scan ist AST-basiert (_scan_r21_torch_rng).
+        pattern=re.compile(r"\btorch\.(?:randn|rand|randint|randperm|normal|uniform|bernoulli|dropout)\s*\("),
+        allow_in=[
+            # Begründete Ausnahmen (Audit 2026-12-03): kein Verarbeitungspfad bzw. ohne Output-Einfluss.
+            "plugins/_vendor_muq/",  # Vendor-Code (unverändert kopiert, MIT)
+            "tests/",
+            "scripts/",
+        ],
+        severity="error",
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -377,6 +395,73 @@ def _scan_r18_warnings(content: str, path_str: str, rule: Rule) -> list[Violatio
                 description=rule.description,
             )
         )
+    return violations
+
+
+    # Nur Dokumentation — der Scan ist AST-basiert (_scan_r21_torch_rng).
+    pattern=re.compile(r"\btorch\.(?:randn|rand|randint|randperm|normal|uniform|bernoulli|dropout)\s*\("),
+    allow_in=[
+        # Begründete Ausnahmen (Audit 2026-12-03): kein Verarbeitungspfad bzw. ohne Output-Einfluss.
+        "plugins/_vendor_muq/",  # Vendor-Code (unverändert kopiert, MIT)
+        "tests/",
+        "scripts/",
+    ],
+    severity="error",
+_R21_TORCH_FUNCS = frozenset(
+    {
+        "randn",
+        "rand",
+        "randint",
+        "randperm",
+        "normal",
+        "uniform",
+        "bernoulli",
+        "dropout",
+    }
+)
+_R21_DEMO_NAME_RE = re.compile(r"(^|_)(test|demo|example|selftest|self_test|smoke|benchmark|sanity|main)($|_)", re.I)
+
+
+def _scan_r21_torch_rng(content: str, path_str: str, rule: Rule) -> list[Violation]:
+    """Torch-RNG-Aufrufe ohne ``generator=`` im Verarbeitungspfad.
+
+    Unparsbare Quelle meldet R18 bereits fail-closed — hier kein Doppelalarm.
+    """
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return []
+    lines = content.splitlines()
+    forbidden = {f"torch.{fn}" for fn in _R21_TORCH_FUNCS}
+    violations: list[Violation] = []
+
+    def visit(node: ast.AST, skip: bool) -> None:
+        for child in ast.iter_child_nodes(node):
+            is_main_block = isinstance(child, ast.If) and _is_main_guard(child)
+            is_demo_function = isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and bool(
+                _R21_DEMO_NAME_RE.search(child.name)
+            )
+            child_skip = skip or is_main_block or is_demo_function
+            if not child_skip and isinstance(child, ast.Call) and _dotted_name(child.func) in forbidden:
+                # Prüfe ob generator= Parameter vorhanden ist
+                has_generator = any(
+                    kw.arg == "generator" for kw in child.keywords if kw.arg
+                )
+                if not has_generator:
+                    lineno = child.lineno
+                    violations.append(
+                        Violation(
+                            rule_id=rule.id,
+                            severity=rule.severity,
+                            file=path_str,
+                            line=lineno,
+                            text=lines[lineno - 1].rstrip() if lineno <= len(lines) else "",
+                            description=rule.description,
+                        )
+                    )
+            visit(child, child_skip)
+
+    visit(tree, False)
     return violations
 
 
@@ -496,6 +581,10 @@ def scan_file(path: Path, rules: list[Rule], check_fstrings: bool = True) -> lis
 
         if rule.id == "R20":
             violations.extend(_scan_r20_global_rng(content, path_str, rule))
+            continue
+
+        if rule.id == "R21":
+            violations.extend(_scan_r21_torch_rng(content, path_str, rule))
             continue
 
         for lineno, line in enumerate(lines, start=1):
