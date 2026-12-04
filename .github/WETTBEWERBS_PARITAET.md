@@ -209,9 +209,11 @@ Panel-Abhängigkeiten sind dokumentierte Status (`NICHT_MESSBAR`,
 Register-Status), keine Ausnahme von der Pflicht („Ehrliche Reichweite“ oben).
 
 **Durchsetzung (Ist-Stand, maschinell gepinnt):** Paritäts-Gate für dieses
-Register, `scripts/sota_deficit_gate.py` für das Defizit-Register,
-§III.13-Fingerprint-Pflicht für alle deployten Artefakte, Wohlklang-System-
-Gate (Verletzungs-/Rollback-Zähler → 0). Die K4-Vollständigkeits-Prüfung
-(„jeder Produktionspfad hat Zeile oder Beleg“) ist Buchungs-Pflicht jeder
-Programmier-KI und wird über die Lücken-Runden dieses Handovers (§2c) und
-das Write-Gate der FILE_REGISTRY gefahren.
+Register, `scripts/sota_deficit_gate.py` für das Defizit-Register **und seit 2026-12-03 für die
+Pfad-Vollständigkeit der Modellverzeichnisse (P1 Domänen-Zeile, P2 Fingerabdruck)**,
+§III.13-Fingerprint-Pflicht für alle deployten Artefakte (inkl. External-Data-Gewichte), Compliance-Regel
+R20 (kein globaler Zufall, §G5), Wohlklang-System-
+Gate (Verletzungs-/Rollback-Zähler → 0). Die K4-Vollständigkeits-Prüfung („jeder Produktionspfad hat Zeile oder
+Beleg“) ist für **Modellverzeichnisse** maschinell; für Schalter (`use_*`), Phasen und Disziplin-Zeilen bleibt sie
+Buchungs-Pflicht jeder Programmier-KI (offen gebucht: D-K4-12) und wird über die Lücken-Runden dieses Handovers
+(§2c) und das Write-Gate der FILE_REGISTRY gefahren.

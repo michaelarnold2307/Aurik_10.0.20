@@ -1,15 +1,49 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-03 19:36 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `a90b74a1`, Stand: 2026-12-04 02:18 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
 
 | Status | Pfad | Art |
 |---|---|---|
+| M | `.github/FILE_REGISTRY.md` | modifiziert |
+| M | `.github/ML_ARTIFACT_FINGERPRINTS.md` | modifiziert |
+| M | `.github/ML_MODEL_DOMAIN_REGISTRY.md` | modifiziert |
 | M | `.github/SOTA_DEFICIT_REGISTER.md` | modifiziert |
+| M | `.github/WETTBEWERBS_PARITAET.md` | modifiziert |
+| M | `AGENTS.md` | modifiziert |
+| M | `backend/core/bark_scale_processor.py` | modifiziert |
+| M | `backend/core/dsp/ki_inpainting.py` | modifiziert |
+| M | `backend/core/dsp/psychoacoustics.py` | modifiziert |
 | M | `backend/core/dsp/section_strength_envelope.py` | modifiziert |
-| ?? | `docs/reports/current/2026-12-03_wohlklang_ordnungs_sweep.jsonl` | ungetrackt |
+| M | `backend/core/lyrics_guided_enhancement.py` | modifiziert |
+| M | `backend/core/musical_quality_assurance.py` | modifiziert |
+| M | `backend/core/naturalness_optimizer.py` | modifiziert |
+| M | `backend/core/phases/phase_32_mono_to_stereo.py` | modifiziert |
+| M | `backend/core/phases/phase_42_vocal_enhancement.py` | modifiziert |
+| M | `backend/core/reference_track_calibrator.py` | modifiziert |
+| M | `backend/core/regulator/mastering.py` | modifiziert |
+| M | `backend/core/startup_model_check.py` | modifiziert |
+| M | `backend/core/unified_restorer_v3.py` | modifiziert |
+| M | `docs/SOTA_HANDOVER.md` | modifiziert |
+| A | `docs/reports/current/2026-12-03_sota_pfad_inventur.md` | neu |
+| M | `plugins/audioldm2_plugin.py` | modifiziert |
+| M | `plugins/bw_reconstructor_plugin.py` | modifiziert |
+| M | `plugins/diffwave_plugin.py` | modifiziert |
+| M | `reports/spec_drift_baseline.json` | modifiziert |
+| M | `scripts/compliance_check.py` | modifiziert |
+| M | `scripts/model_artifact_probe.py` | modifiziert |
+| M | `scripts/sota_deficit_gate.py` | modifiziert |
+| M | `tests/normative/test_combined_ml_memory_budget.py` | modifiziert |
+| A | `tests/normative/test_no_silent_exception_failures.py` | neu |
+| M | `tests/normative/test_sota_deficit_gate.py` | modifiziert |
+| A | `tests/unit/test_global_rng_determinism.py` | neu |
+| A | `tests/unit/test_model_artifact_probe.py` | neu |
+| M | `tests/unit/test_phase_32_mono_to_stereo.py` | modifiziert |
+| M | `tests/unit/test_sota_gap_fixes_2026_05.py` | modifiziert |
+| M | `tests/unit/test_v10_fix_regression_gate.py` | modifiziert |
+| M | `tests/unit/test_verboten_linter_compliance.py` | modifiziert |
 
 ## Entscheidungen
 

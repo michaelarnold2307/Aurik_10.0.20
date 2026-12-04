@@ -212,6 +212,27 @@ Priorität C→B→A→D→E/F:
 
 ## 3. Zustand & Wiederherstellung nach Abbruch/Reboot
 
+**Stand 2026-12-03 (K4-Vollständigkeits-Runde, Auftrag „Pfade, die nicht SOTA sind und gerade nicht
+bearbeitet werden“; Bericht `docs/reports/current/2026-12-03_sota_pfad_inventur.md`):**
+- **Befund:** Alle bereits gebuchten offenen Register-Zeilen (34) sind in Arbeit oder an Hör-Sign-off/Panel/
+  Lizenz/GPU gebunden — die autonom schließbaren Lücken lagen in den **ungebuchten** Pfaden (Register D-K3-124…127
+  geschlossen, D-K3-128…130 + D-K4-12 offen gebucht).
+- **Neue maschinelle Prüfungen:** (1) `scripts/sota_deficit_gate.py` P1/P2 — jedes deployte Modellverzeichnis hat
+  Domänen-Zeile (`ML_MODEL_DOMAIN_REGISTRY.md`) + Fingerabdruck (`ML_ARTIFACT_FINGERPRINTS.md`); (2)
+  `scripts/compliance_check.py` **R20** — kein globaler `np.random`-Aufruf im Verarbeitungspfad (§G5); (3)
+  `tests/normative/test_no_silent_exception_failures.py` — 0 `except Exception: pass` ohne Logging.
+- **Betriebsregel Probe:** `scripts/model_artifact_probe.py --dirs <name>` mischt jetzt in
+  `reports/model_artifact_fingerprints.json` (gitignored Merge-Basis) ein; ohne diese Basis bleibt die MD
+  unverändert (Regression Commit `c1501093` überschrieb sie mit 6 von 95 Verzeichnissen). Nach einem neuen
+  `models/<dir>`: `--dirs <dir>` laufen lassen + Domänen-Zeile in `ML_MODEL_DOMAIN_REGISTRY.md`, sonst blockt das Gate.
+- **Produktionsdefekt behoben:** `compute_masking_threshold_iso11172` stürzte bei Audio < `n_fft` ab (NR-Masking-Guard
+  der Phasen 03/18/20/28/29/59); für Eingaben ≥ `n_fft` bit-identisch zu `HEAD` belegt. Offen: Kurz-Audio-Sweep der
+  übrigen 18 `_noverlap`-Dateien (D-K3-130).
+- **Während der laufenden B3-Re-Messung wurde keine klangwirksame Änderung vorgenommen** (Messprozesse importieren
+  den Code je Stufe frisch); die System-Abnahme (Ordnungs-Sweep/B1≡B2) ist für diese Runde bewusst nicht neu gefahren.
+- **Patch-Bump offen (§v10.802):** `backend/core/version.py` bleibt bis zum Abschluss der B3-Re-Messung auf 10.14.0
+  (sonst verteilen sich deren Stufenbelege auf zwei Versionsstände); danach Patch-Bump 10.14.1 + `CHANGELOG.md`-Block.
+
 **Stand 2026-12-02 (Commit `5d153d61`, alle Pre-Commit-Gates grün):**
 - **Commit `5d153d61`:** Ordnungs-Sweep + Dosis-Solver + Phantom-Delta-Fix
   (Wohlklang-Ordnung: §5b.4-Schwellen-Verdrahtung, Rest-Dosierung, Delta-Basis
