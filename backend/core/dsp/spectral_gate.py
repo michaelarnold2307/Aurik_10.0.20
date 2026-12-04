@@ -95,9 +95,14 @@ def _gate_mono(
 
     # STFT-Parameter-Kalibrierung
     n_fft = int(n_fft or min(1024, len(y) // 4))
+    # D-K3-130: n_fft an Signallaenge anpassen (bit-identisch fuer len(y) >= n_fft)
+    # Clamp ZUERST, dann Guard — sonst überschreibt der Guard den Clamp
+    n_fft = min(n_fft, max(1, len(y)))
     # Defensive Guard gegen degenerierende Fenster (nperseg > hop muss gelten):
     if n_fft <= hop_length:
-        n_fft = hop_length + 1
+        n_fft = max(hop_length + 1, 1)
+    # Zweiter Clamp: n_fft darf len(y) nicht uebersteigen
+    n_fft = min(n_fft, max(1, len(y)))
     window = windows.hann(n_fft)
 
     logger.info(

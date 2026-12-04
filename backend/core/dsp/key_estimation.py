@@ -40,11 +40,11 @@ def estimate_key_krumhansl(mono: np.ndarray, sr: int) -> tuple[int, str]:
     from scipy import signal as _sig  # pylint: disable=import-outside-toplevel
 
     arr = np.asarray(mono, dtype=np.float64).ravel()
-    if len(arr) < _MIN_AUDIO_SAMPLES:
-        return (0, "major")  # Default für ultra-kurzes Audio (Bestandsverhalten)
-
+    # D-K3-130: mindestens n_fft Samples fuer STFT
     n_fft = 4096
     hop = 1024
+    if len(arr) < n_fft:
+        return (0, "major")  # Default fuer kurzes Audio (Bestandsverhalten)
     _noverlap = min(n_fft - hop, max(0, n_fft - 1))
     _f, _t, _zxx = _sig.stft(arr, fs=sr, nperseg=n_fft, noverlap=_noverlap, window="hann")
     mag = np.abs(_zxx)
