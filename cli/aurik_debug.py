@@ -33,6 +33,10 @@ Exit-Codes:
 
 from __future__ import annotations
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 import argparse
 import json
 import logging
@@ -326,7 +330,7 @@ Exit-Codes: 0=OK, 1=Goal-Fails, 2=Pipeline-Fehler, 3=Import-Fehler
         summary["worst_phases"] = (
             get_worst_phases(result, n=5) if args.worst_phases == 0 else get_worst_phases(result, n=args.worst_phases)
         )
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        logger.info("%s", json.dumps(summary, ensure_ascii=False, indent=2))
         return 1 if summary.get("goal_fails") else 0
 
     # --- Trace aufbauen ---
@@ -343,11 +347,11 @@ Exit-Codes: 0=OK, 1=Goal-Fails, 2=Pipeline-Fehler, 3=Import-Fehler
 
     # --- Ausgabe wählen ---
     if args.goals_only:
-        print(format_goals_table(result))
+        logger.info("%s", format_goals_table(result))
     elif args.decisions_only:
-        print(format_phase_decisions(trace))
+        logger.info("%s", format_phase_decisions(trace))
     elif args.deltas_only:
-        print(format_goal_deltas(trace))
+        logger.info("%s", format_goal_deltas(trace))
     elif args.worst_phases > 0:
         worst = get_worst_phases(result, n=args.worst_phases)
         print(f"\nDie {args.worst_phases} Phasen mit den größten Goal-Regressionen:")
@@ -358,7 +362,7 @@ Exit-Codes: 0=OK, 1=Goal-Fails, 2=Pipeline-Fehler, 3=Import-Fehler
                 print(f"       {g}: {v:+.4f}")
     else:
         # Vollständiger Bericht
-        print(format_full_report(result))
+        logger.info("%s", format_full_report(result))
 
     # --- Goal-Fails prüfen (Exit-Code) ---
     goal_fails = get_goal_fails(result, goal_gate_mode)

@@ -818,6 +818,8 @@
 | docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md | ACTIVE | docs/reports | ja | — | SOTA-Pfad-Inventur Runde 2 (2026-12-04): Scope-Lücken der §V5/§V6-Gates (Sieben-Gates-Befund), geschlossene Funde (D-K3-131…133), gebuchte offene Pfade (D-K3-134…140, D-K4-13), Dither-Messung (Kleinsignal-Gain, Rauschleistung beider POW-r-Implementierungen) und die Norm-/Spec-Verschärfungsvorschläge N1–N12 mit Belegen. |
 | scripts/dither_abnahme_messung.py | ACTIVE | scripts | ja | — | Dither-Messung, report-only (2026-12-04, D-K3-134, §V5/§III.8): misst `powr_dither.apply_powr_dither` (Primärpfad `AudioExporter`) und `backend/exporter.py::apply_dither` gegen TPDF und nacktes Runden — Fehler-RMS, A-/ATH-gewichtet, Kleinsignal-Gain eines 0,3-LSB-Sinus. Belegt die Zahlen des Registers; die Schwellen des Norm-Vorschlags N4 werden nicht erzwungen. |
 | tests/unit/test_dither_abnahme_messung.py | ACTIVE | tests/unit | ja | — | Pins für das Werkzeug `scripts/dither_abnahme_messung.py` (2026-12-04): TPDF-Referenz, Verlust des Sub-LSB-Anteils bei nacktem Runden, Primär-Kern wird mitgemessen. Sichert das Messwerkzeug, nicht die offene Dither-Abnahme. |
+| scripts/gate_roots.py | ACTIVE | tooling/ci | ja | — | D-K4-13: kanonische Gate-Wurzelliste |
+| tests/unit/test_gate_root_coverage.py | ACTIVE | testing/unit | ja | — | D-K4-13: Meta-Test Gate-Abdeckung |
 
 ## Pflege-Regeln
 

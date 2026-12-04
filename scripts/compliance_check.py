@@ -25,12 +25,17 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Zieldirectories (Produktion) — Tests, Scripts, Models werden nie geprüft
 # ---------------------------------------------------------------------------
+# §G9 (copilot-instructions.md) D-K4-13: kanonische Wurzelliste (scripts/gate_roots.py)
 DEFAULT_SRC_DIRS = [
-    "backend",
-    "core",
-    "plugins",
+    "backend/core",
+    "backend/api",
+    "backend/ml",
+    "backend/semantic",
     "denker",
+    "forensics",
+    "plugins",
     "Aurik10",
+    "cli",
 ]
 
 EXCLUDE_DIRS = {
@@ -85,7 +90,7 @@ RULES: list[Rule] = [
         id="R02",
         description="sf.read() verboten — load_audio_file() aus backend.file_import verwenden",
         pattern=re.compile(r"\bsf\.read\s*\((?!.*BytesIO)"),
-        allow_in=["backend/file_import.py"],  # kanonische Implementierung
+        allow_in=["backend/file_import.py", "aurik_cli"],  # kanonische Implementierung + CLI-Tool
         severity="error",
     ),
     # R03 — soundfile.read() direkt
