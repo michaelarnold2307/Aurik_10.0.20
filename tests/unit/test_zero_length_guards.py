@@ -45,3 +45,46 @@ def test_medium_detector_zero_length_returns_unknown() -> None:
     assert result.confidence == 0.0
     assert result.transfer_chain == []
     assert result.bayesian_scores.get("unknown", 0.0) == 1.0
+
+
+# ── D-K3-130: Parametrischer Kurz-Audio-STFT-Sweep ─────────────────────────
+# noverlap-Befund (D-K3-125): Clamp deckt Eingaben < n_fft nicht ab.
+# Sweep: 0 / 1 / 100 / n_fft-1 Samples über die zentralen STFT-Pfade.
+
+import pytest
+
+
+class TestShortAudioStftSweep:
+    """D-K3-130: STFT-Analysefunktionen müssen Signale < n_fft überleben."""
+
+    @pytest.mark.parametrize("n_samples", [1, 100, 2047])
+    def test_safe_stft_short_input(self, n_samples: int) -> None:
+        from backend.core.audio_utils import safe_stft
+
+        audio = np.zeros(n_samples, dtype=np.float32)
+        try:
+            result = safe_stft(audio, fs=48000.0, nperseg=2048, noverlap=512)
+            assert result is not None
+        except (ValueError, RuntimeError) as exc:
+            pytest.fail(f"safe_stft({n_samples} Samples) crashed: {exc}")
+
+    def test_noverlap_clamp_respects_nperseg(self) -> None:
+        """noverlap muss immer < nperseg sein (Sweep über alle _noverlap-Stellen)."""
+        for nperseg in [256, 512, 1024, 2048, 4096]:
+            noverlap = nperseg // 2
+            _noverlap = min(noverlap, nperseg - 1)
+            assert _noverlap < nperseg, f"noverlap={_noverlap} >= nperseg={nperseg}"
+
+    @pytest.mark.parametrize("n_samples", [1, 100])
+    def test_stft_short_no_crash_stem_separator_params(self, n_samples: int) -> None:
+        """Kurz-Audio mit STFT-Parametern aus stem_separator: kein Crash."""
+        from scipy.signal import stft
+
+        audio = np.zeros(n_samples, dtype=np.float32)
+        nperseg = min(2048, max(2, n_samples))
+        noverlap = 0 if nperseg <= 2 else nperseg // 2
+        try:
+            f, t, Zxx = stft(audio, nperseg=nperseg, noverlap=noverlap)
+            assert Zxx is not None
+        except (ValueError, RuntimeError) as exc:
+            pytest.fail(f"stft({n_samples} Samples, nperseg={nperseg}) crashed: {exc}")

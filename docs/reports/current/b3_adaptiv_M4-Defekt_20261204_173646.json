@@ -1,0 +1,14 @@
+{
+  "schema": "aurik.adaptiver_staerke_beschluss/1",
+  "stage": "M4-Defekt",
+  "optimal_gs": 0.9921875,
+  "never_worsen": true,
+  "delta_mos_mean": -0.000700000000000145,
+  "delta_last_mean": 0.0003199999999999981,
+  "n_fenster": 5,
+  "konvergiert": false,
+  "seed": 42,
+  "timestamp": "2026-12-04T17:36:46+0100",
+  "gs_bereich": [0.5, 1.5],
+  "empfehlung": "global_scalar=0.992 fuer M4-Defekt — empfohlen (ΔMOS=-0.0007, ΔDL=+0.0003)"
+}
