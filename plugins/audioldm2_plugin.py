@@ -51,6 +51,11 @@ _AUDIOLDM2_T5_EMBEDDING_DIM = 1024  # T5-Flan embedding dimension
 # Diffusion schedule
 _DDIM_NUM_STEPS = 30  # quality/performance tradeoff (50 for max quality)
 
+# §G5 (copilot-instructions.md): fester Seed aller Zufallsquellen dieses Plugins (lokale Generatoren, nie
+# global) — gleicher Input + gleiche Version ⇒ bit-identischer Output (Befund 2026-12-03: vorher
+# ungeseedeter globaler Zufall in DDIM-Rauschen, Griffin-Lim-Phase und Fallback-Rauschen).
+_AUDIOLDM2_SEED = 42
+
 # Lazy-loaded ONNX session
 _onnx_session = None
 _onnx_failed: bool = False
@@ -125,6 +130,7 @@ def _ddim_scheduler(
     num_inference_steps: int = _DDIM_NUM_STEPS,
     guidance_scale: float = 3.5,
     eta: float = 0.0,
+    seed: int = _AUDIOLDM2_SEED,
 ) -> np.ndarray:
     """DDIM scheduler in pure numpy.
 
@@ -143,16 +149,19 @@ def _ddim_scheduler(
         num_inference_steps: Number of DDIM steps (fewer = faster).
         guidance_scale: Classifier-free guidance strength.
         eta: DDIM stochasticity (0 = deterministic).
+        seed: Seed des lokalen Rausch-Generators (§G5 (copilot-instructions.md): deterministisch, kein globaler Zufall).
 
     Returns:
         Denoised latent of shape latent_shape.
     """
+    rng = np.random.default_rng(seed)
+
     # DDIM timesteps (descending from T to 0)
     ddim_timesteps = np.linspace(999, 0, num_inference_steps + 1, dtype=np.float32)[:-1]
     ddim_timesteps_prev = np.concatenate([ddim_timesteps[1:], np.array([0.0], dtype=np.float32)])
 
     # Initial random noise
-    latent = np.random.randn(*latent_shape).astype(np.float32)
+    latent = rng.standard_normal(latent_shape).astype(np.float32)
 
     latent_shape[0]
 
@@ -209,7 +218,7 @@ def _ddim_scheduler(
 
         # Random noise for stochastic DDIM (eta > 0)
         if eta > 0:
-            noise = np.random.randn(*latent_shape).astype(np.float32)
+            noise = rng.standard_normal(latent_shape).astype(np.float32)
             sigma_t = (
                 eta
                 * np.sqrt((1.0 - alpha_bar_t_prev) / max(1.0 - alpha_bar_t, 1e-8))
@@ -493,7 +502,7 @@ def _mel_to_audio_griffin_lim(
         # use the mel spectrogram directly (it's close enough for inpainting)
         audio = np.zeros(hop_length * (mel_spec.shape[1] - 1) + n_fft, dtype=np.float32)
         # Generate random phases for Griffin-Lim
-        angles = np.exp(2j * np.pi * np.random.rand(*mel_spec.shape))
+        angles = np.exp(2j * np.pi * np.random.default_rng(_AUDIOLDM2_SEED).random(mel_spec.shape))
         spec_complex = mel_spec.astype(np.complex128) * angles
 
         # Griffin-Lim iterations
@@ -506,7 +515,7 @@ def _mel_to_audio_griffin_lim(
     except Exception:
         # Ultra-fallback: random noise shaped by mel envelope
         _n_samples = hop_length * (mel_spec.shape[1] - 1) + 1024
-        noise = np.random.randn(_n_samples).astype(np.float32)
+        noise = np.random.default_rng(_AUDIOLDM2_SEED).standard_normal(_n_samples).astype(np.float32)
         # Simple envelope from mel mean
         mel_env = np.mean(mel_spec, axis=0)
         mel_env = mel_env / max(np.max(mel_env), 1e-8)
@@ -780,7 +789,7 @@ class AudioLDM2Plugin:
     def _fallback_noise(self, duration: float) -> np.ndarray:
         """Generate shaped noise as fallback when generation fails."""
         n_samples = int(duration * self.TARGET_SR)
-        noise = np.random.randn(n_samples).astype(np.float32)
+        noise = np.random.default_rng(_AUDIOLDM2_SEED).standard_normal(n_samples).astype(np.float32)
         # Simple envelope: fade in/out with 50ms
         fade_n = int(0.05 * self.TARGET_SR)
         if fade_n * 2 < n_samples:

@@ -552,14 +552,17 @@ class MonoToStereoPhaseV2(PhaseInterface):
 
         Higher order = more decorrelation.
         """
-        np.random.seed(seed)
+        # §G5 (copilot-instructions.md): lokaler Generator statt globalem np.random.seed(). Gleiche
+        # Zufallsfolge wie der globale Legacy-Generator (bit-identisch), aber kein globaler Zustand,
+        # den fremde Verbraucher mitnutzen oder verfälschen (§V8 (copilot-instructions.md)).
+        rng = np.random.RandomState(seed)
 
         output = signal_in.copy()
 
         # Cascade multiple 1st-order all-pass filters
         for _ in range(order):
             # Random coefficient (0.3-0.7 for stability)
-            a = np.random.uniform(0.3, 0.7)
+            a = rng.uniform(0.3, 0.7)
 
             # 1st-order all-pass: H(z) = (a + z^-1) / (1 + a*z^-1)
             b = [a, 1.0]

@@ -44,6 +44,10 @@ except ImportError:
 _DEFAULT_MODEL_DIR = Path(__file__).resolve().parent.parent / "models" / "bw_reconstructor"
 _DEFAULT_ONNX_PATH = _DEFAULT_MODEL_DIR / "bw_reconstructor.onnx"
 
+# §G5 (copilot-instructions.md): fester Seed der Griffin-Lim-Startphase (lokaler Generator, nie global) —
+# gleicher Input + gleiche Version ⇒ bit-identischer Output (Befund 2026-12-03: vorher ungeseedeter Zufall).
+_GRIFFIN_LIM_SEED = 42
+
 # Modulebene (§G174): Flags ohne Backend-Abhängigkeiten.
 try:
     from backend.core.music_model_flags import resolve_model_path as _resolve_model_path_flag
@@ -384,7 +388,7 @@ class BWReconstructorPlugin:
 
         # Griffin-Lim (10 Iterationen)
         n_frames = mag_spec.shape[1]
-        angles = np.random.uniform(0, 2 * np.pi, mag_spec.shape)
+        angles = np.random.default_rng(_GRIFFIN_LIM_SEED).uniform(0, 2 * np.pi, mag_spec.shape)
         window = np.hanning(self._N_FFT)
 
         for _ in range(10):

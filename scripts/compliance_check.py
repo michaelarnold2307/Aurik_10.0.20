@@ -245,6 +245,30 @@ RULES: list[Rule] = [
         ),
         severity="error",
     ),
+    # R20 — globaler np.random-Aufruf im Verarbeitungspfad (Determinismus, §G5 (copilot-instructions.md))
+    Rule(
+        id="R20",
+        description=(
+            "Globaler np.random.<fn>() verboten (§G5 (copilot-instructions.md): Zufall mit fixem Seed, pro "
+            "Session — nicht global) — np.random.default_rng(<fester Seed>) verwenden; Aufrufe unter "
+            '`if __name__ == "__main__"` und in Test-/Demo-Funktionen sind ausgenommen'
+        ),
+        # Nur Dokumentation — der Scan ist AST-basiert (_scan_r20_global_rng).
+        pattern=re.compile(r"\b(?:np|numpy)\.random\.(?:rand|randn|random|normal|uniform|choice|randint)\s*\("),
+        allow_in=[
+            # Begründete Ausnahmen (Audit 2026-12-03): kein Verarbeitungspfad bzw. ohne Output-Einfluss.
+            "Aurik10/ui/modern_window.py",  # Blindtest-Randomisierung der GUI
+            "backend/core/dsp/aurik_deesser_pro/hf_masknet.py",  # Trainingsdaten-Synthese
+            "backend/core/forensics/dataset_generator.py",  # Datensynthese
+            "backend/core/forensics/training/",  # Trainings-Pipeline
+            "backend/core/musical_goals/perceptual_validator.py",  # A/B-Stichprobenwahl, verändert weder Score noch Audio
+            "backend/core/onnx/quantizer.py",  # Quantisierungs-Validierung (Tooling)
+            "backend/core/onnx/runtime.py",  # Warmup-Eingabe ohne Output-Einfluss
+            "backend/core/optimization/",  # Trainings-/Experimentier-Framework (UV3: kein Laufzeitpfad)
+            "plugins/mert_quality_gate.py",  # Warmup-Eingabe ohne Output-Einfluss
+        ],
+        severity="error",
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -356,6 +380,92 @@ def _scan_r18_warnings(content: str, path_str: str, rule: Rule) -> list[Violatio
     return violations
 
 
+_R20_RNG_FUNCS = frozenset(
+    {
+        "rand",
+        "randn",
+        "random",
+        "random_sample",
+        "sample",
+        "normal",
+        "uniform",
+        "choice",
+        "randint",
+        "shuffle",
+        "permutation",
+        "standard_normal",
+        "exponential",
+        "laplace",
+        "beta",
+        "binomial",
+        "poisson",
+    }
+)
+# Funktionsnamen, deren Inhalt Selbsttest/Demo ist (kein Verarbeitungspfad).
+_R20_DEMO_NAME_RE = re.compile(r"(^|_)(test|demo|example|selftest|self_test|smoke|benchmark|sanity|main)($|_)", re.I)
+
+
+def _dotted_name(node: ast.AST) -> str:
+    """Punkt-Name eines Attribut-/Name-Knotens (``np.random.rand``); sonst leer."""
+    parts: list[str] = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+        return ".".join(reversed(parts))
+    return ""
+
+
+def _is_main_guard(node: ast.If) -> bool:
+    """``if __name__ == "__main__":``."""
+    test = node.test
+    return (
+        isinstance(test, ast.Compare)
+        and isinstance(test.left, ast.Name)
+        and test.left.id == "__name__"
+        and any(isinstance(c, ast.Constant) and c.value == "__main__" for c in test.comparators)
+    )
+
+
+def _scan_r20_global_rng(content: str, path_str: str, rule: Rule) -> list[Violation]:
+    """Globale ``np.random.<fn>()``-Ziehungen außerhalb von ``__main__``-Blöcken und Test-/Demo-Funktionen.
+
+    Unparsbare Quelle meldet R18 bereits fail-closed — hier kein Doppelalarm.
+    """
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return []
+    lines = content.splitlines()
+    forbidden = {f"{mod}.random.{fn}" for mod in ("np", "numpy") for fn in _R20_RNG_FUNCS}
+    violations: list[Violation] = []
+
+    def visit(node: ast.AST, skip: bool) -> None:
+        for child in ast.iter_child_nodes(node):
+            is_main_block = isinstance(child, ast.If) and _is_main_guard(child)
+            is_demo_function = isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and bool(
+                _R20_DEMO_NAME_RE.search(child.name)
+            )
+            child_skip = skip or is_main_block or is_demo_function
+            if not child_skip and isinstance(child, ast.Call) and _dotted_name(child.func) in forbidden:
+                lineno = child.lineno
+                violations.append(
+                    Violation(
+                        rule_id=rule.id,
+                        severity=rule.severity,
+                        file=path_str,
+                        line=lineno,
+                        text=lines[lineno - 1].rstrip() if lineno <= len(lines) else "",
+                        description=rule.description,
+                    )
+                )
+            visit(child, child_skip)
+
+    visit(tree, False)
+    return violations
+
+
 def scan_file(path: Path, rules: list[Rule], check_fstrings: bool = True) -> list[Violation]:
     """Scannt eine einzelne Python-Datei auf VERBOTEN-Regelverstöße und gibt alle Violations zurück."""
     violations: list[Violation] = []
@@ -382,6 +492,10 @@ def scan_file(path: Path, rules: list[Rule], check_fstrings: bool = True) -> lis
 
         if rule.id == "R18":
             violations.extend(_scan_r18_warnings(content, path_str, rule))
+            continue
+
+        if rule.id == "R20":
+            violations.extend(_scan_r20_global_rng(content, path_str, rule))
             continue
 
         for lineno, line in enumerate(lines, start=1):

@@ -147,7 +147,7 @@ def mastering_chain(audio: np.ndarray, sr: int, config: dict[str, Any] | None = 
 # ---------------------------------------------------------------------------
 
 
-def dither(audio: np.ndarray, bit_depth: int = 16) -> np.ndarray:
+def dither(audio: np.ndarray, bit_depth: int = 16, seed: int = 0) -> np.ndarray:
     """
     TPDF-Dithering (Triangular Probability Density Function) for quantization
     noise shaping before bit-depth reduction.
@@ -155,20 +155,20 @@ def dither(audio: np.ndarray, bit_depth: int = 16) -> np.ndarray:
     16-bit: ±1 LSB TPDF (two independent uniform distributions summed)
     24-bit: ±1 LSB TPDF at 24-bit resolution (1/8388608)
     32-bit float: no dithering required (no quantization noise)
+
+    §G5 (copilot-instructions.md): deterministisch — lokaler Generator mit festem ``seed`` (Default 0)
+    statt globalem Zufall; gleicher Input + gleicher Seed ⇒ bit-identischer Output.
     """
+    rng = np.random.default_rng(seed)
     if bit_depth == 16:
         # Echtes TPDF: Summe zweier unabhängiger Gleichverteilungen → Dreiecksverteilung
         lsb_16 = 1.0 / 32768.0
-        noise = np.random.uniform(-lsb_16, lsb_16, size=audio.shape) + np.random.uniform(
-            -lsb_16, lsb_16, size=audio.shape
-        )
+        noise = rng.uniform(-lsb_16, lsb_16, size=audio.shape) + rng.uniform(-lsb_16, lsb_16, size=audio.shape)
         return audio + noise  # type: ignore[no-any-return]
     elif bit_depth == 24:
         # TPDF für 24-Bit: 1 LSB = 1/2^23
         lsb_24 = 1.0 / 8_388_608.0
-        noise = np.random.uniform(-lsb_24, lsb_24, size=audio.shape) + np.random.uniform(
-            -lsb_24, lsb_24, size=audio.shape
-        )
+        noise = rng.uniform(-lsb_24, lsb_24, size=audio.shape) + rng.uniform(-lsb_24, lsb_24, size=audio.shape)
         return audio + noise  # type: ignore[no-any-return]
     # 32-bit float: kein Quantisierungsrauschen, kein Dithering nötig
     return audio

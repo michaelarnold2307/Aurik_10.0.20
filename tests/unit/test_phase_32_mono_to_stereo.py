@@ -36,3 +36,38 @@ def test_not_silent(phase, audio):
 def test_length_preserved(phase, audio):
     result = phase.process(audio, sample_rate=48000, material_type="vinyl")
     assert len(result.audio) == len(audio)
+
+
+def _legacy_cascade(signal_in: np.ndarray, order: int, seed: int) -> np.ndarray:
+    """Referenz: das Verhalten VOR 2026-12-03 (globaler `np.random.seed` + globale Ziehung)."""
+    from scipy import signal as sp_signal
+
+    from backend.core.audio_utils import safe_filtfilt
+
+    np.random.seed(seed)
+    output = signal_in.copy()
+    for _ in range(order):
+        a = np.random.uniform(0.3, 0.7)
+        b, a_coeff = [a, 1.0], [1.0, a]
+        output = safe_filtfilt(b, a_coeff, output) if len(output) >= 9 else sp_signal.lfilter(b, a_coeff, output)
+    return output
+
+
+def test_cascaded_allpass_is_bit_identical_to_legacy_global_seed(phase, audio):
+    """§G5 (copilot-instructions.md)/§V8 (copilot-instructions.md): lokaler Generator liefert exakt dieselbe Folge wie der frühere globale Seed."""
+    produced = phase._apply_cascaded_allpass(audio, 48000, order=4, seed=1234)
+
+    np.testing.assert_array_equal(produced, _legacy_cascade(audio, order=4, seed=1234))
+
+
+def test_cascaded_allpass_leaves_global_rng_state_untouched(phase, audio):
+    """§V8 (copilot-instructions.md) Song-Isolation: die Phase darf den globalen Zufallszustand nicht verstellen."""
+    np.random.seed(777)
+    before = np.random.get_state()
+
+    phase._apply_cascaded_allpass(audio, 48000, order=3, seed=99)
+
+    after = np.random.get_state()
+    assert before[0] == after[0]
+    np.testing.assert_array_equal(before[1], after[1])
+    assert before[2:] == after[2:]

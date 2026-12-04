@@ -27,6 +27,9 @@ from scipy.signal import butter, sosfilt
 
 logger = logging.getLogger(__name__)
 
+# §G5 (copilot-instructions.md): fester Seed der Zufallsphase (lokaler Generator, nie global).
+_RANDOM_PHASE_SEED = 42
+
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # BARK SCALE DEFINITIONS
@@ -387,6 +390,7 @@ class BarkScaleProcessor:
         spectrum = np.zeros(len(freqs), dtype=complex)
 
         # Reconstruct FFT spectrum from Bark energies
+        rng = np.random.default_rng(_RANDOM_PHASE_SEED)
         for band, energy in zip(bark_spectrum.bands, bark_spectrum.energies):
             mask = (freqs >= band.lower_hz) & (freqs <= band.upper_hz)
             magnitude = np.sqrt(energy * bark_spectrum.total_energy)
@@ -395,8 +399,8 @@ class BarkScaleProcessor:
                 # Use provided phase
                 spectrum[mask] = magnitude * np.exp(1j * phase[mask])
             else:
-                # Random phase
-                random_phase = np.random.uniform(0, 2 * np.pi, int(np.sum(mask)))
+                # Random phase (§G5 (copilot-instructions.md): lokaler, geseedeter Generator)
+                random_phase = rng.uniform(0, 2 * np.pi, int(np.sum(mask)))
                 spectrum[mask] = magnitude * np.exp(1j * random_phase)
 
         # IFFT

@@ -23,6 +23,9 @@ _AUDIO_LEN = 16384
 _N_MELS = 80
 _MEL_T = 64
 _N_STEPS = 6  # Wenige Diffusions-Schritte für CPU-Effizienz
+# §G5 (copilot-instructions.md): fester Seed der Rausch-Generatoren (lokal, nie global) — Befund 2026-12-03:
+# SDEdit-Anfangsrauschen war ungeseedeter globaler Zufall.
+_DIFFWAVE_SEED = 42
 
 
 class DiffwavePlugin:
@@ -174,6 +177,8 @@ class DiffwavePlugin:
         try:
             out_chunks = []
             start = 0
+            # §G5 (copilot-instructions.md): lokaler, geseedeter Generator pro Aufruf (kein globaler Zufall)
+            rng = np.random.default_rng(_DIFFWAVE_SEED)
             while start < len(m22):
                 end = min(start + _AUDIO_LEN, len(m22))
                 chunk = np.zeros(_AUDIO_LEN, dtype=np.float32)
@@ -188,7 +193,7 @@ class DiffwavePlugin:
                 noise_level = float(start_step) / float(_N_STEPS)
                 noisy_init = chunk.copy()
                 if noise_level > 0.0:
-                    _noise = np.random.randn(_AUDIO_LEN).astype(np.float32) * 0.1 * noise_level
+                    _noise = rng.standard_normal(_AUDIO_LEN).astype(np.float32) * 0.1 * noise_level
                     noisy_init = chunk + _noise
                 audio_in = noisy_init[None]  # [1, 16384]
 
@@ -255,13 +260,15 @@ class DiffwavePlugin:
             N = len(mono)
             chunks = []
             start = 0
+            # §G5 (copilot-instructions.md): lokaler, geseedeter Generator pro Aufruf (kein globaler Zufall)
+            rng = np.random.default_rng(_DIFFWAVE_SEED)
             while start < N:
                 end = min(start + _AUDIO_LEN, N)
                 chunk = np.zeros(_AUDIO_LEN, np.float32)
                 chunk[: end - start] = mono[start:end]
                 mel = _mel_spec(chunk, _SR)
                 mel_in = mel[None].astype(np.float32)  # [1,80,64]
-                noisy = np.random.randn(_AUDIO_LEN).astype(np.float32) * 0.1
+                noisy = rng.standard_normal(_AUDIO_LEN).astype(np.float32) * 0.1
                 audio_in = noisy[None]  # [1, 16384]
                 for step in range(_N_STEPS, 0, -1):
                     step_in = np.array([[step]], dtype=np.int64)

@@ -1159,6 +1159,82 @@ class TestComplianceR18MultilineWarnings:
         assert violations[0].severity == "error"
 
 
+class TestComplianceR20GlobalRng:
+    """R20 (§G5 (copilot-instructions.md)): kein globaler np.random-Aufruf im Verarbeitungspfad."""
+
+    @staticmethod
+    def _r20(tmp_path: Path, source: str) -> list:
+        import scripts.compliance_check as compliance
+
+        file_path = tmp_path / "prod.py"
+        file_path.write_text(textwrap.dedent(source), encoding="utf-8")
+        return [v for v in compliance.scan_file(file_path, compliance.RULES) if v.rule_id == "R20"]
+
+    def test_global_draw_in_processing_code_is_reported(self, tmp_path: Path) -> None:
+        violations = self._r20(
+            tmp_path,
+            """
+            import numpy as np
+
+            def process(audio):
+                return audio + np.random.randn(len(audio)) * 0.01
+            """,
+        )
+
+        assert [v.line for v in violations] == [5]
+        assert violations[0].severity == "error"
+
+    def test_numpy_alias_and_other_draw_functions_are_reported(self, tmp_path: Path) -> None:
+        violations = self._r20(
+            tmp_path,
+            """
+            import numpy
+
+            def a(n):
+                return numpy.random.uniform(0.0, 1.0, n)
+
+            def b(n):
+                return numpy.random.choice(n)
+            """,
+        )
+
+        assert len(violations) == 2
+
+    def test_local_generators_are_allowed(self, tmp_path: Path) -> None:
+        violations = self._r20(
+            tmp_path,
+            """
+            import numpy as np
+
+            def process(audio):
+                rng = np.random.default_rng(42)
+                legacy = np.random.RandomState(7)
+                return audio + rng.standard_normal(len(audio)) * 0.01 + legacy.uniform(0, 1)
+            """,
+        )
+
+        assert violations == []
+
+    def test_main_guard_and_demo_functions_are_exempt(self, tmp_path: Path) -> None:
+        violations = self._r20(
+            tmp_path,
+            """
+            import numpy as np
+
+            def _run_test():
+                return np.random.randn(100)
+
+            def demo_signal():
+                return np.random.rand(10)
+
+            if __name__ == "__main__":
+                x = np.random.normal(0, 1, 5)
+            """,
+        )
+
+        assert violations == []
+
+
 class TestVerbotenLinterGitignore:
     def test_default_scan_excludes_gitignored_python_but_keeps_untracked_source(self, tmp_path: Path) -> None:
         import scripts.aurik_verboten_linter as _linter

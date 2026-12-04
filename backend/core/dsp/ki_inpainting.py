@@ -7,6 +7,9 @@ from scipy.signal import correlate as _sc_correlate
 
 _logger = logging.getLogger(__name__)
 
+# §G5 (copilot-instructions.md): fester Seed des Füll-Rauschens (lokaler Generator, nie global).
+_NOISE_SEED = 42
+
 
 @dataclass(frozen=True)
 class DSPContract:
@@ -317,8 +320,8 @@ class SpectralInpainter:
                 current_rms = np.sqrt(np.mean(synthetic**2)) + 1e-10
                 synthetic = synthetic * (rms_transition / current_rms)
             else:
-                # Nicht-periodisch → Einfache Interpolation mit Noise
-                noise = np.random.randn(gap_length) * avg_rms * 0.1
+                # Nicht-periodisch → Einfache Interpolation mit Noise (§G5 (copilot-instructions.md): lokaler Generator)
+                noise = np.random.default_rng(_NOISE_SEED).standard_normal(gap_length) * avg_rms * 0.1
                 linear_base = np.linspace(pre_context[-1], post_context[0], gap_length)
                 synthetic = linear_base + noise
 

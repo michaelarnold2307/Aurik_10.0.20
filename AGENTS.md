@@ -72,7 +72,7 @@ Die Markdown-Dokumente beschreiben die Regeln; die Gates sind:
   `commit-msg`-Stage (dort real die `always_run: true`-Hooks, also doppelte
   Ganz-Repo-Scans) und bei `pre-push` erneut.
 - **CI** (`.github/workflows/ci-lite.yml`, `nightly-quality.yml`,
-  `solo-release-gate.yml`): `scripts/compliance_check.py` (R01–R19),
+  `solo-release-gate.yml`): `scripts/compliance_check.py` (R01–R20),
   `scripts/release_must_coverage_check.py` (jeder `[RELEASE_MUST]`-Header in
   copilot-instructions.md braucht einen Test), `scripts/spec_drift_check.py`
   (Hash-Drift für copilot-instructions.md, Specs 01–08, ID-Registry,
