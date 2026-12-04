@@ -313,7 +313,7 @@ class GenericNoiseReductionSafety(BaseSafetyWrapper):
 
             if prev_spectrum is not None:
                 # Spectral flux = sum of absolute differences
-                flux = np.sum(np.abs(spectrum - prev_spectrum))
+                flux: float = np.sum(np.abs(spectrum - prev_spectrum))
                 spectral_flux.append(flux)
 
             prev_spectrum = spectrum

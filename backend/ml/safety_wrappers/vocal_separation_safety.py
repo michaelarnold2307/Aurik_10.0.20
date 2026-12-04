@@ -159,8 +159,8 @@ class VocalSeparationSafetyWrapper:
         checks = {}
 
         # Check 1: Clipping detection
-        max_amplitude = np.max(np.abs(audio))
-        is_clipped = max_amplitude >= 0.99
+        max_amplitude: float = np.max(np.abs(audio))
+        is_clipped: float = max_amplitude >= 0.99
         checks["clipping"] = {"status": "pass" if not is_clipped else "fail", "max_amplitude": float(max_amplitude)}
         if is_clipped:
             issues.append(f"Input audio is clipped (max={max_amplitude:.3f})")
@@ -256,8 +256,8 @@ class VocalSeparationSafetyWrapper:
             issues.append(f"Reconstruction error: {reconstruction_error_db:.1f} dB (stems don't perfectly recombine)")
 
         # Check 2: Energy conservation
-        energy_original = np.sum(original**2)
-        energy_recombined = np.sum(recombined**2)
+        energy_original: float = np.sum(original**2)
+        energy_recombined: float = np.sum(recombined**2)
         energy_loss = abs(1.0 - energy_recombined / (energy_original + 1e-10))
         # NaN/Inf-Guard
         energy_loss = 0.0 if not np.isfinite(energy_loss) else energy_loss

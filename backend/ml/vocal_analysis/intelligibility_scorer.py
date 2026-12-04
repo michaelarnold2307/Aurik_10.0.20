@@ -431,7 +431,7 @@ class IntelligibilityScorer:
             segment = audio[start_idx:end_idx]
 
             # Compute energy
-            energy = np.sum(segment**2)
+            energy: float = np.sum(segment**2)
 
             # Accumulate by type
             if phoneme_info.category in [  # type: ignore[attr-defined]
@@ -503,7 +503,7 @@ class IntelligibilityScorer:
             hf_band = (freqs >= 2000) & (freqs <= 8000)
             hf_energy = np.mean(spectrum[hf_band]) if np.any(hf_band) else 0.0
 
-            consonant_hf_energy += hf_energy
+            consonant_hf_energy += hf_energy  # type: ignore[assignment]
             consonant_count += 1
 
         if consonant_count == 0:
@@ -689,11 +689,11 @@ class IntelligibilityScorer:
 
         # Count strong attacks (positive peaks)
         threshold = np.std(envelope_diff) * 2.0
-        attacks = np.sum(envelope_diff > threshold)
+        attacks: list = np.sum(envelope_diff > threshold)
 
         # Normalize by duration
         duration_sec = len(audio) / sr
-        attacks_per_sec = attacks / duration_sec if duration_sec > 0 else 0
+        attacks_per_sec = attacks / duration_sec if duration_sec > 0 else 0  # type: ignore[operator]
 
         # Ideal: 2-6 attacks per second for speech/singing
         if 2 <= attacks_per_sec <= 6:

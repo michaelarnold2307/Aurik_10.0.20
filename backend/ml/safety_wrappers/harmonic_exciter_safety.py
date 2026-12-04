@@ -177,7 +177,7 @@ def detect_harshness(audio: np.ndarray, sr: int) -> tuple[bool, float]:
     is_harsh = harshness_ratio > 1.5
     severity = min((harshness_ratio - 1.0) / 2.0, 1.0)
 
-    return is_harsh, float(severity)
+    return is_harsh, float(severity)  # type: ignore[return-value]
 
 
 def measure_brightness(audio: np.ndarray, sr: int) -> float:
@@ -240,8 +240,7 @@ def detect_intermodulation_distortion(audio: np.ndarray, sr: int) -> float:
 
         # Find unexpected peaks (IMD products)
         imd_energy = 0.0
-        total_peak_energy = np.sum(peak_energies**2)
-
+        total_peak_energy: float = np.sum(peak_energies**2)
         for freq, energy in zip(peak_freqs, peak_energies):
             # Check if this is an expected harmonic
             is_harmonic = any(abs(freq - h) < 20 for h in expected_harmonics)
@@ -405,8 +404,8 @@ class HarmonicExciterSafety(BaseSafetyWrapper):
             return PostCheckResult(passed=False, quality_score=0.0, issues=issues)
 
         # 1. Check for clipping
-        peak_before = np.max(np.abs(original))
-        peak_after = np.max(np.abs(processed))
+        peak_before: float = np.max(np.abs(original))
+        peak_after: float = np.max(np.abs(processed))
 
         metrics["peak_before"] = float(peak_before)
         metrics["peak_after"] = float(peak_after)

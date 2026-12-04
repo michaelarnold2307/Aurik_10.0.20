@@ -11,7 +11,17 @@ import subprocess
 import sys
 from collections import Counter
 
-DEFAULT_TARGETS = ["backend/core/", "backend/api/", "plugins/", "Aurik10/", "cli/"]
+DEFAULT_TARGETS = [
+    "backend/core/",
+    "backend/api/",
+    "backend/ml/",
+    "backend/semantic/",
+    "plugins/",
+    "Aurik10/",
+    "cli/",
+    "denker/",
+    "forensics/",
+]
 # §10: Keine tolerierten mypy-Fehlercodes in Release-Layern (normativ).
 IGNORED_CODES: set[str] = set()
 ERROR_CODE_RE = re.compile(r"\[([a-z0-9-]+)\]$")

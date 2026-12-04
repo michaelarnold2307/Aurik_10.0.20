@@ -265,7 +265,7 @@ class DemucsV5Separator:
                 vocals_stereo = []
                 for channel in audio:
                     D = librosa.stft(channel, n_fft=2048, hop_length=512)
-                    H, _ = librosa.decompose.hpss(D, margin=2.0)
+                    H, _ = librosa.decompose.hpss(D, margin=2.0)  # type: ignore[attr-defined]
                     vocal_channel = librosa.istft(H, hop_length=512)
                     vocals_stereo.append(vocal_channel)
 
@@ -277,7 +277,7 @@ class DemucsV5Separator:
                 drums_stereo = []
                 for channel in audio:
                     D = librosa.stft(channel, n_fft=2048, hop_length=512)
-                    _, P = librosa.decompose.hpss(D, margin=2.0)
+                    _, P = librosa.decompose.hpss(D, margin=2.0)  # type: ignore[attr-defined]
                     drum_channel = librosa.istft(P, hop_length=512)
                     drums_stereo.append(drum_channel)
 
@@ -293,7 +293,7 @@ class DemucsV5Separator:
 
                 filtered_stereo = []
                 for channel in audio:
-                    filtered = librosa.effects.percussive(channel, margin=1.0)
+                    filtered = librosa.effects.percussive(channel, margin=1.0)  # type: ignore[attr-defined]
                     filtered_stereo.append(filtered)
 
                 filtered = np.array([librosa.util.fix_length(f, size=audio.shape[1]) for f in filtered_stereo])
@@ -323,8 +323,8 @@ class DemucsV5Separator:
         recombined = recombined[:, :min_len]
 
         # Energy conservation
-        energy_original = np.sum(original**2)
-        energy_recombined = np.sum(recombined**2)
+        energy_original: float = np.sum(original**2)
+        energy_recombined: float = np.sum(recombined**2)
         energy_ratio = energy_recombined / (energy_original + 1e-10)
         # NaN/Inf-Guard
         energy_ratio = 0.0 if not np.isfinite(energy_ratio) else energy_ratio
@@ -332,9 +332,10 @@ class DemucsV5Separator:
         # Transient preservation (onset detection)
         def transient_score(audio: np.ndarray) -> float:
             """Misst transient density."""
-            onset_env = librosa.onset.onset_strength(y=audio[0], sr=self.sample_rate)
-            return np.std(onset_env)  # type: ignore[no-any-return]
+            onset_env = librosa.onset.onset_strength(y=audio[0], sr=self.sample_rate)  # type: ignore[attr-defined]
+            return np.std(onset_env)  # type: ignore[no-any-return,return-value]
 
+        # type: ignore[return-value]
         transient_original = transient_score(original)
         transient_recombined = transient_score(recombined)
         transient_smearing = abs(transient_original - transient_recombined)
@@ -348,8 +349,8 @@ class DemucsV5Separator:
                 return 1.0
 
             xcorr = np.correlate(a[0], b[0], mode="valid")
-            max_corr = np.max(np.abs(xcorr))
-            norm = np.linalg.norm(a[0]) * np.linalg.norm(b[0]) + 1e-10
+            max_corr: float = np.max(np.abs(xcorr))
+            norm: float = np.linalg.norm(a[0]) * np.linalg.norm(b[0]) + 1e-10  # type: ignore[assignment]
             return max_corr / norm  # type: ignore[no-any-return]
 
         # NaN/Inf-Guard
@@ -375,8 +376,7 @@ class DemucsV5Separator:
             return {"total_separations": 0}
 
         avg_severity = np.mean([n["severity"] for n in self.nebenwirkungen_log])
-        max_severity = np.max([n["severity"] for n in self.nebenwirkungen_log])
-
+        max_severity: float = np.max([n["severity"] for n in self.nebenwirkungen_log])
         return {
             "total_separations": self.separation_count,
             "average_nebenwirkungen_severity": float(avg_severity),

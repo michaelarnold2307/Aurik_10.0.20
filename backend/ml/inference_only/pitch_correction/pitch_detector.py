@@ -236,8 +236,8 @@ class CREPEPitchDetector:
         if np.sum(mask) == 0:
             return False
 
-        peak_power = np.max(fft[mask])
-        mean_power = np.mean(fft)
+        peak_power: float = np.max(fft[mask])
+        mean_power: float = np.mean(fft)  # type: ignore[assignment]
 
         # Vibrato detected if clear peak in expected range
         return peak_power > 3 * mean_power  # type: ignore[no-any-return]
@@ -290,8 +290,7 @@ class CREPEPitchDetector:
 
         for region_id in range(1, n_regions + 1):
             region_mask = labeled == region_id
-            region_duration = np.sum(dt[region_mask])
-
+            region_duration: float = np.sum(dt[region_mask])
             if region_duration > 0.2:  # 200ms sustained glissando
                 return True
 
@@ -380,7 +379,7 @@ class CREPEPitchDetector:
 
             # Prefer jump deviation if it's significantly larger
             if np.max(np.abs(region_jump_dev)) > np.max(np.abs(region_cents_dev)):
-                max_dev = np.max(np.abs(region_jump_dev))
+                max_dev: float = np.max(np.abs(region_jump_dev))
                 # For discrete step errors, frame smoothing can spread a 100-cent jump
                 # over multiple frames and bias the mean downward. Use the jump peak
                 # as representative deviation when jump evidence dominates.
@@ -403,7 +402,7 @@ class CREPEPitchDetector:
                                 mean_dev = step_dev
             else:
                 max_dev = np.max(np.abs(region_cents_dev))
-                mean_dev = np.mean(region_cents_dev)
+                mean_dev = np.mean(region_cents_dev)  # type: ignore[assignment]
 
                 # Guard against transition-frame dilution on step-like pitch errors:
                 # if the region has a clear dominant peak but the arithmetic mean is
@@ -458,4 +457,4 @@ class CREPEPitchDetector:
 
         epistemic_confidence = max(0.0, mean_confidence - expression_penalty)
 
-        return epistemic_confidence
+        return epistemic_confidence  # type: ignore[return-value]

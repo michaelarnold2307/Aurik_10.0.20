@@ -220,8 +220,8 @@ class GenericDynamicsSafety(BaseSafetyWrapper):
 
     def _measure_crest_factor(self, audio: np.ndarray) -> float:
         """Misst crest factor (peak/RMS ratio) in dB."""
-        peak = np.max(np.abs(audio))
-        rms = np.sqrt(np.mean(audio**2))
+        peak: float = np.max(np.abs(audio))
+        rms: float = np.sqrt(np.mean(audio**2))
 
         if rms < 1e-10:
             return 0.0
@@ -253,8 +253,8 @@ class GenericDynamicsSafety(BaseSafetyWrapper):
         if not np.any(pumping_band):
             return 0.0
 
-        pumping_energy = np.sum(env_spectrum[pumping_band] ** 2)
-        total_energy = np.sum(env_spectrum**2)
+        pumping_energy: float = np.sum(env_spectrum[pumping_band] ** 2)
+        total_energy: float = np.sum(env_spectrum**2)
 
         pumping_score = pumping_energy / (total_energy + 1e-10)
 

@@ -173,7 +173,7 @@ class PitchCorrectionSafetyWrapper:
         checks = {}
 
         # Check 1: Clipping detection
-        max_amplitude = np.max(np.abs(audio))
+        max_amplitude: float = np.max(np.abs(audio))
         is_clipped = max_amplitude >= 0.99
         checks["clipping"] = {"status": "pass" if not is_clipped else "warn", "max_amplitude": float(max_amplitude)}
         if is_clipped:
@@ -190,8 +190,8 @@ class PitchCorrectionSafetyWrapper:
 
             # Check vocal range (80-4000 Hz)
             vocal_mask = (freqs >= 80) & (freqs <= 4000)
-            vocal_energy = np.sum(magnitude[vocal_mask] ** 2)
-            total_energy = np.sum(magnitude**2)
+            vocal_energy: float = np.sum(magnitude[vocal_mask] ** 2)
+            total_energy: float = np.sum(magnitude**2)
 
             vocal_ratio = vocal_energy / total_energy if total_energy > 0 else 0
 
@@ -242,8 +242,8 @@ class PitchCorrectionSafetyWrapper:
         corr_mono = audio_corrected if audio_corrected.ndim == 1 else np.mean(audio_corrected, axis=0)
 
         # Check 1: Energy conservation
-        energy_orig = np.sum(orig_mono**2)
-        energy_corr = np.sum(corr_mono**2)
+        energy_orig: float = np.sum(orig_mono**2)
+        energy_corr: float = np.sum(corr_mono**2)
 
         if energy_orig > 0:
             energy_ratio = energy_corr / energy_orig

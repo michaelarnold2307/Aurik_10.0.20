@@ -643,15 +643,14 @@ def compute_spectral_centroid(audio: np.ndarray, sr: int) -> float:
     # Simple FFT-based centroid
     spectrum = np.abs(np.fft.rfft(audio))
     freqs = np.fft.rfftfreq(len(audio), 1 / sr)
-    centroid = np.sum(freqs * spectrum) / np.sum(spectrum)
+    centroid: float = np.sum(freqs * spectrum) / np.sum(spectrum)
     return float(centroid)
 
 
 def compute_energy_ratio(original: np.ndarray, processed: np.ndarray) -> float:
     """Berechnet energy preservation ratio."""
-    energy_orig = np.sum(original**2)
-    energy_proc = np.sum(processed**2)
-
+    energy_orig: float = np.sum(original**2)
+    energy_proc: float = np.sum(processed**2)
     if energy_orig == 0:
         return 0.0
 

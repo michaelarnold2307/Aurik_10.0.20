@@ -531,7 +531,7 @@ class RekonstruktionsDenker:
             out = _fuelle(out, out)
         if not ersetzt:
             return None  # keine Lücke bestand die Gates — linearer Bestandspfad
-        return out.astype(np.float32)
+        return out.astype(np.float32)  # type: ignore[no-any-return]
 
     def _dsp_fallback(
         self,

@@ -154,8 +154,8 @@ def classify_noise_type(audio: np.ndarray, sr: int) -> tuple[str, float]:
         if idx < len(avg_noise_spectrum):
             hum_energy += avg_noise_spectrum[idx]
 
-    total_energy = np.sum(avg_noise_spectrum)
-    hum_ratio = hum_energy / (total_energy + 1e-10)
+    total_energy: float = np.sum(avg_noise_spectrum)
+    hum_ratio: float = hum_energy / (total_energy + 1e-10)
 
     if hum_ratio > 0.3:
         return "hum", 0.8
@@ -233,8 +233,7 @@ def detect_birdie_artifacts(audio: np.ndarray, sr: int) -> tuple[bool, float]:
             # Check if isolated (not part of harmonic series)
             # Look for other peaks nearby
             nearby = np.abs(f - peak_freq) < 500
-            nearby_peaks = np.sum(frame[nearby] > frame[peak_idx] * 0.5)
-
+            nearby_peaks: float = np.sum(frame[nearby] > frame[peak_idx] * 0.5)
             if nearby_peaks <= 2:  # Isolated
                 birdie_count += 1
 
@@ -278,12 +277,11 @@ def measure_spectral_balance(audio: np.ndarray, sr: int) -> dict[str, float]:
     }
 
     balance = {}
-    total_energy = np.sum(spectrum**2)
-
+    total_energy: float = np.sum(spectrum**2)
     for band_name, (low, high) in bands.items():
         band_mask = (freqs >= low) & (freqs <= high)
         if np.any(band_mask):
-            band_energy = np.sum(spectrum[band_mask] ** 2)
+            band_energy: float = np.sum(spectrum[band_mask] ** 2)
             balance[band_name] = float(band_energy / (total_energy + 1e-10))
         else:
             balance[band_name] = 0.0
@@ -334,7 +332,7 @@ def check_temporal_continuity(audio: np.ndarray, sr: int) -> float:
     frame_energies_db = 20 * np.log10(frame_energies + 1e-10)  # type: ignore[operator]
     drops = np.abs(np.diff(frame_energies_db)) > 20
 
-    n_drops = np.sum(drops)
+    n_drops: int = np.sum(drops)
     drop_rate = n_drops / n_frames
 
     continuity = 1.0 - min(drop_rate * 5, 1.0)  # Penalize drops

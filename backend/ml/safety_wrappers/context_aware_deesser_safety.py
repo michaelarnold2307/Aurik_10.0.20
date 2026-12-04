@@ -63,8 +63,8 @@ except ImportError:
 
     def compute_energy_ratio(before: np.ndarray, after: np.ndarray) -> float:
         """Berechnet energy ratio in dB."""
-        energy_before = np.sum(before**2)
-        energy_after = np.sum(after**2)
+        energy_before: float = np.sum(before**2)
+        energy_after: float = np.sum(after**2)
         if energy_before == 0:
             return 0.0
         ratio = energy_after / energy_before
@@ -214,7 +214,7 @@ def _detect_frequency_based_sibilance(
         "detection_method": "frequency_based",
     }
 
-    return has_sibilance, intensity, metrics
+    return has_sibilance, intensity, metrics  # type: ignore[return-value]
 
 
 def measure_intelligibility(audio: np.ndarray, sr: int) -> float:

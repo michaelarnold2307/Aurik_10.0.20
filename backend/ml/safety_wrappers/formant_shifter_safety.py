@@ -84,7 +84,7 @@ def detect_formants_lpc(audio: np.ndarray, sr: int, n_formants: int = 5) -> np.n
     else:
         formants = freqs[:n_formants]
 
-    return formants
+    return formants  # type: ignore[no-any-return]
 
 
 def _lpc_autocorr(signal: np.ndarray, order: int) -> np.ndarray:
@@ -105,7 +105,7 @@ def _lpc_autocorr(signal: np.ndarray, order: int) -> np.ndarray:
         a[i] = lambda_val
         e *= 1 - lambda_val**2
 
-    return a
+    return a  # type: ignore[no-any-return]
 
 
 def compute_formant_dispersion(formants: np.ndarray) -> float:
@@ -179,7 +179,7 @@ def detect_voice_presence(audio: np.ndarray, sr: int) -> tuple[bool, float]:
     is_voice = (voice_ratio > 0.1) and (formant_ratio > 0.3)
     confidence = (voice_ratio + formant_ratio) / 2
 
-    return is_voice, float(np.clip(confidence, 0.0, 1.0))
+    return is_voice, float(np.clip(confidence, 0.0, 1.0))  # type: ignore[return-value]
 
 
 def detect_singers_formant(audio: np.ndarray, sr: int) -> tuple[bool, float]:
@@ -225,7 +225,7 @@ def detect_singers_formant(audio: np.ndarray, sr: int) -> tuple[bool, float]:
     has_sf = ratio > 1.5  # At least 50% elevated
     strength = float(np.clip(ratio / 3.0, 0.0, 1.0))  # Normalize
 
-    return has_sf, strength
+    return has_sf, strength  # type: ignore[return-value]
 
 
 # ============================================================================

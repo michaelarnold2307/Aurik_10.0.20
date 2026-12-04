@@ -401,7 +401,7 @@ class SemanticAudioAnalyzer:
         # Combine features
         confidence = min(1.0, (vocal_ratio * 2.0 + harmonicity) / 3.0)
 
-        return float(confidence)
+        return float(confidence)  # type: ignore[arg-type]
 
     def _detect_drums(self, audio: np.ndarray, sr: int) -> float:
         """Erkennt drum presence (transient detection + rhythm)."""
@@ -418,7 +418,7 @@ class SemanticAudioAnalyzer:
         # Normalize to 0-1
         drum_confidence = min(1.0, (onset_strength * 10.0 + transient_density / 5.0) / 2.0)
 
-        return float(drum_confidence)
+        return float(drum_confidence)  # type: ignore[arg-type]
 
     def _detect_bass(self, power: np.ndarray, f: np.ndarray) -> float:
         """Erkennt bass presence (low-frequency melodic content)."""
@@ -435,7 +435,7 @@ class SemanticAudioAnalyzer:
         # Bass confidence
         confidence = min(1.0, bass_ratio * 3.0)
 
-        return float(confidence)
+        return float(confidence)  # type: ignore[arg-type]
 
     def _detect_guitar(self, power: np.ndarray, f: np.ndarray) -> float:
         """Erkennt guitar presence (mid-range harmonic content)."""
@@ -452,7 +452,7 @@ class SemanticAudioAnalyzer:
 
         confidence = min(1.0, guitar_ratio * 2.5)
 
-        return float(confidence)
+        return float(confidence)  # type: ignore[arg-type]
 
     def _detect_keys(self, power: np.ndarray, f: np.ndarray) -> float:
         """Erkennt keyboard/synth presence."""
@@ -469,7 +469,7 @@ class SemanticAudioAnalyzer:
 
         confidence = min(1.0, keys_ratio * 1.5)
 
-        return float(confidence)
+        return float(confidence)  # type: ignore[arg-type]
 
     def _detect_ambient(self, audio: np.ndarray, sr: int) -> float:
         """Erkennt ambient/atmospheric content."""
@@ -610,7 +610,7 @@ class SemanticAudioAnalyzer:
 
                 # Find peak (excluding zero lag)
                 if len(autocorr) > 100:
-                    peak_value = np.max(autocorr[100:])
+                    peak_value: float = np.max(autocorr[100:])
                     harmonicities.append(peak_value)
 
         if len(harmonicities) == 0:
@@ -643,10 +643,9 @@ class SemanticAudioAnalyzer:
         mid_mask = (freqs >= 250) & (freqs < 2000)
         high_mask = (freqs >= 2000) & (freqs < 20000)
 
-        bass_energy = np.sum(spectrum[bass_mask] ** 2)
-        mid_energy = np.sum(spectrum[mid_mask] ** 2)
-        high_energy = np.sum(spectrum[high_mask] ** 2)
-
+        bass_energy: float = np.sum(spectrum[bass_mask] ** 2)
+        mid_energy: float = np.sum(spectrum[mid_mask] ** 2)
+        high_energy: float = np.sum(spectrum[high_mask] ** 2)
         total_energy = bass_energy + mid_energy + high_energy
 
         if total_energy == 0:

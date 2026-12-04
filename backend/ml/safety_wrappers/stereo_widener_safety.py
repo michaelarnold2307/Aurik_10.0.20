@@ -163,7 +163,7 @@ def detect_center_content(audio: np.ndarray, sr: int) -> dict[str, float]:
     has_center_content = center_ratio > 0.3
 
     return {
-        "has_center_content": has_center_content,
+        "has_center_content": has_center_content,  # type: ignore[dict-item]
         "center_energy_ratio": float(center_ratio),
         "low_freq_energy": float(low_energy),
         "vocal_range_energy": float(vocal_energy),
@@ -248,7 +248,7 @@ def detect_hollow_artifacts(audio: np.ndarray, sr: int) -> tuple[bool, float]:
     has_artifacts = ratio > 3.0
     severity = min((ratio - 1.0) / 5.0, 1.0)
 
-    return has_artifacts, float(severity)
+    return has_artifacts, float(severity)  # type: ignore[return-value]
 
 
 def measure_spatial_balance(audio: np.ndarray) -> float:

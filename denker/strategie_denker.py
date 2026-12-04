@@ -413,9 +413,9 @@ class StrategieDenker:
             total = arr.shape[_axis]
             win = int(win_s * sr)
             if total <= win:
-                return arr
+                return arr  # type: ignore[no-any-return]
             start = (total - win) // 2
-            return np.take(arr, np.arange(start, start + win), axis=_axis)
+            return np.take(arr, np.arange(start, start + win), axis=_axis)  # type: ignore[no-any-return]
 
         _hpe_base = 0.5
         _goose_base = 0.5

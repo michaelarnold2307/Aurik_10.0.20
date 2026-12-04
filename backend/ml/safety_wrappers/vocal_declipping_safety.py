@@ -53,8 +53,8 @@ def detect_clipping(audio: np.ndarray, threshold: float = 0.99) -> tuple[bool, f
     # Find clipped samples
     clipped_samples = np.abs(audio_flat) >= threshold
 
-    n_clipped = np.sum(clipped_samples)
-    total_samples = len(audio_flat)
+    n_clipped: float = np.sum(clipped_samples)
+    total_samples: int = len(audio_flat)
 
     clipping_ratio = n_clipped / total_samples
 
@@ -206,8 +206,7 @@ def detect_harmonic_structure(audio: np.ndarray, sr: int) -> tuple[bool, float]:
     if len(autocorr_region) == 0:
         return False, 0.0
 
-    max_autocorr = np.max(autocorr_region)
-
+    max_autocorr: float = np.max(autocorr_region)
     # Strong harmonics if autocorrelation peak > 0.5
     has_harmonics = max_autocorr > 0.5
     strength = float(np.clip(max_autocorr, 0.0, 1.0))
@@ -228,8 +227,8 @@ def compute_crest_factor(audio: np.ndarray) -> float:
     Returns:
         Crest factor in dB
     """
-    peak = np.max(np.abs(audio))
-    rms = np.sqrt(np.mean(audio**2))
+    peak: float = np.max(np.abs(audio))
+    rms: float = np.sqrt(np.mean(audio**2))
 
     if rms == 0:
         return 0.0

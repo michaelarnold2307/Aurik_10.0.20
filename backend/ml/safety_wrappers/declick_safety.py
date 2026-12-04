@@ -57,8 +57,8 @@ def detect_clicks(audio: np.ndarray, sr: int, threshold_db: float = -30.0) -> tu
     diff = np.abs(np.diff(audio))
 
     # Threshold based on peak
-    peak = np.max(diff)
-    threshold_linear = peak * 10 ** (threshold_db / 20)
+    peak: float = np.max(diff)
+    threshold_linear: float = peak * 10 ** (threshold_db / 20)
 
     # Find clicks
     potential_clicks = diff > threshold_linear
@@ -128,8 +128,8 @@ def classify_transient(audio: np.ndarray, position: int, sr: int, window_ms: flo
     half_max = peak_val / 2
 
     above_half = np.abs(region) > half_max
-    duration_samples = np.sum(above_half)
-    duration_ms = duration_samples / sr * 1000
+    duration_samples: float = np.sum(above_half)
+    duration_ms: float = duration_samples / sr * 1000
 
     # Very short = likely click
     if duration_ms < 1.0:
@@ -188,7 +188,7 @@ def compute_transient_density(audio: np.ndarray, sr: int) -> float:
     threshold = mean_flux * 2
     peaks = flux > threshold
 
-    n_transients = np.sum(peaks)
+    n_transients: int = np.sum(peaks)
     duration_sec = len(audio) / sr
 
     density = n_transients / duration_sec

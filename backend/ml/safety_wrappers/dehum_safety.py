@@ -73,7 +73,7 @@ def detect_hum(
             if idx < len(spectrum):
                 # Sum energy in ±2 Hz band
                 band = (freqs >= candidate - 2) & (freqs <= candidate + 2)
-                energy = np.sum(spectrum[band] ** 2)
+                energy: float = np.sum(spectrum[band] ** 2)
                 candidate_energies.append(energy)
             else:
                 candidate_energies.append(0.0)
@@ -83,8 +83,8 @@ def detect_hum(
 
     # Find harmonics
     max_harmonic = int(sr / 2 / fundamental_hz)  # Up to Nyquist
-    harmonic_energies = []
-    harmonic_frequencies = []
+    harmonic_energies: list = []
+    harmonic_frequencies: list = []
 
     for n in range(1, min(max_harmonic, 11)):  # Up to 10th harmonic
         harmonic_freq = fundamental_hz * n
@@ -102,8 +102,8 @@ def detect_hum(
         harmonic_frequencies.append(harmonic_freq)
 
     # Check if energy is concentrated at harmonic frequencies
-    total_energy = np.sum(spectrum**2)
-    hum_energy = np.sum(harmonic_energies)
+    total_energy: float = np.sum(spectrum**2)
+    hum_energy: float = np.sum(harmonic_energies)
 
     hum_ratio = hum_energy / (total_energy + 1e-10)
 
@@ -146,7 +146,7 @@ def check_bass_content(audio: np.ndarray, sr: int) -> tuple[bool, float]:
     # Has bass if > 10% of energy
     has_bass = bass_ratio > 0.1
 
-    return has_bass, float(bass_ratio)
+    return has_bass, float(bass_ratio)  # type: ignore[return-value]
 
 
 def detect_comb_filtering(audio: np.ndarray, sr: int) -> tuple[bool, float]:
@@ -244,7 +244,7 @@ def measure_harmonic_series_strength(audio: np.ndarray, sr: int) -> float:
     if len(search_region) == 0:
         return 0.0
 
-    max_autocorr = np.max(search_region)
+    max_autocorr: float = np.max(search_region)
 
     # Strong harmonics if autocorrelation peak > 0.5
     harmonic_strength = np.clip(max_autocorr, 0.0, 1.0)

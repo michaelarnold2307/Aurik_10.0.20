@@ -252,7 +252,7 @@ class MDXNetSeparator:
             D = librosa.stft(channel, n_fft=n_fft, hop_length=hop_length, center=True)  # type: ignore[no-untyped-call]
 
             # HPSS decomposition (margin=2.0: aggressive harmonic extraction for vocals)
-            H, P = librosa.decompose.hpss(D, margin=2.0)  # type: ignore[no-untyped-call]
+            H, P = librosa.decompose.hpss(D, margin=2.0)  # type: ignore[attr-defined,no-untyped-call]
 
             # ISTFT reconstruction (phase-coherent overlap-add)
             vocals_channel = librosa.istft(H, hop_length=hop_length, length=len(channel))  # type: ignore[no-untyped-call]
@@ -379,8 +379,8 @@ class MDXNetSeparator:
         recombined = vocals + instrumental
 
         # Energy conservation check
-        energy_original = np.sum(original**2)
-        energy_recombined = np.sum(recombined**2)
+        energy_original: float = np.sum(original**2)
+        energy_recombined: float = np.sum(recombined**2)
         energy_ratio = energy_recombined / (energy_original + 1e-10)
         # NaN/Inf-Guard
         energy_ratio = 0.0 if not np.isfinite(energy_ratio) else energy_ratio
@@ -414,7 +414,7 @@ class MDXNetSeparator:
                 return 1.0
             # Simplified: cross-correlation peak
             xcorr = np.correlate(audio[0], audio[1], mode="valid")
-            return np.max(np.abs(xcorr)) / (np.linalg.norm(audio[0]) * np.linalg.norm(audio[1]) + 1e-10)  # type: ignore[no-any-return]
+            return np.max(np.abs(xcorr)) / (np.linalg.norm(audio[0]) * np.linalg.norm(audio[1]) + 1e-10)  # type: ignore[return-value,no-any-return]
 
         # NaN/Inf-Guard
         phase_original = phase_correlation(original)
@@ -444,7 +444,7 @@ class MDXNetSeparator:
             return {"total_separations": 0}
 
         avg_severity = np.mean([n["severity"] for n in self.nebenwirkungen_log])
-        max_severity = np.max([n["severity"] for n in self.nebenwirkungen_log])
+        max_severity: float = np.max([n["severity"] for n in self.nebenwirkungen_log])
 
         return {
             "total_separations": self.separation_count,

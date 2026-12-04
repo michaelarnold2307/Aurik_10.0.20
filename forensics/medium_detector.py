@@ -2041,7 +2041,7 @@ class MediumDetector:
             # Time-domain boundary energy ratio (original method)
             boundary_e = np.mean(np.abs(np.diff(blocks, axis=0)[:, :4]) ** 2)
             mid_e = np.mean(np.abs(np.diff(blocks, axis=0)[:, bs // 2 : bs // 2 + 4]) ** 2)
-            td_ratio = float(boundary_e / max(mid_e, 1e-12))
+            td_ratio = float(boundary_e / max(mid_e, 1e-12))  # type: ignore[call-overload]
 
             # Müller & Ewert (2011): spectral log-envelope cross-block discontinuity.
             # MDCT quantization changes the spectral shape sharply at granule boundaries:
@@ -3411,7 +3411,7 @@ class MediumDetector:
         if audio.ndim == 2:
             audio = audio.mean(axis=0) if audio.shape[0] <= audio.shape[1] else audio.mean(axis=1)
         mono = np.nan_to_num(audio.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0)
-        return np.clip(mono, -1.0, 1.0)
+        return np.clip(mono, -1.0, 1.0)  # type: ignore[no-any-return]
 
 
 # ---------------------------------------------------------------------------
@@ -3495,7 +3495,7 @@ def _crnn_mono(audio: np.ndarray) -> np.ndarray:
     a = np.asarray(audio)
     if a.ndim == 2:
         a = a[0] if a.shape[0] <= a.shape[1] else a[:, 0]
-    return np.nan_to_num(np.asarray(a, dtype=np.float32).ravel(), nan=0.0, posinf=0.0, neginf=0.0)
+    return np.nan_to_num(np.asarray(a, dtype=np.float32).ravel(), nan=0.0, posinf=0.0, neginf=0.0)  # type: ignore[no-any-return]
 
 
 def _crnn_predict(audio: np.ndarray, sr: int) -> tuple[str, float] | None:

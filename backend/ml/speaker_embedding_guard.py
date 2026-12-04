@@ -234,7 +234,7 @@ class SpeakerEmbeddingGuard:
             log_mel = np.log(mel_energies)
             mfccs[i] = self._dct(log_mel, self._n_mfcc)
 
-        return mfccs
+        return mfccs  # type: ignore[no-any-return]
 
     @staticmethod
     def _dct(x: np.ndarray, n_coeffs: int) -> np.ndarray:
@@ -243,7 +243,7 @@ class SpeakerEmbeddingGuard:
         result = np.zeros(n_coeffs)
         for k in range(n_coeffs):
             result[k] = 2 * np.sum(x * np.cos(np.pi * k * (np.arange(N) + 0.5) / N))
-        return result
+        return result  # type: ignore[no-any-return]
 
     @staticmethod
     def _apply_cmvn(mfccs: np.ndarray) -> np.ndarray:

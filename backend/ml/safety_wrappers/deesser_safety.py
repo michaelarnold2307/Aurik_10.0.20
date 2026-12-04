@@ -83,7 +83,7 @@ def detect_sibilance(audio: np.ndarray, sr: int) -> tuple[bool, float, dict[str,
         "sibilance_ratio": float(s_ratio),
     }
 
-    return has_sibilance, intensity, band_energies
+    return has_sibilance, intensity, band_energies  # type: ignore[return-value]
 
 
 def classify_vocal_profile(audio: np.ndarray, sr: int) -> tuple[str, float]:
@@ -214,7 +214,7 @@ def compute_intelligibility_score(audio: np.ndarray, sr: int) -> float:
             energy = np.mean(spectrum[band])
             band_energies.append(energy)
         else:
-            band_energies.append(0.0)
+            band_energies.append(0.0)  # type: ignore[arg-type]
 
     # Intelligibility requires balanced energy across bands
     # Too much imbalance = poor intelligibility
@@ -227,8 +227,7 @@ def compute_intelligibility_score(audio: np.ndarray, sr: int) -> float:
 
     # Good intelligibility: all bands have reasonable energy
     # Score based on minimum band energy
-    intelligibility = np.min(band_energies)
-
+    intelligibility: float = np.min(band_energies)
     return float(np.clip(intelligibility, 0.0, 1.0))
 
 

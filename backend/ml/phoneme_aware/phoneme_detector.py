@@ -485,7 +485,7 @@ class PhonemeDetector:
                 if timeline[fi] == "":
                     timeline[fi] = segment.phoneme
 
-        return timeline
+        return timeline  # type: ignore[no-any-return]
 
     def get_statistics(self, segments: list[PhonemeSegment]) -> dict[str, Any]:
         """

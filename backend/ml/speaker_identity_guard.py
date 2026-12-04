@@ -78,7 +78,7 @@ def _mel_filterbank(n_filters: int, n_fft: int, sr: int) -> np.ndarray:
         for j in range(center, right):
             if j < filters.shape[1]:
                 filters[i - 1, j] = (right - j) / max(right - center, 1)
-    return filters
+    return filters  # type: ignore[no-any-return]
 
 
 def _dct_ii(x: np.ndarray, n_coeffs: int) -> np.ndarray:
@@ -87,7 +87,7 @@ def _dct_ii(x: np.ndarray, n_coeffs: int) -> np.ndarray:
     result = np.zeros(n_coeffs)
     for k in range(n_coeffs):
         result[k] = 2.0 * np.sum(x * np.cos(np.pi * k * (2.0 * np.arange(n) + 1.0) / (2.0 * n)))
-    return result
+    return result  # type: ignore[no-any-return]
 
 
 def extract_mfcc_voiceprint(
@@ -111,7 +111,7 @@ def extract_mfcc_voiceprint(
 
     # Mono machen
     if arr.ndim == 0 or arr.size == 0:
-        return np.zeros(n_mfcc * 3, dtype=np.float64)
+        return np.zeros(n_mfcc * 3, dtype=np.float64)  # type: ignore[no-any-return]
     if arr.ndim > 1:
         arr = arr.mean(axis=-1) if arr.shape[-1] <= 2 else arr.mean(axis=0)
     arr = np.atleast_1d(arr).ravel()
@@ -141,7 +141,7 @@ def extract_mfcc_voiceprint(
         mfcc_frames.append(mfcc)
 
     if not mfcc_frames:
-        return np.zeros(n_mfcc * 3, dtype=np.float64)
+        return np.zeros(n_mfcc * 3, dtype=np.float64)  # type: ignore[no-any-return]
 
     mfcc_array = np.array(mfcc_frames).T  # (n_mfcc, n_frames)
 

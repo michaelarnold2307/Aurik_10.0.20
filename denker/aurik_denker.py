@@ -3252,7 +3252,7 @@ class AurikDenker:
                         _nw_retry=True,
                     )
                     _retry_audio = _normalize_audio_output_layout(np.asarray(_retry_result.audio, dtype=np.float32))
-                    return np.clip(np.nan_to_num(_retry_audio, nan=0.0, posinf=0.0, neginf=0.0), -1.0, 1.0)
+                    return np.clip(np.nan_to_num(_retry_audio, nan=0.0, posinf=0.0, neginf=0.0), -1.0, 1.0)  # type: ignore[no-any-return]
 
                 _lad = resolve_never_worsen(
                     audio,

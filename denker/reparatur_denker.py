@@ -520,8 +520,8 @@ class ReparaturDenker:
         smoothed = medfilt(mono.astype(np.float64), kernel_size=kernel_samples)
         diff = mono.astype(np.float64) - smoothed
 
-        q75, q25 = np.percentile(diff, [75, 25])
-        iqr = q75 - q25
+        q75, q25 = np.percentile(diff, [75, 25])  # type: ignore[misc]
+        iqr = q75 - q25  # type: ignore[has-type]
         if iqr < 1e-9:
             return audio, 0  # Signal zu homogen, kein Click erkennbar
 

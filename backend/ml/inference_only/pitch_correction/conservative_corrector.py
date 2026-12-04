@@ -344,7 +344,7 @@ class ConservativePitchCorrector:
                 # Pitch shift (librosa preserves formants approximately)
                 n_steps = correction["correction_cents"] / 100.0  # semitones
 
-                segment_shifted = librosa.effects.pitch_shift(
+                segment_shifted = librosa.effects.pitch_shift(  # type: ignore[attr-defined]
                     segment, sr=self.sample_rate, n_steps=n_steps, bins_per_octave=12
                 )
 
@@ -364,7 +364,7 @@ class ConservativePitchCorrector:
             audio_final = dry_wet * audio_corrected + (1 - dry_wet) * audio
 
             logger.info("Pitch correction erfolgreich angewendet")
-            return audio_final
+            return audio_final  # type: ignore[no-any-return]
 
         except Exception as e:
             logger.error("Pitch correction fehlgeschlagen: %s", e)

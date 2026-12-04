@@ -329,8 +329,8 @@ class HybridVocalSeparator:
 
         Metric: Energy ratio between stems (well-separated > balanced energy)
         """
-        energy_vocals = np.sum(vocals**2)
-        energy_inst = np.sum(instrumental**2)
+        energy_vocals: float = np.sum(vocals**2)
+        energy_inst: float = np.sum(instrumental**2)
 
         # Ratio (closer to 1 = more balanced, typically good)
         total_energy = energy_vocals + energy_inst
