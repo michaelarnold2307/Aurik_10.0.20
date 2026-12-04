@@ -3,55 +3,118 @@
   "zeilen": [
     {
       "trial_id": "cassette_1980s_wow__w0",
-      "mos_an": 4.796,
-      "mos_aus": 4.796,
-      "last_an": 0.3979,
-      "last_aus": 0.3979
+      "mos_an": 4.7749,
+      "mos_aus": 4.775,
+      "last_an": 0.4362,
+      "last_aus": 0.4363
     },
     {
       "trial_id": "cassette_1980s_wow__w1",
-      "mos_an": 4.7955,
-      "mos_aus": 4.7951,
-      "last_an": 0.4846,
-      "last_aus": 0.4852
+      "mos_an": 4.8301,
+      "mos_aus": 4.8307,
+      "last_an": 0.4907,
+      "last_aus": 0.4905
     },
     {
       "trial_id": "cassette_1980s_wow__w2",
-      "mos_an": 4.7925,
-      "mos_aus": 4.7925,
-      "last_an": 0.4577,
-      "last_aus": 0.4577
+      "mos_an": 4.7883,
+      "mos_aus": 4.792,
+      "last_an": 0.4846,
+      "last_aus": 0.484
     },
     {
       "trial_id": "cassette_1980s_wow__w3",
-      "mos_an": 4.8333,
-      "mos_aus": 4.8337,
-      "last_an": 0.4943,
-      "last_aus": 0.4943
+      "mos_an": 4.8343,
+      "mos_aus": 4.8348,
+      "last_an": 0.4932,
+      "last_aus": 0.4926
     },
     {
       "trial_id": "reel_1940s_dropout__w4",
-      "mos_an": 4.9194,
-      "mos_aus": 4.9223,
-      "last_an": 0.2682,
-      "last_aus": 0.2611
+      "mos_an": 4.92,
+      "mos_aus": 4.9333,
+      "last_an": 0.2709,
+      "last_aus": 0.2387
     },
     {
       "trial_id": "jazz_1950s_scratched__w5",
-      "mos_an": 4.9387,
-      "mos_aus": 4.9329,
-      "last_an": 0.1443,
-      "last_aus": 0.1882
+      "mos_an": 4.9502,
+      "mos_aus": 4.9483,
+      "last_an": 0.039,
+      "last_aus": 0.0528
+    },
+    {
+      "trial_id": "rock_1970s_worn__w6",
+      "mos_an": 4.7738,
+      "mos_aus": 4.7767,
+      "last_an": 0.4297,
+      "last_aus": 0.4295
+    },
+    {
+      "trial_id": "mp3_64kbps_artifacts__w7",
+      "mos_an": 4.7,
+      "mos_aus": 4.7127,
+      "last_an": 0.4649,
+      "last_aus": 0.4658
+    },
+    {
+      "trial_id": "mp3_64kbps_artifacts__w8",
+      "mos_an": 4.8235,
+      "mos_aus": 4.827,
+      "last_an": 0.4798,
+      "last_aus": 0.4506
+    },
+    {
+      "trial_id": "mp3_64kbps_artifacts__w9",
+      "mos_an": 4.8027,
+      "mos_aus": 4.8017,
+      "last_an": 0.4749,
+      "last_aus": 0.4756
+    },
+    {
+      "trial_id": "mp3_64kbps_artifacts__w10",
+      "mos_an": 4.8345,
+      "mos_aus": 4.8425,
+      "last_an": 0.4863,
+      "last_aus": 0.4883
+    },
+    {
+      "trial_id": "cd_clipped_2000s__w11",
+      "mos_an": 4.7072,
+      "mos_aus": 4.706,
+      "last_an": 0.4273,
+      "last_aus": 0.4277
+    },
+    {
+      "trial_id": "cd_clipped_2000s__w12",
+      "mos_an": 4.776,
+      "mos_aus": 4.7762,
+      "last_an": 0.4603,
+      "last_aus": 0.4603
+    },
+    {
+      "trial_id": "cd_clipped_2000s__w13",
+      "mos_an": 4.7764,
+      "mos_aus": 4.7412,
+      "last_an": 0.4999,
+      "last_aus": 0.4999
+    },
+    {
+      "trial_id": "cd_clipped_2000s__w14",
+      "mos_an": 4.8406,
+      "mos_aus": 4.8413,
+      "last_an": 0.4983,
+      "last_aus": 0.4979
     }
   ],
   "never_worsen": true,
-  "vorteile": "2/6",
-  "p_wert": 0.6875,
+  "vorteile": "4/15",
+  "p_wert": 0.118469,
   "signifikant": false,
-  "defekt_fallbacks": 9,
+  "defekt_fallbacks": 39,
   "b1_sauber": false,
   "pfad_wirksam": true,
-  "fussabdruck_max_rms": 0.03448667067963271,
+  "fussabdruck_max_rms": 0.06155665034035863,
   "wirksam_probleme": [],
   "messung_ungueltig": false,
   "erfuellt": false

@@ -2,7 +2,7 @@
   "schema": "aurik.objektivbeschluss/1",
   "flag": "use_scnet_music",
   "stufe": "W-2",
-  "referenz_songs": 3,
+  "referenz_songs": 6,
   "seed": 42,
   "never_worsen": true,
   "signifikant": false,
@@ -12,9 +12,10 @@
   "messung": "docs/reports/current/b3_stufenmessung_W-2.json",
   "zielmetrik": {
     "name": "musik_mos (G-2)",
-    "vorteile": "1/6",
-    "p_wert": 0.21875
+    "vorteile": "1/15",
+    "p_wert": 0.000977
   },
   "ergebnis": "ABGELEHNT",
-  "quelle": "scripts/b3_stufenmessung.py"
+  "quelle": "scripts/b3_stufenmessung.py",
+  "kompositions_status": "nicht_gemessen"
 }
