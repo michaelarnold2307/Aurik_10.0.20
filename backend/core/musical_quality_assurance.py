@@ -1246,7 +1246,7 @@ class MusicalQualityAssurance:
                     musical_improvement = max(musical_improvement, _bir_best * 0.15)
                     logger.debug("MQA: BIR best_Wert=%.3f → musical_improvement=%.3f", _bir_best, musical_improvement)
             except Exception:
-                pass
+                logger.debug("MQA: Blind-Internal-Reference nicht verfügbar — übersprungen", exc_info=True)
         authenticity_preserved = output_quality.authenticity >= input_quality.authenticity * 0.85
         character_preserved = integrity_result.character_preservation >= 0.80
         # §v10.x Schwellen-Konsistenz (Befund 2026-08-22): natural_sound nutzte

@@ -246,14 +246,14 @@ def apply_smr_feedforward(
 ) -> np.ndarray:
     """D-K3-111: Mischt die SMR-Erlaubnis-Karte in die Staerke-Envelope ein.
 
-    Feed-Forward-Dosierung (§G13): Stärke VOR der Aktion dosieren,
+    Feed-Forward-Dosierung (§G13 (copilot-instructions.md)): Stärke VOR der Aktion dosieren,
     statt nachher korrektiv zurückzublenden (Muster D-K3-109).
 
     Args:
         envelope:  Float32-Envelope (n_samples,) aus build_strength_envelope().
         smr_db:    SMR-Werte je Bark×Frame-Kachel [n_frames × 24] in dB.
         schutz:    Schutz-Faktor je Kachel [n_frames × 24] in [0,1].
-        ziel_marge_db: Ziel „Rest ≤ Maskierungsschwelle − 6 dB" (§G13).
+        ziel_marge_db: Ziel „Rest ≤ Maskierungsschwelle − 6 dB" (§G13 (copilot-instructions.md)).
 
     Returns:
         Neue Float32-Envelope (n_samples,) in [0.10, 1.50].
@@ -290,4 +290,5 @@ def apply_smr_feedforward(
 
     # Multiplikativ einmischen (§V7-zentral, keine phasen-individuellen Schwellwerte)
     result = envelope * sample_erlaubnis
-    return np.clip(result, 0.10, 1.50).astype(np.float32)
+    clipped: np.ndarray = np.clip(result, 0.10, 1.50).astype(np.float32)
+    return clipped

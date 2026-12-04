@@ -20487,7 +20487,9 @@ class UnifiedRestorerV3:
                             )
                             _rollback_target = original_audio_for_goals
                     except Exception:
-                        pass  # Non-blocking
+                        logger.debug(
+                            "§v10.701 HPI-Rollback-Sanity nicht prüfbar — Rollback ohne Sanity-Urteil", exc_info=True
+                        )
                     logger.warning(
                         "§2.44 HPI-Rollback ausgelöst (HPI=%.4f ≤ 0) — "
                         "wiederhergestellt_audio auf besten Rollback-Checkpoint zurückgesetzt",
@@ -21422,7 +21424,9 @@ class UnifiedRestorerV3:
                         )
                         _afg_rollback_target = original_audio_for_goals
                 except Exception:
-                    pass  # Non-blocking
+                    logger.debug(
+                        "§v10.701 AFG-Rollback-Sanity nicht prüfbar — Rollback ohne Sanity-Urteil", exc_info=True
+                    )
                 logger.warning(
                     "§2.49 Ausgabe-Gate: artifact_freedom=%.3f < %.3f — "
                     "wiederhergestellt_audio auf besten artefaktfreien Checkpoint zurückgesetzt",
@@ -44117,7 +44121,7 @@ class UnifiedRestorerV3:
                                     )
                                     _gdd_budget_post.consume(phase_id, _actual_gdd)
                             except Exception:
-                                pass  # Non-blocking
+                                logger.debug("GDD-Budget-Verbrauch nicht verbuchbar — übersprungen", exc_info=True)
                         if result.success:
                             # §v10.53: Robustes .audio-Unwrapping — verhindert tuple-ndim-Crash.
                             # Manche Phasen/Steering-Pfade können .audio als tuple liefern.
@@ -49949,7 +49953,7 @@ class UnifiedRestorerV3:
             # D-K3-60 [RELEASE_MUST] §8.6b: WCS-Gate-Metadaten im Chunked-Pfad
             # aus den Chunk-Results ins Song-Meta aggregieren, damit der Export
             # die echten Werte traegt statt Default-Leerwerte (0.0 / profile="").
-            _wcs_gate_candidates = [
+            _wcs_gate_candidates: list[Any] = [
                 dict(getattr(_cr, "metadata", {}) or {}).get("worldclass_composite_gate")
                 for _cr in [_first_result, _last_result]
                 if _cr is not None

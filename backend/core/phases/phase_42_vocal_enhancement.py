@@ -384,7 +384,9 @@ class VocalEnhancement(PhaseInterface):
                 _vocal_result.processing_time,
             )
         except Exception:
-            pass  # SOTA Vocal optional — Fallback auf bestehende DSP-Kette
+            logger.debug(
+                "phase_42: SOTA Vocal Pipeline nicht verfügbar — Fallback auf bestehende DSP-Kette", exc_info=True
+            )
 
         # §v10.14: MIIPHER-DiT Early-Exit — wenn Phase 03 bereits
         # Flow-Matching-DiT angewandt hat, ist Phase 42 redundant.

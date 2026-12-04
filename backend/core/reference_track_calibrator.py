@@ -221,7 +221,7 @@ class ReferenceTrackCalibrator:
 
             return dict(_gmf(material) or {})  # type: ignore
         except Exception:
-            pass  # Material floor lookup best-effort — non-critical
+            logger.debug("reference_track_calibrator: Material-Floor nicht abrufbar — Default-Floors", exc_info=True)
         return {"lufs": -20.0, "warmth": 0.55, "hpe": 0.60}
 
     def _get_material_ceiling(self, material: str) -> dict[str, float]:

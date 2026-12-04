@@ -609,7 +609,7 @@ def _transient_preservation(audio: np.ndarray, original: np.ndarray, sr: int) ->
                 _depth_factor = float(np.clip(1.0 - (_hg_proxy - 0.25) * 1.2, 0.40, 1.0))
                 _blend_strength *= _depth_factor
         except Exception:
-            pass  # SFT nicht verfügbar — Default-Blend verwenden
+            logger.debug("naturalness_optimizer: SFT nicht verfügbar — Default-Blend verwendet", exc_info=True)
 
         # For each attack, blend in original transient at groove-adaptive strength
         blend = np.ones(len(mono), dtype=np.float32)

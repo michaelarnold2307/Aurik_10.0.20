@@ -560,7 +560,9 @@ class LyricsGuidedTimeline:
                     painter.setPen(Qt.PenStyle.NoPen)  # type: ignore[attr-defined]
 
         except (ImportError, Exception):
-            pass  # No Qt or rendering error — silent fallback
+            logger.debug(
+                "lyrics_guided_enhancement: Qt-Rendering nicht verfügbar/fehlgeschlagen — übersprungen", exc_info=True
+            )
 
 
 _transcriber: LyricsTranscriber | None = None

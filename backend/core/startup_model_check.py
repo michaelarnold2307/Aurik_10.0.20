@@ -247,7 +247,7 @@ def check_models(app_root: Path | None = None) -> ModelCheckResult:
 
         logger.debug("Startprüfung: %s", _zoo_report())
     except Exception:
-        pass
+        logger.debug("startup_model_check: Model-Zoo-Bericht nicht verfügbar — übersprungen", exc_info=True)
 
     return result
 
