@@ -959,8 +959,10 @@ if __name__ == "__main__":
     samples = duration * sr
 
     # Create dummy audio
-    output = torch.randn(batch_size, channels, samples)
-    target = torch.randn(batch_size, channels, samples)
+    _gen = torch.Generator().manual_seed(42)
+    output = torch.randn(batch_size, channels, samples, generator=_gen)  # §G5 (copilot-instructions.md)
+    _gen = torch.Generator().manual_seed(42)
+    target = torch.randn(batch_size, channels, samples, generator=_gen)  # §G5 (copilot-instructions.md)
 
     # Test Combined Perceptual Loss
     loss_fn = CombinedPerceptualLoss(sr=sr)

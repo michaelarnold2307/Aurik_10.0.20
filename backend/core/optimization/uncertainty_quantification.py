@@ -546,7 +546,8 @@ if __name__ == "__main__":
     logger.debug("=== MC Dropout ===")
     mc_dropout = MCDropoutModel(model, dropout_rate=0.2, n_samples=10)
 
-    x = torch.randn(4, 128)
+    _gen = torch.Generator().manual_seed(42)
+    x = torch.randn(4, 128, generator=_gen)  # §G5 (copilot-instructions.md)
     mean, std, samples = mc_dropout.predict_with_uncertainty(x)
 
     logger.debug("Mean shape: %s", mean.shape)

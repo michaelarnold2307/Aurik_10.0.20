@@ -504,10 +504,14 @@ if __name__ == "__main__":
     trainer = NASTrainer(model, device="cpu")
 
     # Dummy data
-    train_data = torch.randn(4, 1, 48000)
-    train_target = torch.randn(4, 1)
-    val_data = torch.randn(4, 1, 48000)
-    val_target = torch.randn(4, 1)
+    _gen = torch.Generator().manual_seed(42)
+    train_data = torch.randn(4, 1, 48000, generator=_gen)  # §G5 (copilot-instructions.md)
+    _gen = torch.Generator().manual_seed(42)
+    train_target = torch.randn(4, 1, generator=_gen)  # §G5 (copilot-instructions.md)
+    _gen = torch.Generator().manual_seed(42)
+    val_data = torch.randn(4, 1, 48000, generator=_gen)  # §G5 (copilot-instructions.md)
+    _gen = torch.Generator().manual_seed(42)
+    val_target = torch.randn(4, 1, generator=_gen)  # §G5 (copilot-instructions.md)
 
     # Single training step
     losses = trainer.train_step(train_data, train_target, val_data, val_target)

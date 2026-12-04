@@ -607,8 +607,16 @@ if __name__ == "__main__":
     channels = 1
     samples = 48000 * 2  # 2 seconds
 
-    input_audio = torch.randn(batch_size, channels, samples)  # §9.5: kein device="cuda"
-    target_audio = torch.randn(batch_size, channels, samples)  # §9.5: CPU
+    _gen = torch.Generator().manual_seed(42)
+    _gen = torch.Generator().manual_seed(42)
+    input_audio = torch.randn(
+        batch_size, channels, samples
+    )  # §9.5: kein device="cuda"  # §G5 (copilot-instructions.md, generator=_gen)  # §G5 (copilot-instructions.md)
+    _gen = torch.Generator().manual_seed(42)
+    _gen = torch.Generator().manual_seed(42)
+    target_audio = torch.randn(
+        batch_size, channels, samples
+    )  # §9.5: CPU  # §G5 (copilot-instructions.md, generator=_gen)  # §G5 (copilot-instructions.md)
 
     # Training step
     losses = framework.training_step(input_audio, target_audio)

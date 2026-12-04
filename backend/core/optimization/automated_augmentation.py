@@ -529,7 +529,8 @@ if __name__ == "__main__":
     logger.debug("=== RandAugment ===")
     rand_augment = RandAugment(n_ops=2, magnitude=0.5, material_type="vinyl")
 
-    audio = torch.randn(2, 1, 48000)
+    _gen = torch.Generator().manual_seed(42)
+    audio = torch.randn(2, 1, 48000, generator=_gen)  # §G5 (copilot-instructions.md)
     augmented = rand_augment(audio)
 
     logger.debug("Originalsignal shape: %s", audio.shape)
