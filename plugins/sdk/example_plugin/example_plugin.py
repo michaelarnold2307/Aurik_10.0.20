@@ -8,7 +8,11 @@
     pytest test_example.py -v
 """
 
+import logging
+
 from plugins.sdk.aurik_plugin_base import AurikPlugin, PluginManifest
+
+logger = logging.getLogger(__name__)
 
 
 class ExamplePlugin(AurikPlugin):
@@ -56,4 +60,5 @@ class ExamplePlugin(AurikPlugin):
             assert np.all(np.isfinite(result)), "Non-finite values in output"
             return True, "OK"
         except Exception as exc:
+            logger.debug("ExamplePlugin: Selbsttest fehlgeschlagen", exc_info=True)
             return False, f"Self-test failed: {exc}"

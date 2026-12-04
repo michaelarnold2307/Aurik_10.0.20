@@ -35,7 +35,7 @@ def _(key: str, **kwargs) -> str:
     if kwargs:
         try:
             return text.format(**kwargs)
-        except (KeyError, ValueError):
+        except (KeyError, ValueError):  # no-log: Format-Platzhalter fehlen — unformatierter Text ist der Ersatz
             return text
     return text
 

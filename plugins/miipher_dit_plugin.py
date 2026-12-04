@@ -240,6 +240,11 @@ class MiipherDiTPlugin:
 
             return cast(np.ndarray, _restored.astype(np.float32))
         except Exception:
+            logger.warning(
+                "§V6 (copilot-instructions.md) MIIPHER-DiT: Inferenz fehlgeschlagen — "
+                "Ersatzpfad: Eingangsaudio unverändert (Fail-safe)",
+                exc_info=True,
+            )
             return audio  # Fail-safe: Original zurück
 
     # ── Spectral Novelty (Hallucination-Guard §2.46e) ───────────────────

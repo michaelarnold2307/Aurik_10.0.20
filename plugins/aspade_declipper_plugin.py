@@ -282,7 +282,9 @@ class AspadeDeclipperPlugin:
             fade = int(0.005 * sr)
             win = 0.5 * (1 - np.cos(np.pi * np.arange(fade) / max(fade, 1)))
             blend = np.zeros(len(x), dtype=np.float32)
-            edges = np.diff(mask.astype(np.int8))
+            edges = np.diff(
+                mask.astype(np.int8)
+            )  # §V5 (copilot-instructions.md): Masken-Cast, kein Audio — Dither entfällt
             starts = np.where(edges == 1)[0]
             ends = np.where(edges == -1)[0]
             for st in starts:

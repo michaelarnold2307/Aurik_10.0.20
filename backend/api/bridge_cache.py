@@ -568,7 +568,7 @@ def _disk_read(subdir: str, key: str) -> object | None:
             _target.unlink(missing_ok=True)
             return None
         return _decode_disk_value(_envelope["payload"])
-    except FileNotFoundError:
+    except FileNotFoundError:  # no-log: Cache-Miss ist der Normalfall
         return None
     except PermissionError as exc:
         logger.warning(

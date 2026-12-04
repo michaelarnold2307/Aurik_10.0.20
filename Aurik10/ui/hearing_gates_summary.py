@@ -35,7 +35,7 @@ def _inv(meta: dict) -> dict:
 def _num(v: Any, default: float = 0.0) -> float:
     try:
         return float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # no-log: Zahlen-Sanitizer — Default ist der vorgesehene Ersatzwert
         return default
 
 

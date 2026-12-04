@@ -463,7 +463,9 @@ class StemLevelRestorer:
                     _wavfile_ppd_st.write(
                         f"{_st_dir}/{_st_name}.wav",
                         int(sample_rate or 48000),
-                        (_st_a * 32767.0).astype(np.int16),
+                        _st_a.astype(
+                            np.float32
+                        ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
                     )
                     logger.info("AURIK_STUFEN_DUMP: %s n=%d", _st_name, len(_st_a))
         except Exception as _st_dump_exc:

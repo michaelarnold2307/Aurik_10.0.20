@@ -20,6 +20,7 @@ Autor: Aurik 10.1.0 — August 2026
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import logging
 from typing import cast
@@ -185,37 +186,59 @@ def _apply_powr_mono(
     return cast(np.ndarray, result.astype(np.float32))
 
 
-def quantize_to_int(audio: np.ndarray, bit_depth: int = 16, sample_rate: int = 48000) -> np.ndarray:
-    """Quantisiert float-Audio auf Integer (16-bit oder 24-bit).
+def quantize_to_int(
+    audio: np.ndarray,
+    bit_depth: int = 16,
+    sample_rate: int = 48000,
+    *,
+    seed: int | None = None,
+) -> np.ndarray:
+    """Quantisiert float-Audio mit Dither auf Integer (16-bit oder 24-bit).
 
     §V5 (copilot-instructions.md): Dither wird vor der Quantisierung angewendet (POW-r Type 3 primär, TPDF Fallback).
+    Für hörbare Ausgaben außerhalb des Exports (GUI-A/B-Snippets, Live-Vorschau) — dasselbe Dither wie der
+    ``AudioExporter``, damit Vorschau und Export gleich klingen.
+
+    Deterministisch (§G5 (copilot-instructions.md)): ohne ``seed`` wird er wie im Export aus dem Audio-Hash
+    abgeleitet (gleiche Eingabe ⇒ gleiche Bytes).
 
     Args:
-        audio: Float32/64 Audio, Wertebereich [−1, +1]
+        audio: Float32/64 Audio, Wertebereich [−1, +1], ``(N,)`` oder ``(N, C)`` (samples-first)
         bit_depth: 16 oder 24
         sample_rate: Sample-Rate in Hz (für POW-r Noise-Shaping)
+        seed: Optionaler Dither-Seed
 
     Returns:
-        np.int16 oder np.int32 (24-bit in 32-bit Container)
+        np.int16 oder np.int32 (24-bit in 32-bit Container), gerundet und auf ±max begrenzt
     """
-    # §V5 (copilot-instructions.md): Dither vor Quantisierung anwenden
-    try:
-        dithered = apply_powr_dither(audio, sample_rate, bit_depth=bit_depth)
-    except Exception:
-        # TPDF-Fallback: zwei unabhängige U[−0.5,+0.5] summiert
-        rng = np.random.default_rng(42)
-        u1 = rng.uniform(-0.5, 0.5, size=len(audio))
-        u2 = rng.uniform(-0.5, 0.5, size=len(audio))
-        dithered = audio + (u1 + u2) * (1.0 / (2**bit_depth))
-
     if bit_depth == 16:
-        max_val = 32767
-        return cast(np.ndarray, (np.clip(dithered * max_val, -max_val, max_val).astype(np.int16)))
+        max_val, out_dtype = 32767, np.int16
     elif bit_depth == 24:
-        max_val = 8388607  # 2^23 - 1
-        return cast(np.ndarray, (np.clip(dithered * max_val, -max_val, max_val).astype(np.int32)))
+        max_val, out_dtype = 8388607, np.int32  # 2^23 - 1
     else:
         raise ValueError("quantize_to_int: bit_depth muss 16 oder 24 sein")
+
+    arr = np.clip(np.nan_to_num(np.asarray(audio, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0), -1.0, 1.0)
+    if arr.size == 0:
+        return cast(np.ndarray, arr.astype(out_dtype))
+    if seed is None:
+        seed = int(hashlib.sha256(arr.tobytes()[:4096]).hexdigest()[:16], 16) % (2**31)
+
+    try:
+        dithered = apply_powr_dither(arr, sample_rate, bit_depth=bit_depth, seed=seed)
+    except Exception as exc:
+        # §V6 (copilot-instructions.md): TPDF-Ersatz mit Begründung protokollieren
+        logger.warning(
+            "§V6 (copilot-instructions.md) POW-r Type 3 nicht anwendbar (%s) — TPDF-Ersatzpfad (bit_depth=%d, Seed=%d)",
+            exc,
+            bit_depth,
+            seed,
+        )
+        rng = np.random.default_rng(seed)
+        lsb = 2.0 / (2**bit_depth)
+        dithered = arr + ((rng.random(arr.shape) + rng.random(arr.shape) - 1.0) * lsb).astype(np.float32)
+
+    return cast(np.ndarray, np.rint(np.clip(dithered * max_val, -max_val, max_val)).astype(out_dtype))
 
 
 def compute_noise_floor_reduction(sample_rate: int = 48000) -> dict:

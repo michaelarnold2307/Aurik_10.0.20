@@ -723,6 +723,10 @@ class BanquetVinylPlugin:
             from scipy.ndimage import median_filter
             from scipy.signal import butter, sosfilt
         except ImportError:
+            logger.warning(
+                "§V6 (copilot-instructions.md) BANQUET: scipy nicht verfügbar — Ersatzpfad: Nachfilter übersprungen",
+                exc_info=True,
+            )
             return audio
 
         channels, _ = audio.shape

@@ -312,6 +312,10 @@ try:
 
     _BRIDGE_AVAILABLE = True
 except ImportError:
+    logger.warning(
+        "§V6 (copilot-instructions.md) Bridge nicht importierbar — Ersatzpfad: GUI läuft im eingeschränkten Stub-Modus",
+        exc_info=True,
+    )
     _BRIDGE_AVAILABLE = False
 
     _LoadAudioResult = dict[str, object]
@@ -1414,7 +1418,7 @@ def _render_carrier_html(icon_stem: str, label: str, icons_dir: str = _CARRIER_I
         if _p is None:
             return label  # Kein Icon vorhanden → Plaintext-Fallback
         return f'<img src="file:///{_p}" width="22" height="22" style="vertical-align:middle;">&nbsp;{label}'
-    except (OSError, TypeError, ValueError):
+    except (OSError, TypeError, ValueError):  # no-log: Icon-Ladefehler — Plaintext-Label ist der vorgesehene Ersatz
         return label  # Defensive Plaintext-Fallback
 
 
@@ -12946,7 +12950,7 @@ class ModernMainWindow(QMainWindow):
                     )
             except Exception:
                 # If RAM check is unavailable, keep previous behaviour.
-                pass
+                logger.debug("Start-Warmup: RAM-Prüfung nicht verfügbar — bisheriges Verhalten bleibt", exc_info=True)
 
         if _skip_warmup:
             logger.info("Start warmup deaktiviert (AURIK_DISABLE_Start_WARMUP=1 or low-RAM guard).")
@@ -15871,7 +15875,7 @@ class ModernMainWindow(QMainWindow):
             if not _screens:
                 return True  # Kein Screen-Layout bekannt — nichts erzwingen
             return any(_frame.intersects(_s.geometry()) for _s in _screens)
-        except Exception:
+        except Exception:  # no-log: Bildschirm-Geometrie nicht prüfbar — nichts erzwingen
             return True
 
     def _animate_fade_in(self):
@@ -16990,7 +16994,7 @@ class ModernMainWindow(QMainWindow):
                     _ring.close()
                     _ring.unlink()
                 except Exception:
-                    pass  # Audio ring cleanup best-effort — non-critical
+                    logger.debug("Audio-Ring konnte nicht freigegeben werden (Best-Effort-Aufräumen)", exc_info=True)
                 self._audio_ring = None
             self._uv3 = {"active": False, "count": 0, "idx": 0, "started_at": 0.0, "pct": 0.0}  # §K
             # GIL-Switch-Intervall auf Normalwert zurücksetzen
@@ -20254,7 +20258,7 @@ class ModernMainWindow(QMainWindow):
                 if not _msg.isHidden():
                     _msg.done(0)
             except Exception:
-                pass  # Message cleanup best-effort — non-critical
+                logger.debug("Hinweisdialog konnte nicht automatisch geschlossen werden (Best-Effort)", exc_info=True)
 
         _auto.timeout.connect(_on_auto)
         _auto.start(60_000)
@@ -21846,7 +21850,7 @@ class ModernMainWindow(QMainWindow):
                 if should_show_donation_reminder():
                     QTimer.singleShot(1500, lambda: self._show_donation_dialog())
             except Exception:
-                pass  # non-blocking
+                logger.debug("Spenden-Erinnerung: Prüfung fehlgeschlagen — nicht blockierend", exc_info=True)
 
     def _show_donation_dialog(self) -> None:
         """§v10.306 Psychologisch optimierter Spenden-Dialog.
@@ -21925,7 +21929,7 @@ class ModernMainWindow(QMainWindow):
             mark_donation_reminder_shown()  # §v10.306: Stamp NACH dem Dialog schreiben
             _dlg.exec()
         except Exception:
-            pass  # non-blocking
+            logger.debug("Spenden-Dialog konnte nicht angezeigt werden — nicht blockierend", exc_info=True)
 
     def _trigger_celebration(self) -> None:
         """Brief celebration particle burst on the waveform after successful restoration."""
@@ -24130,7 +24134,9 @@ class ModernMainWindow(QMainWindow):
             try:
                 self._update_waveform_live(_audio, _sr, _pid)
             except Exception:
-                pass  # Waveform update best-effort — non-critical GUI refresh
+                logger.debug(
+                    "Live-Wellenform konnte nicht aktualisiert werden (Best-Effort-GUI-Refresh)", exc_info=True
+                )
             try:
                 _audio_live = _normalize_audio(_audio)
                 if isinstance(_audio_live, np.ndarray) and _audio_live.size > 0:

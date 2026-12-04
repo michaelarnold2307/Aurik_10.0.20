@@ -44,7 +44,7 @@ class _LazyPluginRegistry:
     def get(self, key: str, default: Any = None) -> Any:
         try:
             return self[key]
-        except (ImportError, ModuleNotFoundError):
+        except (ImportError, ModuleNotFoundError):  # no-log: Lazy-Registry — fehlendes Plugin liefert den Default
             return default
 
 

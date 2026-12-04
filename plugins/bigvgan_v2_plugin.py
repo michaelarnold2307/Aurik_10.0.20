@@ -505,6 +505,7 @@ class BigVGANv2Plugin:
 
                     _pin_fn = _get_mdm().pin_tensor_rocm
                 except Exception:
+                    logger.debug("BigVGAN: ROCm-Pinning nicht verfügbar — Eingabe bleibt unverändert", exc_info=True)
 
                     def _pin_fn(array):
                         return array
@@ -712,6 +713,10 @@ class BigVGANv2Plugin:
 
         except ImportError:
             # Minimaler Fallback ohne librosa
+            logger.warning(
+                "§V6 (copilot-instructions.md) BigVGAN: librosa nicht verfügbar — Ersatzpfad: minimale Mel-Berechnung",
+                exc_info=True,
+            )
             n_fft = self.MEL_WIN
             hop = self.MEL_HOP
             n_frames = (len(audio) - n_fft) // hop + 1

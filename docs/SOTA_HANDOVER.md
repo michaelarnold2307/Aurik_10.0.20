@@ -212,6 +212,27 @@ Priorität C→B→A→D→E/F:
 
 ## 3. Zustand & Wiederherstellung nach Abbruch/Reboot
 
+**Stand 2026-12-04 (Runde 2, Auftrag „weitere Pfade ohne Konflikt mit der parallelen Session“ und die Frage nach
+Norm-Verschärfungen; Bericht `docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md`):**
+- **Befund:** Scanner und Silent-Failure-Audit prüften §V5/§V6 nur auf `backend/` und `denker/`; jetzt gelten sie für
+  alle sechs Produktionswurzeln (D-K3-131…133 geschlossen: Fallbacks mit `warning`, hörbare 16-bit-Ausgaben mit Dither,
+  `get_live_preview` lieferte immer `None`). Hook `aurik-code-weakness` blockt ab HIGH; `ci-lite` führt
+  `test_v5_v6_production_tree_clean`, `test_no_silent_exception_failures` und `test_code_weakness_scanner` aus.
+- **Konventionen:** begründete Ausnahme `# no-log: <Grund>` (Grund Pflicht); Degradierung = `warning` mit Ersatzpfad,
+  Best-Effort = `debug`; hörbare 16-bit-Ausgaben außerhalb des Exports über
+  `backend/core/dsp/powr_dither.py::quantize_to_int`; interne Dumps und Zwischendateien als 32-bit Float.
+- **Offen gebucht (D-K3-134…140, D-K4-13):** vor allem der **Dither** (zwei „POW-r Type 3“-Kerne; Primärpfad mit
+  Kleinsignal-Gain 0,57 — reproduzierbar mit `python scripts/dither_abnahme_messung.py`; klangwirksam ⇒ §4/Hör-Gate)
+  und die **Export-Schreiber** (nur `AudioExporter` mit Dither und CD-Rauschprofil), dazu §G5-Live-RAM, mypy-Scope,
+  Bridge-Duplikate, Gate-Abdeckung.
+- **Entscheidung ausstehend:** Norm-/Spec-Vorschläge N1–N12 (Bericht, Abschnitt 6) — Änderungen an
+  `copilot-instructions.md`/Specs brauchen Evidenzbericht und Maintainer-Freigabe; nichts davon ist umgesetzt.
+- **Parallel-Session:** `aurik-compliance` meldet auf `main` 9 R21-Verstöße (D-K3-129: `backend/aurik_models/`,
+  `tf_gridnet_denoiser.py`, `onnx/converter.py`, `optimization/*`) — der Hook läuft datei-getriggert und lief beim
+  R21-Commit nicht mit. Jeder Commit in `backend/` braucht deren Bereinigung oder `SKIP=aurik-compliance` mit
+  Begründung; die Spec-Drift-Baseline wurde mit diesem Commit neu gesetzt (inkl. `scripts/compliance_check.py`).
+- **Wie Runde 1:** keine Version, keine klangwirksame Änderung am Export-Pfad, System-Abnahme nicht gefahren.
+
 **Stand 2026-12-03 (K4-Vollständigkeits-Runde, Auftrag „Pfade, die nicht SOTA sind und gerade nicht
 bearbeitet werden“; Bericht `docs/reports/current/2026-12-03_sota_pfad_inventur.md`):**
 - **Befund:** Alle bereits gebuchten offenen Register-Zeilen (34) sind in Arbeit oder an Hör-Sign-off/Panel/

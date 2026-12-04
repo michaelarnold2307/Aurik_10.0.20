@@ -325,3 +325,90 @@ def test_dither_docstring_example_not_flagged(tmp_path: Path) -> None:
         'def f(audio):\n    """Historisch: audio.astype(np.int16) ohne Dither."""\n    return audio\n',
     )
     assert "dither_missing_int_conversion" not in _rules(tmp_path)
+
+
+# ── §V5/§V6 gelten für ALLE Produktionswurzeln (2026-12-04, §III.14 (copilot-instructions.md)) ──────────────
+_SILENT_FALLBACK = (
+    "def run(audio):\n    try:\n        return work(audio)\n    except Exception:\n        return audio\n"
+)
+
+
+@pytest.mark.parametrize("root", ["plugins", "Aurik10/ui", "cli", "forensics"])
+def test_silent_fallback_scope_covers_all_production_roots(tmp_path: Path, root: str) -> None:
+    """Die ML→DSP-Fallbacks liegen in plugins/ — der §V6-Scan darf nicht bei backend/ und denker/ enden."""
+    _write(tmp_path, f"{root}/mod.py", _SILENT_FALLBACK)
+    assert "silent_fallback_no_log" in _rules(tmp_path)
+
+
+def test_silent_fallback_not_scanned_outside_production_roots(tmp_path: Path) -> None:
+    _write(tmp_path, "tools/mod.py", _SILENT_FALLBACK)
+    assert "silent_fallback_no_log" not in _rules(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "call", ['self._warn_once("k", "Fallback %s", exc)', 'self._activate_fallback(f"Fehler: {exc}")']
+)
+def test_warn_and_activate_fallback_facades_count_as_logging(tmp_path: Path, call: str) -> None:
+    """`_warn_once`/`_activate_fallback` delegieren verifiziert an `logger.warning` (Cantus/Symphonia)."""
+    _write(
+        tmp_path,
+        "plugins/p.py",
+        f"def run(self, audio):\n    try:\n        return work(audio)\n    except Exception as exc:\n        {call}\n        return audio\n",
+    )
+    assert "silent_fallback_no_log" not in _rules(tmp_path)
+
+
+def test_pure_fallback_computation_does_not_count_as_logging(tmp_path: Path) -> None:
+    """`_dsp_fallback_output()` berechnet nur ein Ergebnis — kein Logging-Nachweis (sonst Falsch-Negativ)."""
+    _write(
+        tmp_path,
+        "plugins/p.py",
+        "def run(self, audio):\n    try:\n        return work(audio)\n"
+        "    except Exception:\n        return self._dsp_fallback_output(audio)\n",
+    )
+    assert "silent_fallback_no_log" in _rules(tmp_path)
+
+
+def test_exception_propagated_via_return_is_not_silent(tmp_path: Path) -> None:
+    """`except … as exc: return False, f"…{exc}"` meldet den Fehler an den Aufrufer — kein stiller Fallback."""
+    _write(
+        tmp_path,
+        "backend/core/mod.py",
+        'def check(x):\n    try:\n        return validate(x)\n    except Exception as exc:\n        return False, f"ungültig: {exc}"\n',
+    )
+    assert "silent_fallback_no_log" not in _rules(tmp_path)
+    # Gebunden, aber verworfen → bleibt ein Befund
+    _write(
+        tmp_path,
+        "backend/core/mod.py",
+        "def check(x):\n    try:\n        return validate(x)\n    except Exception as exc:\n        return None\n",
+    )
+    assert "silent_fallback_no_log" in _rules(tmp_path)
+
+
+def test_no_log_marker_requires_reason(tmp_path: Path) -> None:
+    """`# no-log: <Grund>` ist die begründete Ausnahme (Konvention von scripts/audit_exception_logging.py)."""
+    handler = "def f(v):\n    try:\n        return float(v)\n    except ValueError:{marker}\n        return 0.0\n"
+    _write(tmp_path, "backend/core/mod.py", handler.format(marker="  # no-log: Zahlen-Sanitizer"))
+    assert "silent_fallback_no_log" not in _rules(tmp_path)
+    _write(tmp_path, "backend/core/mod.py", handler.format(marker="  # no-log:"))
+    assert "silent_fallback_no_log" in _rules(tmp_path), "ohne Begründung zählt die Marke nicht"
+    _write(tmp_path, "backend/core/mod.py", handler.format(marker=""))
+    assert "silent_fallback_no_log" in _rules(tmp_path)
+
+
+def test_dither_scope_and_cast_arguments(tmp_path: Path) -> None:
+    """§V5 (copilot-instructions.md) gilt auch in plugins/ und für `astype(np.int16, copy=False)`; die dokumentierte Ausnahme wirkt weiter."""
+    _write(tmp_path, "plugins/p.py", "x = (audio * 32767.0).astype(np.int16, copy=False)\n")
+    assert "dither_missing_int_conversion" in _rules(tmp_path)
+    _write(
+        tmp_path,
+        "plugins/p.py",
+        "e = np.diff(m.astype(np.int8))  # §V5 (copilot-instructions.md): Masken-Cast, kein Audio — Dither entfällt\n",
+    )
+    assert "dither_missing_int_conversion" not in _rules(tmp_path)
+
+
+def test_module_logger_required_in_plugins(tmp_path: Path) -> None:
+    _write(tmp_path, "plugins/p.py", "def f():\n    try:\n        g()\n    except Exception:\n        pass\n")
+    assert "module_logger_missing" in _rules(tmp_path)

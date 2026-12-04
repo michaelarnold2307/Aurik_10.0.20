@@ -2,8 +2,9 @@
 
 from typing import Any
 logger = logging.getLogger(__name__)
-AST-basierter Scanner: Prüft alle `except Exception:`-Blöcke im Backend
-und Denker auf ordnungsgemäßes Logging. Klassifiziert in:
+AST-basierter Scanner: Prüft alle `except Exception:`-Blöcke (sowie bare `except:` und
+`except BaseException:`) im gesamten Produktionspfad — backend, denker, plugins, Aurik10,
+cli, forensics (§III.14 (copilot-instructions.md)) — auf ordnungsgemäßes Logging. Klassifiziert in:
   ✅ Geloggt   — logger.*() oder raise im Block
   ⚠️ Teilweise — Code vorhanden, aber kein explizites Logging
   ❌ Silent    — Nur `pass` oder kein Logging
@@ -32,8 +33,11 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 # ── Zielverzeichnisse ───────────────────────────────────────────────────────
-SCAN_DIRS: list[str] = ["backend", "denker"]
-SKIP_PATTERNS: list[str] = [".venv", "__pycache__", ".git", "temp_repro", "site-packages"]
+# Gesamter Produktionspfad (§III.14 (copilot-instructions.md)); bis 2026-12-04 nur backend + denker —
+# plugins/ (ML→DSP-Fallbacks), Aurik10/ (GUI), cli/ und forensics/ waren ungeprüft.
+SCAN_DIRS: list[str] = ["backend", "denker", "plugins", "Aurik10", "cli", "forensics"]
+# `_vendor`: unverändert kopierter Drittanbieter-Code (MIT) — nie umstylen.
+SKIP_PATTERNS: list[str] = [".venv", "__pycache__", ".git", "temp_repro", "site-packages", "_vendor"]
 
 # ── Erlaubte Ausnahmen (begründete no-log Fälle) ────────────────────────────
 # Diese Blöcke dürfen ohne Logging bleiben, wenn sie mit # no-log: <Grund>
@@ -109,37 +113,32 @@ def scan_file(filepath: str) -> list[dict[str, Any]]:  # type: ignore[name-defin
     except (SyntaxError, UnicodeDecodeError):
         return findings
 
-    # Finde alle except Exception:-Blöcke (kein bestimmter Typ)
+    # Finde alle except Exception:-Blöcke (kein bestimmter Typ), bare `except:` und `except BaseException:`
     class ExceptFinder(ast.NodeVisitor):
+        def _record(self, node: ast.ExceptHandler) -> None:
+            classification, reason = _classify_body(node.body, source_lines, node)
+            findings.append(
+                {
+                    "file": filepath,
+                    "line": node.lineno,
+                    "classification": classification,
+                    "reason": reason,
+                }
+            )
+
         def visit_ExceptHandler(self, node):
-            # Nur except Exception: (oder except Exception as e:) — kein spezifischer Typ
-            if node.type is None:
-                # Bare except: — separat behandelt
-                pass
-            elif isinstance(node.type, ast.Name) and node.type.id == "Exception":
-                classification, reason = _classify_body(node.body, source_lines, node)
-                findings.append(
-                    {
-                        "file": filepath,
-                        "line": node.lineno,
-                        "classification": classification,
-                        "reason": reason,
-                    }
+            # `except:` (bare) fängt auch KeyboardInterrupt/SystemExit — mindestens so riskant wie Exception.
+            broad = ("Exception", "BaseException")
+            # except: (bare) | except Exception[ as e]: | except (Exception, ...):
+            if (
+                node.type is None
+                or (isinstance(node.type, ast.Name) and node.type.id in broad)
+                or (
+                    isinstance(node.type, ast.Tuple)
+                    and any(isinstance(elt, ast.Name) and elt.id in broad for elt in node.type.elts)
                 )
-            elif isinstance(node.type, ast.Tuple):
-                # except (Exception, ...):
-                for elt in node.type.elts:
-                    if isinstance(elt, ast.Name) and elt.id == "Exception":
-                        classification, reason = _classify_body(node.body, source_lines, node)
-                        findings.append(
-                            {
-                                "file": filepath,
-                                "line": node.lineno,
-                                "classification": classification,
-                                "reason": reason,
-                            }
-                        )
-                        break
+            ):
+                self._record(node)
             self.generic_visit(node)
 
     try:

@@ -242,7 +242,7 @@ def system_mem_available_gb() -> float:
             for line in fh:
                 if line.startswith("MemAvailable:"):
                     return float(line.split()[1]) / (1024.0**2)
-    except OSError:
+    except OSError:  # no-log: /proc/meminfo nicht lesbar (Nicht-Linux) — 0.0 ist der vorgesehene Ersatz
         return 0.0
     return 0.0
 

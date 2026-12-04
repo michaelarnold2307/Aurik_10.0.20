@@ -280,7 +280,7 @@ def _load_trusted_local_torch_checkpoint(checkpoint_path: Path) -> Any:
 
     try:
         return torch.load(str(checkpoint_path), map_location="cpu", weights_only=False)
-    except TypeError:
+    except TypeError:  # no-log: ältere torch-Version ohne weights_only-Argument (reine API-Kompatibilität)
         return torch.load(str(checkpoint_path), map_location="cpu")
 
 

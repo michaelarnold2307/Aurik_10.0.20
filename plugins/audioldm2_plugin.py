@@ -514,6 +514,11 @@ def _mel_to_audio_griffin_lim(
         return cast(np.ndarray, audio.astype(np.float32))
     except Exception:
         # Ultra-fallback: random noise shaped by mel envelope
+        logger.warning(
+            "§V6 (copilot-instructions.md) AudioLDM2: Mel→Audio-Rekonstruktion fehlgeschlagen — "
+            "Ersatzpfad: mel-geformtes Rauschen (ohne Signalinhalt)",
+            exc_info=True,
+        )
         _n_samples = hop_length * (mel_spec.shape[1] - 1) + 1024
         noise = np.random.default_rng(_AUDIOLDM2_SEED).standard_normal(_n_samples).astype(np.float32)
         # Simple envelope from mel mean
@@ -697,7 +702,9 @@ class AudioLDM2Plugin:
                     elif _top_tag[0] in ("Noise", "Silence"):
                         prompt = "clean ambient sound, high quality recording"
             except Exception:
-                pass  # Use default prompt
+                logger.debug(
+                    "AudioLDM2: Prompt-Ableitung aus den AST-Tags fehlgeschlagen — Standard-Prompt", exc_info=True
+                )
 
         duration = len(mono_16k) / self.TARGET_SR
         duration = max(1.0, min(30.0, duration))

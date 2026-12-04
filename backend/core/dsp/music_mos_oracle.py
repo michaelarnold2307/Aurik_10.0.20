@@ -76,7 +76,7 @@ def _clip_mos(value: float | None) -> float | None:
         return None
     try:
         f = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # no-log: Zahlen-Sanitizer — None signalisiert „kein Wert“
         return None
     if not np.isfinite(f):
         return None

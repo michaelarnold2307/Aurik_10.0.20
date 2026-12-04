@@ -270,7 +270,7 @@ class ApolloPhase0Guard:
                     logger.info("Apollo Verarbeitungsschritt-0 via PLM-Singleton (shared model, 0 MB extra)")
                     return True
         except Exception:
-            pass
+            logger.debug("Apollo: PLM-Singleton nicht nutzbar — eigenes Modell wird geladen", exc_info=True)
         # Fallback: eigenes Modell laden
         _core_path = __import__("os").path.join(__import__("os").path.dirname(self._model_path), "apollo_core.onnx")
         if not __import__("os").path.isfile(self._model_path) and not __import__("os").path.isfile(_core_path):
@@ -595,7 +595,7 @@ class ResembleEnhanceGuard:
                 logger.info("Resemble verbessern Verarbeitungsschritt-0 via PLM-Singleton")
             return self._loaded
         except Exception:
-            pass
+            logger.debug("Resemble Enhance: PLM-Singleton nicht nutzbar — eigenes Plugin wird geladen", exc_info=True)
         # Fallback
         try:
             from plugins.resemble_enhance_plugin import ResembleEnhancePlugin
@@ -908,7 +908,10 @@ class ChainedPhase0Preprocessor:
                         },
                     )
             except Exception:
-                pass  # Cache corrupt → neu berechnen
+                logger.warning(
+                    "Verarbeitungsschritt-0: Zwischenspeicher beschädigt oder unlesbar — wird neu berechnet",
+                    exc_info=True,
+                )
 
         _any_applied = False
         _meta_stages: list[dict[str, Any]] = []
@@ -1011,7 +1014,7 @@ class ChainedPhase0Preprocessor:
                 )
                 logger.debug("§v10.303.18 Verarbeitungsschritt-0 Zwischenspeicher gespeichert: %s", _cache_key[:16])
             except Exception:
-                pass
+                logger.debug("Verarbeitungsschritt-0: Zwischenspeicher nicht schreibbar — übersprungen", exc_info=True)
 
         return ApolloResult(
             audio=_current.astype(np.float32),
@@ -1103,7 +1106,7 @@ class DeepFilterNetGuard:
             logger.info("DeepFilterNet Verarbeitungsschritt-0 via PLM-Singleton")
             return True
         except Exception:
-            pass
+            logger.debug("DeepFilterNet: PLM-Singleton nicht nutzbar — eigenes Plugin wird geladen", exc_info=True)
         # Fallback
         try:
             from plugins.deepfilternet_v3_ii_plugin import DeepFilterNetV3Plugin

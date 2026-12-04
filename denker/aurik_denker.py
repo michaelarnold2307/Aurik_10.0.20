@@ -2049,7 +2049,7 @@ class AurikDenker:
                                 _wavfile_ppd_ak.write(
                                     f"{_ak_dir}/reparaturdenker_ausgang.wav",
                                     int(sr),
-                                    (_ak_audio * 32767.0).astype(np.int16),
+                                    _ak_audio.astype(np.float32),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump
                                 )
                                 logger.info("AURIK_STUFEN_DUMP: reparaturdenker_ausgang n=%d", len(_ak_audio))
                         except Exception as _ak_dump_exc:
@@ -2085,7 +2085,7 @@ class AurikDenker:
                                 _wavfile_ppd_ak2.write(
                                     f"{_ak2_dir}/rekonstruktionsdenker_ausgang.wav",
                                     int(sr),
-                                    (_ak2_audio * 32767.0).astype(np.int16),
+                                    _ak2_audio.astype(np.float32),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump
                                 )
                                 logger.info("AURIK_STUFEN_DUMP: rekonstruktionsdenker_ausgang n=%d", len(_ak2_audio))
                         except Exception as _ak2_dump_exc:

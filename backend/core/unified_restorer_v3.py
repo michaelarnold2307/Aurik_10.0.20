@@ -8194,7 +8194,9 @@ class UnifiedRestorerV3:
                 _wavfile_ppd_entry.write(
                     f"{_entry_dir}/{_entry_seq:03d}_restore_eingang.wav",
                     int(sample_rate or 48000),
-                    (_entry_audio * 32767.0).astype(np.int16),
+                    _entry_audio.astype(
+                        np.float32
+                    ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
                 )
                 logger.info("AURIK_STUFEN_DUMP: %03d restaurier_eingang n=%d", _entry_seq, len(_entry_audio))
             except Exception as _ppd_entry_exc:
@@ -14017,7 +14019,7 @@ class UnifiedRestorerV3:
                                 _wavfile_ppd_slr.write(
                                     f"{_slr_dir}/000_stem_nr_ausgang.wav",
                                     int(sample_rate or 48000),
-                                    (_slr_dump * 32767.0).astype(np.int16),
+                                    _slr_dump.astype(np.float32),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump
                                 )
                                 logger.info("AURIK_STUFEN_DUMP: 000_stem_nr_ausgang n=%d", len(_slr_dump))
                             except Exception as _slr_dump_exc:
@@ -17929,7 +17931,9 @@ class UnifiedRestorerV3:
                                         _wavfile_dump.write(
                                             str(_dump_pfad),
                                             int(sample_rate),
-                                            (np.clip(_dump, -1.0, 1.0) * 32767.0).astype(np.int16),
+                                            np.clip(_dump, -1.0, 1.0).astype(
+                                                np.float32
+                                            ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump
                                         )
                                         logger.info("AURIK_DUMP_PRE_ROLLBACK: %s", _dump_pfad)
                                     except Exception as _dump_exc:
@@ -18280,7 +18284,9 @@ class UnifiedRestorerV3:
                 _wavfile_ppd_fin.write(
                     f"{_fin_dir}/wo_final_{len(_fin_audio)}.wav",
                     int(sample_rate or 48000),
-                    (_fin_audio * 32767.0).astype(np.int16),
+                    _fin_audio.astype(
+                        np.float32
+                    ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
                 )
                 logger.info("AURIK_DUMP_FINAL: n=%d", len(_fin_audio))
             except Exception as _fin_exc:
@@ -36248,7 +36254,9 @@ class UnifiedRestorerV3:
                     _preview_audio = result.audio
                     if _preview_audio.ndim == 2 and _preview_audio.shape[0] == 2:
                         _preview_audio = _preview_audio.T  # channels-last for WAV
-                    sf.write(_preview_path, _preview_audio, sample_rate, subtype="PCM_16")  # type: ignore[name-defined]
+                    # §V5 (copilot-instructions.md): 32-bit-Float — keine verdeckte 16-bit-Quantisierung; der hörbare
+                    # 16-bit-Schritt (bridge.get_live_preview) dithert den kurzen Snippet beim Abruf.
+                    sf.write(_preview_path, _preview_audio, sample_rate, subtype="FLOAT")  # type: ignore[name-defined]
                     # Update progress context with live preview info
                     if isinstance(getattr(self, "_restoration_context", None), dict):
                         self._restoration_context["live_preview_path"] = _preview_path
@@ -37645,12 +37653,14 @@ class UnifiedRestorerV3:
                 _wavfile_ppd.write(
                     f"{_ppd_dir}/{_ppd_seq:03d}_{_ppd_name}.wav",
                     _ppd_sr,
-                    (_ppd_audio * 32767.0).astype(np.int16),
+                    _ppd_audio.astype(
+                        np.float32
+                    ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
                 )
                 _wavfile_ppd.write(
                     f"{_ppd_dir}/{_ppd_seq:03d}_{_ppd_name}_in.wav",
                     _ppd_sr,
-                    (_ppd_in * 32767.0).astype(np.int16),
+                    _ppd_in.astype(np.float32),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
                 )
                 logger.info("AURIK_STUFEN_DUMP: %03d %s n=%d", _ppd_seq, _ppd_name, len(_ppd_audio))
             except Exception as _ppd_exc:

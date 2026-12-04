@@ -693,8 +693,14 @@ def export_audio(
             logger.debug("💿 CD-Rauschprofil bereits aktiv — übersprungen")
         else:
             audio = inject_cd_noise_profile(audio, sr, bit_depth=bit_depth, seed=dither_seed)
-    except Exception:
-        logger.debug("CD-Rauschprofil-Injektion übersprungen (nicht blockierend)")
+    except Exception as _cd_exc:
+        # §G4 (copilot-instructions.md): das CD-Rauschprofil ist Export-Pflicht — ein Ausfall ist eine
+        # protokollpflichtige Degradierung (§V6 (copilot-instructions.md)), kein stiller Skip.
+        logger.warning(
+            "§G4 (copilot-instructions.md) CD-Rauschprofil-Injektion fehlgeschlagen (%s) — "
+            "Export läuft ohne Pflicht-Rauschprofil weiter",
+            _cd_exc,
+        )
 
     # 3. Dithering before integer quantisation (spec §DSP-Spezialregeln)
     if bit_depth < 32 and export_format.lower() not in ("mp3", "aac", "m4a", "opus"):

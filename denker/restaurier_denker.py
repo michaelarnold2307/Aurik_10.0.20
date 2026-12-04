@@ -425,7 +425,9 @@ class RestaurierDenker:
                 _wavfile_ppd_rd.write(
                     f"{_rd_dir}/restaurierdenker_eingang.wav",
                     int(sr),
-                    (_rd_audio * 32767.0).astype(np.int16),
+                    _rd_audio.astype(
+                        np.float32
+                    ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
                 )
                 logger.info("AURIK_STUFEN_DUMP: restaurierdenker_eingang n=%d", len(_rd_audio))
         except Exception as _rd_dump_exc:

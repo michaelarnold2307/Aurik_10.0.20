@@ -564,7 +564,7 @@ def _kontext_01(value: Any) -> float:
     """Begrenzt einen optionalen Metrikwert auf [0, 1] — fail-safe statt Exception."""
     try:
         _v = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # no-log: Zahlen-Sanitizer — 0.0 ist der vorgesehene fail-safe-Wert
         return 0.0
     if not np.isfinite(_v):
         return 0.0
@@ -3021,11 +3021,14 @@ def get_pipeline_ab_snapshots(*, include_audio: bool = True, max_duration_s: flo
                 # Encode as 16-bit PCM WAV → Base64
                 import wave as _wave
 
+                from backend.core.dsp.powr_dither import quantize_to_int
+
                 for key, arr in [("pre_audio_b64", pre), ("post_audio_b64", post)]:
                     if len(arr) == 0:
                         entry[key] = ""
                         continue
-                    arr_16 = np.clip(arr * 32767, -32768, 32767).astype(np.int16)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+                    # §V5 (copilot-instructions.md): A/B-Snippets werden gehört (kein Export) → Dither
+                    arr_16 = quantize_to_int(arr, 16, sr)
                     buf = io.BytesIO()
                     with _wave.open(buf, "wb") as wf:
                         wf.setnchannels(1)
@@ -3094,14 +3097,22 @@ def get_live_preview(seek_s: float = 0.0, duration_s: float = 5.0) -> dict | Non
 
         from backend.file_import import load_audio_file
 
-        audio, sr = load_audio_file(_path)  # type: ignore[misc]
+        # load_audio_file liefert ein Dict (audio/sr/…) oder None — kein (audio, sr)-Tupel; das frühere
+        # Entpacken `audio, sr = load_audio_file(...)` warf ValueError und machte die Vorschau wirkungslos.
+        _loaded = load_audio_file(_path, do_carrier_analysis=False)
+        if not _loaded or _loaded.get("audio") is None:
+            return None
+        audio, sr = _loaded["audio"], int(_loaded["sr"])
         n_total = len(audio)
-        start = max(0, min(int(seek_s * sr), n_total - 1))  # type: ignore[operator]
-        end = min(start + int(duration_s * sr), n_total)  # type: ignore[operator]
+        start = max(0, min(int(seek_s * sr), n_total - 1))
+        end = min(start + int(duration_s * sr), n_total)
         snippet = audio[start:end]
 
+        from backend.core.dsp.powr_dither import quantize_to_int
+
         buf = io.BytesIO()
-        sf.write(buf, snippet, sr, format="WAV", subtype="PCM_16")
+        # §V5 (copilot-instructions.md): der Snippet wird gehört (kein Export) → 16 bit nur mit Dither
+        sf.write(buf, quantize_to_int(snippet, 16, sr), sr, format="WAV", subtype="PCM_16")
         buf.seek(0)
 
         return {

@@ -139,6 +139,7 @@ class PresetManager:
             )
             return True
         except OSError:
+            logger.warning("Preset '%s' konnte nicht gespeichert werden", preset.name, exc_info=True)
             return False
 
     def delete_preset(self, name: str) -> bool:
@@ -152,6 +153,7 @@ class PresetManager:
                 path.unlink()
             return True
         except OSError:
+            logger.warning("Preset '%s' konnte nicht gelöscht werden", name, exc_info=True)
             return False
 
     # ── Import / Export ───────────────────────────────────────────────────────
@@ -193,4 +195,5 @@ class PresetManager:
             )
             return True
         except OSError:
+            logger.warning("Preset '%s' konnte nicht nach %s exportiert werden", name, path, exc_info=True)
             return False

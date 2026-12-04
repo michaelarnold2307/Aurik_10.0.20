@@ -2474,7 +2474,11 @@ def _era_crnn_decade(audio: np.ndarray, sr: int) -> tuple[int, float] | None:
             _prob = torch.softmax(_m(torch.tensor(_x[None, None], dtype=torch.float32)), dim=-1)[0]
         _idx = int(torch.argmax(_prob).item())
         return int(_ERA_CRNN_DECADES[_idx]), float(_prob[_idx])
-    except Exception:  # §V6 (copilot-instructions.md)
+    except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Era-CRNN: Inferenz fehlgeschlagen — Ersatzpfad: Ära-Klassifikation ohne CRNN",
+            exc_info=True,
+        )
         return None
 
 
@@ -2502,5 +2506,10 @@ def _era_crnn_challenger(audio: np.ndarray, sr: int, result: EraResult) -> EraRe
             era_label=f"{_dec}er",
             confidence=max(float(result.confidence), _conf),
         )
-    except Exception:  # §V6 (copilot-instructions.md)
+    except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Era-CRNN-Challenger: Auswertung fehlgeschlagen — "
+            "Ersatzpfad: unverändertes Ära-Ergebnis",
+            exc_info=True,
+        )
         return result

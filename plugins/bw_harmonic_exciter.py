@@ -39,6 +39,7 @@ def _extrapolate_envelope(env, cutoff_bin, order=2):
     try:
         coeffs = np.polyfit(x_fit, log_y, order)
     except np.linalg.LinAlgError:
+        logger.debug("BW-Exciter: Hüllkurven-Fit nicht lösbar — Hüllkurve bleibt unverändert", exc_info=True)
         return env.copy()
     above_bins = np.arange(cutoff_bin, len(env))
     log_pred = np.polyval(coeffs, above_bins.astype(np.float64))

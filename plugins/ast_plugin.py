@@ -109,6 +109,7 @@ class AstPlugin:
             try:
                 return bool(self._is_loaded_fn())
             except Exception:
+                logger.debug("AST: Geladen-Status nicht abfragbar — als nicht geladen behandelt", exc_info=True)
                 return False
         return self._classifier_loaded
 

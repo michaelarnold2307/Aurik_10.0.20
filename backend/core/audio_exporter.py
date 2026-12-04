@@ -419,10 +419,19 @@ class AudioExporter:
             from backend.core.cd_noise_profile import inject_cd_noise_profile  # type: ignore[import]
 
             audio_export = inject_cd_noise_profile(audio_export, sr, bit_depth=bit_depth)
-        except ImportError:
-            pass  # CD noise profile module not available — skip gracefully
+        except ImportError as _cd_imp:
+            # §G4/§V6 (copilot-instructions.md): fehlendes Pflicht-Modul ist eine Degradierung, kein stiller Skip
+            logger.warning(
+                "§G4 (copilot-instructions.md) CD-Rauschprofil-Modul nicht verfügbar (%s) — "
+                "Export läuft ohne Pflicht-Rauschprofil weiter",
+                _cd_imp,
+            )
         except Exception as _cd_exc:
-            logger.debug("§G4 (GEBOTE.md) CD-Rauschprofil: Injektion übersprungen (%s)", _cd_exc)
+            logger.warning(
+                "§G4 (copilot-instructions.md) CD-Rauschprofil-Injektion fehlgeschlagen (%s) — "
+                "Export läuft ohne Pflicht-Rauschprofil weiter",
+                _cd_exc,
+            )
 
         # ── §V5 (copilot-instructions.md) Truncation-ohne-Dither-Verbot ──
         # "Bei bit_depth < 32 MUSS POW-r Type 3 Dither (primär) oder TPDF

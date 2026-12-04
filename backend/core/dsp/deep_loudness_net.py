@@ -79,7 +79,11 @@ def _loudness_dpn_lufs(audio: np.ndarray, sr: int) -> float | None:
         with torch.no_grad():
             _out = _m(torch.tensor(_x[None, None], dtype=torch.float32))[0]
         return float((_out[0].item() - 1.0) * 70.0)  # denorm: LUFS_norm → LUFS
-    except Exception:  # §V6 (copilot-instructions.md)
+    except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Loudness-DPN: Inferenz fehlgeschlagen — Ersatzpfad: DSP-Lautheit",
+            exc_info=True,
+        )
         return None
 
 
@@ -97,5 +101,11 @@ def _loudness_dpn_challenger(audio: np.ndarray, sr: int, fallback_lufs: float) -
             return fallback_lufs
         _pred = _loudness_dpn_lufs(audio, sr)
         return fallback_lufs if _pred is None else _pred
-    except Exception:  # §V6 (copilot-instructions.md)
+    except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Loudness-DPN-Challenger: Auswertung fehlgeschlagen — "
+            "Ersatzpfad: DSP-Lautheit (%.1f LUFS)",
+            fallback_lufs,
+            exc_info=True,
+        )
         return fallback_lufs

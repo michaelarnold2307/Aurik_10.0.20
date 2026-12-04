@@ -215,7 +215,9 @@ class FcpePlugin:
 
             self._torch_core = _gtc()
         except Exception as _exc:
-            logger.debug("FCPE-Torch-Kern nicht verfügbar: %s — ONNX-CPU-Pfad", _exc)
+            logger.warning(
+                "§V6 (copilot-instructions.md) FCPE-Torch-ROCm-Kern nicht auflösbar (%s) — ONNX-CPU-Ersatzpfad", _exc
+            )
             self._torch_core = None
         return self._torch_core
 

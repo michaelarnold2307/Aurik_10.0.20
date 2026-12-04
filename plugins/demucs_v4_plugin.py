@@ -309,6 +309,11 @@ class DemucsV4Plugin:
                 "piano": res * 0.3,
             }
         except Exception:
+            logger.warning(
+                "§V6 (copilot-instructions.md) Demucs v4: Trennung fehlgeschlagen — "
+                "Ersatzpfad: Mix wird für jeden Stem unverändert zurückgegeben (keine Trennung)",
+                exc_info=True,
+            )
             result = {k: audio.copy() for k in _STEMS}
             return result
 

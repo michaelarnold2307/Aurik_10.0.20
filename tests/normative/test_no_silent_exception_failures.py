@@ -2,9 +2,10 @@
 
 `except Exception: pass` ohne jedes Logging macht ML→DSP-Fallbacks und Sicherheitsprüfungen unsichtbar
 (Muster: PANNs-`_model_loaded`-Bug, 6 Monate unentdeckt). `scripts/audit_exception_logging.py` klassifiziert
-jeden `except Exception`-Block in `backend/` und `denker/`; ❌ = nur `pass`/leer. Stand 2026-12-03: 9 Funde
-behoben (Lyrics-Qt-Rendering, MQA-BIR, SFT-Blend, Material-Floor, 3× UV3-Sanity/Budget, Startup-Zoo, phase_42),
-jetzt 0 — dieses Gate hält die Null fest. Das Audit ist bisher in keinem Hook/CI-Job verdrahtet gewesen.
+jeden `except Exception`-Block (sowie bare `except:` und `except BaseException`) im gesamten Produktionspfad —
+backend, denker, plugins, Aurik10, cli, forensics (§III.14 (copilot-instructions.md)); ❌ = nur `pass`/leer.
+Stand 2026-12-03: 9 Funde in backend/ behoben; 2026-12-04: Geltungsbereich auf plugins/Aurik10/cli/forensics
+erweitert (12 weitere Funde behoben) — dieses Gate hält die Null fest.
 """
 
 from __future__ import annotations
@@ -14,12 +15,22 @@ from pathlib import Path
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
+_PRODUCTION_ROOTS = {"backend", "denker", "plugins", "Aurik10", "cli", "forensics"}
+
+
+@pytest.mark.normative
+def test_audit_scope_covers_all_production_roots() -> None:
+    """Der Audit-Geltungsbereich darf nicht hinter dem Produktionspfad zurückbleiben (Ungoverned-Path, K4)."""
+    from scripts.audit_exception_logging import SCAN_DIRS, SKIP_PATTERNS
+
+    assert set(SCAN_DIRS) >= _PRODUCTION_ROOTS, f"Fehlende Wurzeln: {sorted(_PRODUCTION_ROOTS - set(SCAN_DIRS))}"
+    assert "_vendor" in SKIP_PATTERNS, "Vendor-Code (Drittanbieter, MIT) bleibt unangetastet"
 
 
 @pytest.mark.normative
 @pytest.mark.timeout(240)
 def test_no_silent_except_pass_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Kein `except Exception: pass` ohne Logging in `backend/` und `denker/`."""
+    """Kein `except Exception: pass` ohne Logging im gesamten Produktionspfad."""
     monkeypatch.chdir(_ROOT)  # das Audit scannt relativ zum Arbeitsverzeichnis
     from scripts.audit_exception_logging import scan_all
 

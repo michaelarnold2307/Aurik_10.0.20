@@ -74,7 +74,7 @@ def closed_loop_blend_strength(
     """
     try:
         _mat = float(np.clip(material_strength, 0.0, 1.0))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # no-log: Zahlen-Sanitizer — 0.0 ist der vorgesehene fail-safe-Wert
         return 0.0
     if math.isnan(_mat) or math.isinf(_mat):
         return 0.0
@@ -82,7 +82,7 @@ def closed_loop_blend_strength(
         return _mat
     try:
         _learned = float(np.clip(learned_strength, 0.0, 1.0))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # no-log: Zahlen-Sanitizer — Material-Stärke ist der vorgesehene Ersatz
         return _mat
     if math.isnan(_learned) or math.isinf(_learned):
         return _mat

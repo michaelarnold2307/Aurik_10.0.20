@@ -145,7 +145,9 @@ def declip_musik_kopf(audio: np.ndarray, sample_rate: int, clip_threshold: float
         fade = int(0.005 * _TARGET_SR)
         win = 0.5 * (1 - np.cos(np.pi * np.arange(fade) / max(fade, 1)))
         blend = np.zeros(len(x), dtype=np.float32)
-        kanten = np.diff(maske.astype(np.int8))
+        kanten = np.diff(
+            maske.astype(np.int8)
+        )  # §V5 (copilot-instructions.md): Masken-Cast, kein Audio — Dither entfällt
         for st in np.where(kanten == 1)[0]:
             a0 = max(0, st - fade)
             blend[a0:st] = np.maximum(blend[a0:st], win[: st - a0])

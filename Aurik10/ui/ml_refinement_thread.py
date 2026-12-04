@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 else:
     try:
         from PyQt5.QtCore import QThread, pyqtSignal
-    except ImportError:  # Headless test environment
+    except ImportError:  # no-log: Headless-Testumgebung ohne Qt — Stub ist der vorgesehene Ersatz
 
         class QThread:
             """Minimaler QThread-Stub für headless Testumgebungen."""
@@ -378,8 +378,8 @@ def _write_audio(audio: np.ndarray, sr: int, path: str) -> None:
         logger.debug("KMV _write_audio: soundfile write fehlgeschlagen, nutze scipy-Ersatzpfad", exc_info=True)
     import scipy.io.wavfile as _wf  # pylint: disable=import-outside-toplevel
 
-    _a = (audio * 32767).astype(np.int16)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
-    _wf.write(path, sr, _a)
+    # §V5 (copilot-instructions.md): auch der scipy-Ersatzpfad schreibt 32-bit-Float wie der Primärpfad — keine Integer-Quantisierung
+    _wf.write(path, sr, audio)
 
 
 def _build_atomic_temp_path(path: str) -> str:

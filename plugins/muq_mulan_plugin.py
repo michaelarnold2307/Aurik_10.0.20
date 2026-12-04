@@ -71,6 +71,7 @@ def is_available() -> bool:
 
         return _gmt_avail() is not None
     except Exception:
+        logger.debug("MuQ-MuLan: Torch-Kern-Verfügbarkeit nicht prüfbar — als nicht verfügbar behandelt", exc_info=True)
         return False
 
 
@@ -204,7 +205,9 @@ def extract_muq_mulan_embedding(audio: Any, sr: int) -> np.ndarray | None:
                 _emb_t = _emb_t / _norm_t
             return cast(np.ndarray, np.nan_to_num(_emb_t, nan=0.0, posinf=0.0, neginf=0.0))
     except Exception as _t_exc:
-        logger.debug("MuQ-MuLan-Torch-Pfad nicht verfügbar: %s — ONNX-Pfad", _t_exc)
+        logger.warning(
+            "§V6 (copilot-instructions.md) MuQ-MuLan-Torch-Kern fehlgeschlagen (%s) — ONNX-CPU-Ersatzpfad", _t_exc
+        )
     sess = _get_session()
     if sess is None:
         return None

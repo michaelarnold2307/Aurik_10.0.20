@@ -15,9 +15,12 @@ Autor: Aurik 10 — 11. Juli 2026
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 def make_test_audio(
@@ -190,6 +193,7 @@ class VirtualAurikPipeline:
                 total_time_s=elapsed,
             )
         except Exception as exc:
+            logger.debug("VirtualAurikPipeline: Plugin-Lauf fehlgeschlagen", exc_info=True)
             elapsed = time.perf_counter() - t0
             return VirtualPipelineResult(
                 audio=audio,

@@ -23,10 +23,13 @@ Autor: Aurik 10 — 11. Juli 2026
 
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -191,6 +194,12 @@ class AurikPlugin(ABC):
                 success=True,
             )
         except Exception as exc:
+            logger.warning(
+                "§V6 (copilot-instructions.md) Plugin %s: process_audio fehlgeschlagen — "
+                "Ersatzpfad: Eingangsaudio unverändert (success=False)",
+                self.__class__.__name__,
+                exc_info=True,
+            )
             return PluginResult(
                 audio=audio,  # unverändert zurückgeben
                 sample_rate=sr,

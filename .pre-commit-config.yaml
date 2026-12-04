@@ -307,12 +307,13 @@ repos:
         pass_filenames: false
         files: ^backend/core/.*\.py$
 
-      # Statischer Code-Schwachstellen-Scan (Watchdog): neue CRITICALs blockieren.
-      # Bekannte Nicht-CRITICALs bleiben im Report sichtbar; die Schwelle erlaubt
-      # inkrementelle Abarbeitung statt Dauer-Rot (Ratchet-Gate).
+      # Statischer Code-Schwachstellen-Scan (Watchdog): neue CRITICAL- und HIGH-Funde blockieren.
+      # Seit 2026-12-04 (D-K3-131) gelten die §V4/§V5/§V6-Regeln für alle Produktionswurzeln
+      # (backend/, denker/, plugins/, Aurik10/, cli/, forensics/) — Stand: 0 HIGH/CRITICAL.
+      # MEDIUM/LOW bleiben im Report sichtbar (Ratchet statt Dauer-Rot).
       - id: aurik-code-weakness
-        name: "Code-Schwachstellen-Scan — CRITICAL blockiert (Report: audit/code_weakness_report.*)"
-        entry: .venv_aurik/bin/python audit/code_weakness_scanner.py --workspace . --fail-on critical --max-findings 200 --json-out /tmp/aurik_code_weakness_report.json --md-out /tmp/aurik_code_weakness_report.md
+        name: "Code-Schwachstellen-Scan — CRITICAL/HIGH blockiert (Report: audit/code_weakness_report.*)"
+        entry: .venv_aurik/bin/python audit/code_weakness_scanner.py --workspace . --fail-on high --max-findings 200 --json-out /tmp/aurik_code_weakness_report.json --md-out /tmp/aurik_code_weakness_report.md
         language: system
         pass_filenames: false
         always_run: true

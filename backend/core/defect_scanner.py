@@ -707,7 +707,12 @@ def _defect_crnn_predict(audio: np.ndarray, sr: int) -> dict[str, float] | None:
         with torch.no_grad():
             _p = torch.sigmoid(_m(torch.tensor(_x[None, None], dtype=torch.float32)))[0]
         return {str(_d): float(_v) for _d, _v in zip(_DEFECT_CRNN_LABELS, _p.tolist())}
-    except Exception:  # §V6 (copilot-instructions.md)
+    except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Defekt-CRNN: Inferenz fehlgeschlagen — "
+            "Ersatzpfad: Scanner-Scores ohne CRNN-Challenger",
+            exc_info=True,
+        )
         return None
 
 
@@ -734,7 +739,12 @@ def _defect_crnn_challenger(scores, audio: np.ndarray, sr: int):
             if _key in _probs:
                 _out[_dt] = dataclasses.replace(_sc, severity=float(_probs[_key]))
         return _out
-    except Exception:  # §V6 (copilot-instructions.md)
+    except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Defekt-CRNN-Challenger: Score-Übernahme fehlgeschlagen — "
+            "Ersatzpfad: unveränderte Scanner-Scores",
+            exc_info=True,
+        )
         return scores
 
 

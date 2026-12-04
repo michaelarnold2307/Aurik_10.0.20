@@ -120,11 +120,14 @@ def get_pipeline_ab_snapshots(*, include_audio: bool = True, max_duration_s: flo
                 # Encode as 16-bit PCM WAV → Base64
                 import wave as _wave
 
+                from backend.core.dsp.powr_dither import quantize_to_int
+
                 for key, arr in [("pre_audio_b64", pre), ("post_audio_b64", post)]:
                     if len(arr) == 0:
                         entry[key] = ""
                         continue
-                    arr_16 = np.clip(arr * 32767, -32768, 32767).astype(np.int16)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+                    # §V5 (copilot-instructions.md): A/B-Snippets werden gehört (kein Export) → Dither
+                    arr_16 = quantize_to_int(arr, 16, sr)
                     buf = io.BytesIO()
                     with _wave.open(buf, "wb") as wf:
                         wf.setnchannels(1)

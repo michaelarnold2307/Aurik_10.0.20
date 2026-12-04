@@ -1,8 +1,10 @@
 """code_weakness_scanner.py — Statische Code-Schwachstellen-Prüfung (Watchdog-Erweiterung).
 
-Scannt den Produktions-Code (backend/, denker/, Aurik10/, cli/) auf bekannte
-Schwachstellen-Klassen und weist jeden Befund klar aus: Regel-ID, Schweregrad,
-Datei:Zeile, Evidenz-Ausschnitt, Spec-Referenz und empfohlene Aktion.
+Scannt den Produktions-Code (backend/, denker/, plugins/, Aurik10/, cli/, forensics/)
+auf bekannte Schwachstellen-Klassen und weist jeden Befund klar aus: Regel-ID,
+Schweregrad, Datei:Zeile, Evidenz-Ausschnitt, Spec-Referenz und empfohlene Aktion.
+§V5/§V6 gelten für ALLE Produktionswurzeln (§III.14 (copilot-instructions.md)) —
+insbesondere für plugins/, wo die ML→DSP-Fallbacks liegen.
 
 Regelbasis (normative Kette, AGENTS.md §1/§3 — Zitate mit Quelle):
   - bridge_import_violation      §V4 (copilot-instructions.md)
@@ -81,6 +83,22 @@ _LOGGING_LEVELS: frozenset[str] = frozenset(
 # einem echten Logger. Deshalb zählt ein Aufruf mit „log" im Methodennamen als
 # Logging-Nachweis — sonst meldet die Regel korrekte Fallbacks als stumm.
 _LOG_LIKE_MARKER = "log"
+
+# Weitere verifizierte §V6-Fassaden (2026-12-04, plugins/cantus_plugin.py und
+# plugins/symphonia_plugin.py): `_warn_once(...)` und `_activate_fallback(...)`
+# delegieren an `logger.warning(...)`; `warnings.warn(...)` ist selbst eine
+# sichtbare Meldung. Bewusst NICHT „fallback“ allein — `_dsp_fallback_output()`
+# berechnet nur ein Ergebnis und protokolliert nichts.
+_LOG_FACADE_MARKERS: tuple[str, ...] = (_LOG_LIKE_MARKER, "warn", "activate_fallback")
+
+# Begründete Ausnahme für Handler, die nach §V6 (copilot-instructions.md) keinen Log brauchen (Cache-Miss,
+# Zahlen-Sanitizer, Frame-Numerik) — dieselbe Konvention wie
+# scripts/audit_exception_logging.py (`# no-log: <Grund>`); ohne Grund zählt sie nicht.
+_NO_LOG_MARKER_RX = re.compile(r"#\s*no-log:\s*\S")
+
+# §V5/§V6 gelten für den gesamten Produktionspfad (§III.14 (copilot-instructions.md)),
+# nicht nur für backend/ und denker/.
+_PRODUCTION_PREFIXES: tuple[str, ...] = ("backend/", "denker/", "plugins/", "Aurik10/", "cli/", "forensics/")
 
 # Prosa-Freiheit der Regeln: Diese Dateien sind Werkzeuge/Diagnose-Skripte, ihr
 # stdout IST die Schnittstelle (CI/Entwickler) — die Logger-Pflicht (§III DSP)
@@ -201,7 +219,9 @@ _BRIDGE_IMPORT_RX = re.compile(
     r"^\s*(?:from\s+backend\.core\b.*\bimport\b|import\s+backend\.core\b|from\s+backend\s+import\s+core\b)",
     re.MULTILINE,
 )
-_INT_CAST_RX = re.compile(r"\bastype\(\s*(?:dtype\s*=\s*)?(?:(?:np|numpy)\.)?[\"']?(int8|int16|int32)[\"']?\)")
+_INT_CAST_RX = re.compile(
+    r"\bastype\(\s*(?:dtype\s*=\s*)?(?:(?:np|numpy)\.)?[\"']?(int8|int16|int32)[\"']?\s*(?:,[^)]*)?\)"
+)
 _DITHER_CONTEXT_TOKENS: tuple[str, ...] = ("dither", "tpdf", "powr", "pow-r")
 _PRINT_RX = re.compile(r"(?<![\w.])print\(")
 _NAN_GUARD_TOKENS: tuple[str, ...] = ("isfinite", "isnan", "nan_to_num", "isinf")
@@ -351,14 +371,16 @@ def _is_log_like_call(child: ast.AST) -> bool:
         return False
     func = child.func
     if isinstance(func, ast.Name):
-        return _LOG_LIKE_MARKER in func.id.strip("_").lower()
+        name = func.id.strip("_").lower()
+        return any(marker in name for marker in _LOG_FACADE_MARKERS)
     if not isinstance(func, ast.Attribute):
         return False
     attr = func.attr.lower()
     if attr in _LOGGING_LEVELS and _is_logger_expr(func.value):
         return True
-    # Audit-Fassade: self._audit_log(...) / _log_event(...) → echter Logger
-    return _LOG_LIKE_MARKER in attr.strip("_")
+    # Audit-/Warn-Fassade: self._audit_log(...) / _log_event(...) / self._warn_once(...) → echter Logger
+    stripped = attr.strip("_")
+    return any(marker in stripped for marker in _LOG_FACADE_MARKERS)
 
 
 def _has_logging_call(node: ast.AST) -> bool:
@@ -370,6 +392,32 @@ def _has_logging_call(node: ast.AST) -> bool:
     `logger`/`logging`/`log` erzeugte 13 Fehlalarme (Befund 2026-10-05).
     """
     return any(_is_log_like_call(child) for child in ast.walk(node))
+
+
+def _handler_uses_exception(handler: ast.ExceptHandler) -> bool:
+    """True, wenn der Handler die gefangene Exception weiterreicht (§V6 (copilot-instructions.md)).
+
+    ``except Exception as exc: return False, f"… {exc}"`` meldet den Fehler über den
+    Rückgabewert an den Aufrufer — das ist keine stille Degradierung. Gezählt wird jede
+    lesende Verwendung des gebundenen Namens im Handler-Rumpf; ein Handler, der die
+    Exception bindet und verwirft (``as exc`` ohne Verwendung), bleibt ein Befund.
+    """
+    name = handler.name
+    if not name:
+        return False
+    return any(
+        isinstance(child, ast.Name) and child.id == name and isinstance(child.ctx, ast.Load)
+        for stmt in handler.body
+        for child in ast.walk(stmt)
+    )
+
+
+def _handler_has_no_log_marker(handler: ast.ExceptHandler, lines: list[str]) -> bool:
+    """True bei ``# no-log: <Grund>`` auf der except-Zeile oder der ersten Rumpfzeile."""
+    candidates = [handler.lineno]
+    if handler.body:
+        candidates.append(handler.body[0].lineno)
+    return any(1 <= n <= len(lines) and _NO_LOG_MARKER_RX.search(lines[n - 1]) is not None for n in candidates)
 
 
 def _wallclock_in_decision(node: ast.AST, par: dict[ast.AST, ast.AST]) -> bool:
@@ -668,7 +716,7 @@ def _check_dither(rel_posix: str, text: str, lines: list[str]) -> list[WeaknessF
     CAST-Position selbst wird dagegen im Prosa-befreiten Code gesucht, damit
     Docstring-Beispiele keinen Befund erzeugen.
     """
-    if not rel_posix.startswith(("backend/", "denker/")):
+    if not rel_posix.startswith(_PRODUCTION_PREFIXES):
         return []
     rule = RULES["dither_missing_int_conversion"]
     findings: list[WeaknessFinding] = []
@@ -702,7 +750,7 @@ def _check_ast_rules(
     Befunde jenseits des Pro-Datei-Caps werden nicht verschwiegen, sondern
     im ``suppressed``-Zähler ausgewiesen (Transparenz statt Logflut).
     """
-    if not rel_posix.startswith(("backend/", "denker/")):
+    if not rel_posix.startswith(_PRODUCTION_PREFIXES):
         return []
     findings: list[WeaknessFinding] = []
     per_file_count = 0
@@ -711,7 +759,12 @@ def _check_ast_rules(
             continue
         if node.type is None:
             rule = RULES["bare_except"]
-        elif _has_logging_call(node) or not _handler_returns_value(node):
+        elif (
+            _has_logging_call(node)
+            or not _handler_returns_value(node)
+            or _handler_uses_exception(node)
+            or _handler_has_no_log_marker(node, lines)
+        ):
             continue
         else:
             rule = RULES["silent_fallback_no_log"]
@@ -736,7 +789,7 @@ def _check_ast_rules(
 
 def _check_module_logger(rel_posix: str, text: str) -> WeaknessFinding | None:
     """Logger-Pflicht: Fehlerpfade ohne getLogger() im Modul (Prosa zählt nicht)."""
-    if not rel_posix.startswith(("backend/", "denker/")):
+    if not rel_posix.startswith(_PRODUCTION_PREFIXES):
         return None
     code = blank_noncode(text)
     has_error_path = "except Exception" in code or "subprocess." in code

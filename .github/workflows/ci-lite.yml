@@ -164,6 +164,19 @@ jobs:
             --disable-warnings \
             --no-header
 
+      - name: Run §V5/§V6 production-tree gates (D-K3-131)
+        run: |
+          python -m pytest tests/normative/test_v5_v6_production_tree_clean.py \
+            tests/normative/test_no_silent_exception_failures.py \
+            tests/unit/test_code_weakness_scanner.py \
+            -p no:xdist \
+            --override-ini="addopts=--strict-markers --import-mode=importlib" \
+            --timeout=240 \
+            --tb=short \
+            -q \
+            --disable-warnings \
+            --no-header
+
       - name: Run focused CLI export regressions
         env:
           AURIK_FORCE_CPU: "1"

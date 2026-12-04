@@ -45,6 +45,11 @@ def _get_providers_749() -> list[_Provider]:
 
         return _gp749("WhisperTiny")
     except Exception:
+        logger.warning(
+            "§V6 (copilot-instructions.md) Whisper-Tiny: ONNX-Provider-Wahl fehlgeschlagen — "
+            "Ersatzpfad: CPUExecutionProvider",
+            exc_info=True,
+        )
         return ["CPUExecutionProvider"]
 
 
@@ -381,7 +386,10 @@ class LyricsTranscriber:
 
                         encoder_out = np.nan_to_num(_wtm(self._torch_core, mel), nan=0.0, posinf=0.0, neginf=0.0)
                     except Exception as _wt_exc:
-                        logger.debug("Whisper-Torch-Encoder fehlgeschlagen (%s) — ONNX-CPU-Pfad", _wt_exc)
+                        logger.warning(
+                            "§V6 (copilot-instructions.md) Whisper-Torch-Encoder fehlgeschlagen (%s) — ONNX-CPU-Ersatzpfad",
+                            _wt_exc,
+                        )
                         encoder_out = None
             if encoder_out is None:
                 input_name = self._session.get_inputs()[0].name  # type: ignore[union-attr]
@@ -618,6 +626,11 @@ class LyricsTranscriber:
             g = gcd(self.WHISPER_SR, sr)
             return resample_poly(mono, self.WHISPER_SR // g, sr // g).astype(np.float32)  # type: ignore[no-any-return]
         except Exception:
+            logger.warning(
+                "§V6 (copilot-instructions.md) Whisper: Polyphasen-Resampling fehlgeschlagen — "
+                "Ersatzpfad: lineare Interpolation",
+                exc_info=True,
+            )
             target_len = int(len(mono) * self.WHISPER_SR / sr)
             indices = np.linspace(0, len(mono) - 1, max(target_len, 1))
             return np.interp(indices, np.arange(len(mono)), mono).astype(np.float32)  # type: ignore[no-any-return]

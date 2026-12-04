@@ -312,6 +312,11 @@ class BreathDetector:
             return resample_poly(audio, dst_sr // g, src_sr // g).astype(np.float32)  # type: ignore[no-any-return]
         except ImportError:
             # Minimal linear interpolation fallback
+            logger.warning(
+                "§V6 (copilot-instructions.md) BreathDetector: scipy nicht verfügbar — "
+                "Ersatzpfad: lineare Interpolation statt Polyphasen-Resampling",
+                exc_info=True,
+            )
             orig_len = len(audio)
             new_len = int(orig_len * dst_sr / src_sr)
             return np.interp(

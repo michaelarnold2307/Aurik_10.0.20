@@ -266,14 +266,22 @@ def get_live_preview(seek_s: float = 0.0, duration_s: float = 5.0) -> dict | Non
 
         from backend.file_import import load_audio_file
 
-        audio, sr = load_audio_file(_path)  # type: ignore[misc]
+        # load_audio_file liefert ein Dict (audio/sr/…) oder None — kein (audio, sr)-Tupel; das frühere
+        # Entpacken `audio, sr = load_audio_file(...)` warf ValueError und machte die Vorschau wirkungslos.
+        _loaded = load_audio_file(_path, do_carrier_analysis=False)
+        if not _loaded or _loaded.get("audio") is None:
+            return None
+        audio, sr = _loaded["audio"], int(_loaded["sr"])
         n_total = len(audio)
-        start = max(0, min(int(seek_s * sr), n_total - 1))  # type: ignore[operator]
-        end = min(start + int(duration_s * sr), n_total)  # type: ignore[operator]
+        start = max(0, min(int(seek_s * sr), n_total - 1))
+        end = min(start + int(duration_s * sr), n_total)
         snippet = audio[start:end]
 
+        from backend.core.dsp.powr_dither import quantize_to_int
+
         buf = io.BytesIO()
-        sf.write(buf, snippet, sr, format="WAV", subtype="PCM_16")
+        # §V5 (copilot-instructions.md): der Snippet wird gehört (kein Export) → 16 bit nur mit Dither
+        sf.write(buf, quantize_to_int(snippet, 16, sr), sr, format="WAV", subtype="PCM_16")
         buf.seek(0)
 
         return {

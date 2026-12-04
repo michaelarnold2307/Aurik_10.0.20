@@ -774,6 +774,11 @@ class UTMOSPlugin:
             return resample_poly(audio, ratio_num // common, ratio_den // common).astype(np.float32)
         except ImportError:
             # Minimaler Fallback: einfache Dezimation
+            logger.warning(
+                "§V6 (copilot-instructions.md) UTMOS: scipy nicht verfügbar — "
+                "Ersatzpfad: einfache Dezimation ohne Anti-Alias-Filter (Metrik ungenauer)",
+                exc_info=True,
+            )
             factor = sr // 16000
             if factor < 1:
                 factor = 1
