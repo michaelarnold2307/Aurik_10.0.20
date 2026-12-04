@@ -271,6 +271,12 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 - Jeder Fallback MUSS mit Begründung protokolliert werden.
 - Kein stilles Degradieren der Qualität.
 
+**§V6-Pegel-Klassen (D-K3-139, Norm-Vorschlag N5):**
+- `logger.warning()`: ML→DSP-Fallback, Modell-Load-Fehler, Ersatzpfad-aktivierung — jeder Qualitätsabfall.
+- `logger.info()`: Verfügbarkeits-Meldung eines Kerns (einmalig je Prozess), erfolgreicher Fallback-Wechsel.
+- `logger.debug()`: Detail-Informationen ohne Qualitätsrelevanz.
+- Verfügbarkeits-Meldungen der fünf Torch-ROCm-Kerne (`fcpe_torch_rocm`, `banquet_torch_rocm`, `bsr317_torch_rocm`, `whisper_torch_rocm`, `muq_mulan_torch_rocm`) MÜSSEN `logger.info()` mit Hardware-Kontext sein.
+
 ### §V7 — Workaround-Verbot
 **VERBOTEN: Symptombehandlung statt Ursachenbehebung.**
 - Keine phasen-individuellen Schwellwerte als Workaround.
