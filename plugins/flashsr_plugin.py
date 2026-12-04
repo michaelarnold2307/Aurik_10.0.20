@@ -125,6 +125,16 @@ def _load_onnx_session():
                 providers=get_onnx_providers(_resolved_path),
             )
             logger.info("FlashSR ONNX geladen: %s", _resolved_path)
+            try:
+                from backend.core.plugin_lifecycle_manager import register_plugin as _reg_plm
+
+                _reg_plm(
+                    "FlashSR",
+                    size_gb=0.25,
+                    unload_fn=lambda: globals().__setitem__("_onnx_session", None),
+                )
+            except Exception as _exc:
+                logger.debug("PLM-Registrierung fehlgeschlagen (unkritisch): %s", _exc)
             return _onnx_session
         except Exception as exc:
             logger.warning("FlashSR ONNX-Ladefehler: %s", exc)
