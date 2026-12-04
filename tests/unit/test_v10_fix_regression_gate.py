@@ -129,17 +129,9 @@ def test_v10_103_noverlap_guard_psychoacoustics():
     assert re.search(pattern, source), "§v10.103 REGRESSION: noverlap min(nperseg-1)-Clamp fehlt in psychoacoustics.py"
 
 
-def test_v10_103_noverlap_guard_phase_53():
-    """phase_53 hat noverlap-Guard."""
-    filepath = "backend/core/phases/phase_53_psychoacoustic_refinement.py"
-    try:
-        with open(filepath) as f:
-            source = f.read()
-    except FileNotFoundError:
-        pytest.skip("phase_53 nicht gefunden")
-
-    pattern = r"_noverlap\s*=\s*min\("
-    assert re.search(pattern, source), "§v10.103 REGRESSION: noverlap-Clamp fehlt in phase_53"
+# Entfernt 2026-12-03: `test_v10_103_noverlap_guard_phase_53` zielte auf die nicht mehr existierende
+# `phase_53_psychoacoustic_refinement.py` (Phase 53 = `phase_53_semantic_audio.py`, kein STFT) und
+# wurde dauerhaft übersprungen. Das Verhalten sichert `test_psychoacoustics_noverlap_clamp_runtime`.
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -324,18 +316,33 @@ class TestV10FixRuntimeHardening:
         assert isinstance(result.audio, np.ndarray)
 
     def test_psychoacoustics_noverlap_clamp_runtime(self):
-        """psychoacoustics: noverlap-Clamp funktioniert mit kurzem Audio."""
-        try:
-            from backend.core.dsp.psychoacoustics import compute_bark_spectrum  # type: ignore[attr-defined]
-        except ImportError:
-            pytest.skip("compute_bark_spectrum nicht importierbar")
+        """psychoacoustics: noverlap-Clamp funktioniert mit kurzem Audio (§v10.103).
 
-        # Sehr kurzes Audio (100 Samples @ 48kHz = ~2ms)
+        Befund 2026-12-03: Der frühere Test importierte die nie existierende
+        ``compute_bark_spectrum`` und wurde dauerhaft übersprungen — die echte Funktion
+        ``compute_masking_threshold_iso11172`` stürzte bei Audio < n_fft (auch bei kurzer Stille)
+        mit "noverlap must be less than nperseg" ab; sie wird von den NR-Phasen 03/18/20/28/29/59
+        für den Masking-Guard aufgerufen.
+        """
+        from backend.core.dsp.psychoacoustics import compute_masking_threshold_iso11172
+
+        # Sehr kurzes Audio (100 Samples @ 48kHz = ~2ms), Stereo channels-first
         short = np.random.RandomState(99).randn(2, 100).astype(np.float32)
-        try:
-            result = compute_bark_spectrum(short, sr=48000)
-            # Sollte nicht crashen
-            assert result is not None
-        except Exception as e:
-            if "noverlap" in str(e).lower() or "overlap" in str(e).lower():
-                pytest.fail(f"§v10.103 REGRESSION: noverlap-Crash bei kurzem Audio: {e}")
+        result = compute_masking_threshold_iso11172(short, 48000)
+        assert result.shape[0] == 2048 // 2 + 1
+        assert result.shape[1] >= 1
+        assert np.all(np.isfinite(result))
+
+        # Kurze Stille und leeres Signal dürfen ebenfalls nicht crashen
+        for quiet in (np.zeros(1000, dtype=np.float32), np.zeros(0, dtype=np.float32)):
+            assert np.all(np.isfinite(compute_masking_threshold_iso11172(quiet, 48000)))
+
+    def test_psychoacoustics_masking_threshold_is_layout_safe(self):
+        """samples-first (N, C) liefert dasselbe wie channels-first (C, N) — kein Zeit-Mittel auf Achse 0."""
+        from backend.core.dsp.psychoacoustics import compute_masking_threshold_iso11172
+
+        stereo = np.random.RandomState(7).randn(2, 5000).astype(np.float32)
+        np.testing.assert_array_equal(
+            compute_masking_threshold_iso11172(stereo.T.copy(), 48000),
+            compute_masking_threshold_iso11172(stereo, 48000),
+        )

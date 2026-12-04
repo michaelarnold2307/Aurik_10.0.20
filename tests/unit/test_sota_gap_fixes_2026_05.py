@@ -674,16 +674,14 @@ class TestSyntheticGeneratorSosfiltfilt:
 
     def test_synthetic_generator_uses_sosfiltfilt(self):
         """golden_samples/synthetic_generator.py nutzt sosfiltfilt statt sosfilt für Formant-Filter."""
-        import inspect
+        import pathlib
 
-        try:
-            from golden_samples.synthetic_generator import SyntheticAudioGenerator  # type: ignore[attr-defined]
-
-            src = inspect.getsource(SyntheticAudioGenerator._generate_vocal)
-        except (ImportError, AttributeError):
-            import pathlib
-
-            src = pathlib.Path("golden_samples/synthetic_generator.py").read_text(encoding="utf-8")
+        # Quelltext direkt lesen (kein linecache, CWD-unabhängig). Die früher importierte Klasse
+        # `SyntheticAudioGenerator` existiert nicht (heißt `SyntheticGoldenSampleGenerator`) — der
+        # Import fiel immer in den Datei-Fallback.
+        src = (pathlib.Path(__file__).resolve().parents[2] / "golden_samples" / "synthetic_generator.py").read_text(
+            encoding="utf-8"
+        )
 
         assert "sosfiltfilt" in src, "§V11 Verletzung: sosfilt statt sosfiltfilt in synthetic_generator.py"
         assert "sosfilt(" not in src.replace("sosfiltfilt", ""), "§V11: sosfilt() (kausal) wird noch verwendet"

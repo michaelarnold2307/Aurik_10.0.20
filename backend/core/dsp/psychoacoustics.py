@@ -42,6 +42,8 @@ from typing import cast
 import numpy as np
 from scipy import signal as _sp_signal
 
+from backend.core.audio_layout import mono_mix as _mono_mix
+
 logger = logging.getLogger(__name__)
 
 # ──────────────────────────────────────────────────────────────────────
@@ -1318,9 +1320,9 @@ def compute_masking_threshold_iso11172(
         Maskierungsschwelle (n_freq_bins, n_frames), normalisiert [0, 1]:
         1.0 = vollständige Maskierung (Rauschen unsichtbar), 0.0 = keine Maskierung.
     """
-    # --- Mono erzwingen ---
+    # --- Mono erzwingen (layout-sicher: (C, N) und (N, C) — nie Zeit-Mittel, AGENTS.md Stereo-Layout-Invariante) ---
     if audio.ndim > 1:
-        audio = audio.mean(axis=0)
+        audio = _mono_mix(audio)
     audio = np.asarray(audio, dtype=np.float64)
 
     n_fft_half = n_fft // 2 + 1
@@ -1336,7 +1338,13 @@ def compute_masking_threshold_iso11172(
     bark = 13.0 * np.arctan(0.76 * f_khz) + 3.5 * np.arctan((f_khz / 7.5) ** 2)
 
     # --- STFT des Signals ---
-    # §v10.103 noverlap-Guard: clamp für kurzes Audio / dynamisches n_fft
+    # §v10.103 noverlap-Guard: clamp für dynamisches n_fft. Audio kürzer als n_fft wird am ENDE mit
+    # Nullen auf n_fft aufgefüllt: scipy kürzt nperseg sonst still auf die Signallänge, dann gilt
+    # noverlap >= nperseg ("noverlap must be less than nperseg", Befund 2026-12-03 — betraf auch
+    # kurze Stille) und das Frequenzraster weicht vom ATH-/Bark-Raster ab. Für Audio >= n_fft
+    # bit-identisch.
+    if audio.shape[-1] < n_fft:
+        audio = np.pad(audio, (0, n_fft - audio.shape[-1]))
     _noverlap = min(n_fft - hop_length, max(0, n_fft - 1))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

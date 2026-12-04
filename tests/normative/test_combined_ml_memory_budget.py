@@ -15,7 +15,9 @@ These tests are purely configuration / contract checks — no ML model loading o
 
 
 import math
+import re
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -40,9 +42,18 @@ _MAX_BUDGET_GB = 12.0
 # Threshold adjusted to 3.5 GB to accommodate Lazy-Load requirement semantics (§2.37).
 _LAZY_THRESHOLD_GB = 3.5
 _LAZY_MODEL_SIZES: dict[str, float] = {
-    "FlashSR": 5.75,  # plugins/flashsr_plugin.py  _FLASHSR_BUDGET_GB
-    "MERT": 3.7,  # plugins/mert_plugin.py     MERT full checkpoint
+    "FlashSR": 5.75,  # Planungswert (keine Plugin-Deklaration) — siehe _PLANNING_ONLY
+    "MERT": 3.7,  # plugins/mert_plugin.py: register_plugin("MERT", size_gb=3.7, ...)
 }
+
+# Lazy-Modelle OHNE Plugin-Deklaration. Der Guard `test_all_known_lazy_plugins_are_correctly_sized`
+# lief bis 2026-12-03 ins Leere: `from plugins.flashsr_plugin import _FLASHSR_BUDGET_GB` — das Symbol
+# existierte nie, `except ImportError: pass` verschluckte den Befund. FlashSR registriert sich nicht
+# bei der PluginLifecycleManager (register_plugin) — der Wert ist eine Planungsannahme.
+_PLANNING_ONLY: dict[str, str] = {
+    "FlashSR": "plugins/flashsr_plugin.py ruft register_plugin(...) nicht auf; Wert ist eine Planungsannahme",
+}
+_PLM_DECLARATION_RE = re.compile(r'register_plugin\(\s*"(?P<name>[^"]+)"\s*,\s*size_gb\s*=\s*(?P<gb>\d+(?:\.\d+)?)')
 
 # Non-lazy core models always allocatable on any supported system.
 # Values sourced from each plugin's try_allocate call (plugins/*.py).
@@ -247,31 +258,33 @@ def test_budget_is_thread_safe_under_concurrent_allocation() -> None:
     assert not errors, "\n".join(errors)
 
 
+def _declared_plm_sizes(plugin_file: str) -> dict[str, float]:
+    """Numerische ``register_plugin(name, size_gb=…)``-Deklarationen — Quelltext direkt gelesen (kein linecache)."""
+    source = (Path(__file__).resolve().parents[2] / "plugins" / plugin_file).read_text(encoding="utf-8")
+    return {m["name"]: float(m["gb"]) for m in _PLM_DECLARATION_RE.finditer(source)}
+
+
 @pytest.mark.normative
 @pytest.mark.timeout(5)
 def test_all_known_lazy_plugins_are_correctly_sized() -> None:
-    """FlashSR and MERT lazy model sizes match the values declared in their plugins."""
-    # Import actual constants to verify they haven't been silently changed.
-    try:
-        from plugins.flashsr_plugin import _FLASHSR_BUDGET_GB  # type: ignore[attr-defined]
+    """Jedes Lazy-Modell hat eine Plugin-Deklaration gleicher Größe — oder ist ausdrücklich Planungswert.
 
-        assert _LAZY_MODEL_SIZES["FlashSR"] == _FLASHSR_BUDGET_GB, (
-            f"FlashSR budget mismatch: plugin declares {_FLASHSR_BUDGET_GB} GB, "
-            f"test expects {_LAZY_MODEL_SIZES['FlashSR']} GB"
-        )
-    except ImportError:
-        pass  # Plugin not available in test environment — structural check still satisfied
-
-    try:
-        import plugins.mert_plugin as _mp  # type: ignore[import]
-
-        # MERT full checkpoint is 3.7 GB per register call
-        mert_size = 3.7
-        assert math.isclose(mert_size, _LAZY_MODEL_SIZES["MERT"], abs_tol=0.1), (
-            f"MERT budget mismatch: expected {_LAZY_MODEL_SIZES['MERT']} GB"
-        )
-    except ImportError:
-        pass
+    Kein stilles Durchwinken: fehlt die Deklaration und steht das Modell nicht in ``_PLANNING_ONLY``,
+    schlägt der Test fehl (der frühere ``except ImportError: pass``-Guard prüfte nichts).
+    """
+    for model, plugin_file in (("FlashSR", "flashsr_plugin.py"), ("MERT", "mert_plugin.py")):
+        declared = _declared_plm_sizes(plugin_file)
+        if model in declared:
+            assert math.isclose(declared[model], _LAZY_MODEL_SIZES[model], abs_tol=0.01), (
+                f"{model} budget mismatch: plugins/{plugin_file} declares {declared[model]} GB, "
+                f"test expects {_LAZY_MODEL_SIZES[model]} GB"
+            )
+            assert model not in _PLANNING_ONLY, f"{model} ist deklariert — Eintrag in _PLANNING_ONLY entfernen"
+        else:
+            assert model in _PLANNING_ONLY, (
+                f"{model}: keine register_plugin-Deklaration in plugins/{plugin_file} und kein "
+                "_PLANNING_ONLY-Vermerk — der Größen-Guard liefe ins Leere"
+            )
 
 
 @pytest.mark.normative
