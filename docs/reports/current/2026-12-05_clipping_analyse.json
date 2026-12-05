@@ -1,0 +1,18 @@
+{
+ "schema": "aurik.clipping_analyse/1",
+ "datum": "2026-12-05",
+ "befund": "KORRIGIERT: Alle 204 Dateien 16-bit integer, normale Pegel (Peak -0.5 bis -34.1 dBFS). 0 Clipping-Samples. Die vom Hoerer wahrgenommene Verzerrung ist NICHT digitaler Natur, sondern im Quellmaterial oder in der Verarbeitungskette eingebettet.",
+ "gesamt": 204,
+ "mit_clipping": 0,
+ "peak_min_db": -34.1,
+ "peak_max_db": -0.5,
+ "peak_avg_db": -6.9,
+ "clipping_samples": 0,
+ "near_clip_samples": 0,
+ "interpretation": "Verzerrung kommt aus dem Quellmaterial (Original-Aufnahme) oder der K3/Zeugen-Kopf-Verarbeitung, nicht aus Pegeluebersteuerung der WAV-Dateien.",
+ "naechste_schritte": [
+  "1. Quellmaterial vor Verarbeitung analysieren (THD, Clipping im Original)",
+  "2. K3-Restaurierung: Verzerrungs-Reduktion als Zielgroesse",
+  "3. Wohlklang-Bewertung mit Klangqualitaets-Kriterium"
+ ]
+}
