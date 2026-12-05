@@ -270,14 +270,18 @@ def export_audio(
         audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
         audio = np.clip(audio, -1.0, 1.0)
 
-        # Write audio file
-        tmp_export_path = export_path + ".tmp"
-        try:
-            sf.write(tmp_export_path, audio, sr, format=format.upper(), subtype=fmt_info["subtype"])
-            os.replace(tmp_export_path, export_path)
-        finally:
-            if os.path.exists(tmp_export_path):
-                os.remove(tmp_export_path)
+        # §G9 (copilot-instructions.md) D-K3-135: kanonischer Export-Kern
+        # AudioExporter delegieren (Dither + CD-Rauschprofil §V5/§G4)
+        from backend.core.audio_exporter import AudioExporter as _AE
+        _ae = _AE()
+        _ae.export(
+            audio=audio,
+            sr=sr,
+            output_path=Path(export_path),
+            bit_depth=metadata.bit_depth if metadata else 24,
+            quality="high",
+            normalize=False,
+        )
 
         # Write sidecar metadata (JSON) for formats that don't support embedded tags
         if metadata:
