@@ -434,7 +434,8 @@ class PerceptualValidator:
         )
 
         # A/B Test Sample sammeln (bei Rate%)
-        if np.random.random() < self.ab_test_collection_rate:
+        _rng = np.random.default_rng(42)  # §G5 (copilot-instructions.md)
+        if _rng.random() < self.ab_test_collection_rate:
             self._collect_ab_test_sample(
                 audio, sr, goal_name, technical_score, psychoacoustic_score, confidence, metadata
             )

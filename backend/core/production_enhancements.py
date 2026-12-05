@@ -278,13 +278,13 @@ class CodecAwareProcessor:
                 noise_floor = 1.0 / 32768.0  # 16-bit LSB
                 if result.ndim == 2:
                     result += (
-                        np.random.default_rng()
+                        np.random.default_rng(42)  # §G5 (copilot-instructions.md)
                         .triangular(-noise_floor, 0, noise_floor, size=result.shape)
                         .astype(np.float64)
                     )
                 else:
                     result += (
-                        np.random.default_rng()
+                        np.random.default_rng(42)  # §G5 (copilot-instructions.md)
                         .triangular(-noise_floor, 0, noise_floor, size=result.shape)
                         .astype(np.float64)
                     )
