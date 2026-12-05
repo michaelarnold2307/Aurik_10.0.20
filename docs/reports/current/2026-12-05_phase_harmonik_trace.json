@@ -1,0 +1,36 @@
+{
+  "schema": "aurik.phase_harmonik_trace/1",
+  "datum": "2026-12-05",
+  "zweck": "D-K3-141 Schritt 3: Per-Phasen-Ursache der h5/h1-Erhöhung",
+  "datei": "Music Delta - Rock (kompression).wav",
+  "eingang": {
+    "h3h1": 0.7697,
+    "h5h1": 0.2952,
+    "hnr_db": -1.703,
+    "signatur": "tape_tube",
+    "conf": 0.9,
+    "voiced_frames": 465
+  },
+  "phasen": [
+    {
+      "seq": 1,
+      "phase": "1_restore_eingang",
+      "h3h1": 0.0,
+      "h5h1": 0.0,
+      "hnr_db": 0.0,
+      "signatur": "neutral",
+      "voiced_frames": 0
+    }
+  ],
+  "top_dh5h1": [
+    {
+      "seq": 1,
+      "phase": "1_restore_eingang",
+      "h3h1": 0.0,
+      "h5h1": 0.0,
+      "hnr_db": 0.0,
+      "signatur": "neutral",
+      "voiced_frames": 0
+    }
+  ]
+}

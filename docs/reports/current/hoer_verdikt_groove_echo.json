@@ -1,11 +1,11 @@
 {
-  "n_verdikte": 6,
-  "n_entscheidend": 6,
+  "n_verdikte": 10,
+  "n_entscheidend": 10,
   "gleichstaende": 0,
-  "siege_a": 6,
+  "siege_a": 10,
   "siege_b": 0,
   "siegquote_a": 1.0,
-  "p_wert_vorzeichen_test": 0.03125,
+  "p_wert_vorzeichen_test": 0.001953,
   "signifikant": true,
   "schema": "aurik.ab_stats/1",
   "label_a": "Bestand/Referenz (A)",
@@ -13,7 +13,7 @@
   "kandidat_seite": "B",
   "entscheidung": "Witness-Kanal groove_echo: blindes A/B (Seiten per Seed verlost, Schlüssel im Beleg hoerproben_witness_kopf)",
   "quelle": "scripts/hoer_entscheidung.py",
-  "n_trials_gesamt": 6,
+  "n_trials_gesamt": 10,
   "trials": {
     "elke_best_boogie_woogie_mama_1977_hd_audio_320_k__1": {
       "stamm": "Elke Best - Boogie Woogie Mama (1977) HD audio 320 kbps engl",
@@ -43,6 +43,26 @@
     "elke_best_tr_umer_dreamer_1981_digital_source_au__6": {
       "stamm": "Elke Best - Träumer (Dreamer) 1981 Digital Source audio 320 ",
       "preferred": "r",
+      "gewinner": "A"
+    },
+    "elke_best_tr_umer_dreamer_1981_digital_source_au__1": {
+      "stamm": "Elke Best - Träumer (Dreamer) 1981 Digital Source audio 320 ",
+      "preferred": "r",
+      "gewinner": "A"
+    },
+    "elke_best_tr_umer_dreamer_1981_digital_source_au__2": {
+      "stamm": "Elke Best - Träumer (Dreamer) 1981 Digital Source audio 320 ",
+      "preferred": "l",
+      "gewinner": "A"
+    },
+    "elke_and_the_jets_me_i_m_so_beautiful_1983_hd_au__3": {
+      "stamm": "Elke and The Jets - Me I'm So Beautiful (1983) HD audio 320 ",
+      "preferred": "l",
+      "gewinner": "A"
+    },
+    "elke_and_the_jets_me_i_m_so_beautiful_1983_hd_au__4": {
+      "stamm": "Elke and The Jets - Me I'm So Beautiful (1983) HD audio 320 ",
+      "preferred": "l",
       "gewinner": "A"
     }
   }

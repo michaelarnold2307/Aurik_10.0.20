@@ -38699,6 +38699,36 @@ class UnifiedRestorerV3:
             audio = np.nan_to_num(audio, nan=0.0, posinf=0.9, neginf=-0.9)
         audio = np.clip(audio, -1.0, 1.0)
 
+        # D-K3-141/3e: Vorstrecken-Instrumentierung (research-only,
+        # AURIK_STUFEN_DUMP=1) — Dump des KETTEN-Eingangs (nach
+        # Pre-Analysis/Denker-Vorstufen), um die h5/h1-Sprungquelle
+        # einzugrenzen. Sequenz-basiert benannt: Denker-Probe-Aufrufe
+        # (n=1) überschreiben den echten Dump nicht mehr (Befund
+        # 2026-12-05: fester Name wurde vom letzten Probe-Aufruf
+        # überschrieben).
+        if os.environ.get("AURIK_STUFEN_DUMP", "").strip() == "1":
+            try:
+                from scipy.io import wavfile as _wavfile_pipe_in
+
+                _pipe_dir = os.path.join(tempfile.gettempdir(), "aurik_phase_dumps")
+                os.makedirs(_pipe_dir, exist_ok=True)
+                _pipe_seq = int(getattr(self, "_aurik_phase_dump_seq", 0)) + 1
+                self._aurik_phase_dump_seq = _pipe_seq
+                _pipe_audio = np.asarray(audio, dtype=np.float32)
+                if _pipe_audio.ndim > 1:
+                    _pipe_audio = _pipe_audio.mean(axis=1)
+                _pipe_audio = np.clip(_pipe_audio, -1.0, 1.0)
+                _wavfile_pipe_in.write(
+                    f"{_pipe_dir}/{_pipe_seq:03d}_kette_eingang.wav",
+                    int(sample_rate or 48000),
+                    _pipe_audio.astype(
+                        np.float32
+                    ),  # §V5 (copilot-instructions.md): 32-bit-Float-Dump, keine Quantisierung
+                )
+                logger.info("AURIK_STUFEN_DUMP: %03d kette_eingang n=%d", _pipe_seq, len(_pipe_audio))
+            except Exception as _pipe_exc:
+                logger.debug("AURIK_STUFEN_DUMP kette_eingang fehlgeschlagen: %s", _pipe_exc)
+
         # §D-K3-69 (2026-10-09): Dauergewichteter Phasenfortschritt — die
         # Gewichte sind die GEMESSENEN Wand-Zeiten dieses Laufs
         # (Selbstkalibrierung; keine statischen Fantasiegewichte,

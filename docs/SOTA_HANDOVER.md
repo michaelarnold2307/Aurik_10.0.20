@@ -79,8 +79,73 @@ Pre-Commit-Gate prüft die Status- und Evidenzregeln fail-closed.
   Alle signifikant: Kandidat A bevorzugt, KEIN Flag-Flip.
 - **KRITISCH (D-K3-141):** Quellmaterial stark uebersteuert/verzerrt,
   Wohlklang weit entfernt. Bewertung: Klangqualitaet, nicht nur Durchgaengigkeit.
-- Naechste Schritte: Clipping-Detektion + Pegel-Optimierung VOR K3,
-  dann Wohlklang-Bewertung mit Klangqualitaets-Kriterium.
+- Clipping-Hypothese widerlegt (204 Dateien, 0 Clipping-Samples);
+  **THD-Analyse 2026-12-05 erledigt** (`scripts/thd_quellmaterial_analyse.py`,
+  Beleg `2026-12-05_thd_quellmaterial_analyse.json` + `.md`): Clean h3/h1=0,99
+  (Basismix harmonisch dicht), HNR clean 6,9 dB vs. Schaden −1,7 dB, Crest
+  20,2→13,8 dB; K3-Kette mindert Verzerrung praktisch nicht (HNR −1,7→−1,55,
+  h5/h1 0,342→0,419, Einzelfall kompression 0,295→0,856).
+- Naechster Schritt (D-K3-141 Schritt 2): Verzerrungs-Reduktion als
+  K3-Zielgroesse — HNR-/h5h1-/Crest-Never-worse-Boden + Kandidaten-Kanaele
+  fuer §4 vorbereiten, dann Wohlklang-Bewertung mit Klangqualitaets-Kriterium.
+- **SCHRITT 2 ERLEDIGT 2026-12-05:** `scripts/verzerrung_never_worse_gate.py`
+  (report-only, gepaarte Messung an identischen Segment-Positionen, Beleg
+  `2026-12-05_verzerrung_never_worse_gate.json` + `.md`): 45 Paare —
+  HNR-worsen 0/45 ✓ (Repo-Schwelle 3,0 dB), HNR-verbessert 0/45
+  (ΔHNR-Median +0,08 dB ⇒ keine Verzerrungs-Reduktion), h5h1-Ausreißer 2/45
+  (Music Delta Rock kompression + lautheit, je +0,561). Naechster Schritt
+  (3): per-Phasen-Ursachen-Analyse der h5/h1-Erhöhung auf den beiden
+  Ausreißer-Paaren (§G15 (copilot-instructions.md) Wurzel vor Symptom).
+- **SCHRITT 3 IN ARBEIT 2026-12-05:** `scripts/phase_harmonik_trace.py`
+  (research-only). **Instrumentierungs-Befund GELÖST:** der Per-Phasen-Dump-
+  Hook `AURIK_STUFEN_DUMP=1` (`_profiled_phase_call`) feuert auf der
+  Denker-Schiene nie (nur n=1-Denker-Dumps; DAG: 40 Phasen unerreichbar bei
+  Materialklassifikation "shellac" auf dem Rock-Exzerpt). Die WIRKSAME
+  Instrumentierung existiert bereits: `AURIK_WITNESS_DEBUG=1` schreibt je
+  Phase `tmp_repro/witness_debug/{phase_id}_before/_after.wav`
+  (Reinhör-Witness-Block in `_execute_pipeline`). **PHASEN-TRACES FERTIG —
+  BEIDE NEUTRAL:** 37-s-Vollmaterial (51 Phasen): größter h5/h1-Anstieg
+  phase_12_wow_flutter_fix +0,014, Rest ±0,003, HNR ±0,06 dB; **10-s-
+  Ausreißer-Trace ebenfalls neutral** (max phase_23 +0,0038) ⇒ der +0,561-
+  Befund des Never-worse-Gates ist durch die Phasen-KETTE nicht erklärbar —
+  weder kurz noch lang. Nächster Schritt (3d): Ausgangs-Audio eines frischen
+  Laufs messen (Nach-Phasen-Strecke/Assembly/Export vs. Alt-Version der
+  restauriert-Dateien). Trace-Skript-Fix: witness_debug hat feste Namen ⇒
+  mtime-Filter statt Namens-Snapshot (Belege `2026-12-05_phase_harmonik_
+  trace_37s.json` + `_10s.json`).
+- **D-K4-12/P3 GELANDET 2026-12-05:** `validate_flag_coverage` im
+  SOTA-Defizit-Gate — alle 41 `use_*`-Schalter sind jetzt gebucht (Register/
+  Parität/B3-Beschluss-Beleg); 11 fehlten (u. a. utmos/silero/resemblyzer/
+  tf_gridnet + 7 Witness-Kanäle) — Flag-Namen in D-K4-2/4/5 ergänzt, neue
+  Zeilen D-K2-6 + D-K3-142…148; dabei Register-Format-Defekt repariert
+  (D-K3-141 hatte 5 statt 8 Zellen ⇒ parse-Abbruch übersprang P3 still).
+  Gate 0 Verstöße, 4 Test-Pins (`test_sota_deficit_gate_p3.py`).
+- **D-K4-12/P4 GELANDET 2026-12-05 (Zeile GESCHLOSSEN):**
+  `validate_phase_coverage` im Gate — jedes `phase_*.py`-Modul braucht
+  Register-/Paritäts-/B3-Nennung; Ist-Befund 41/72 ungebucht — alle 41 in
+  der Träger-Zeile **D-K4-14** namentlich gebucht (davon phase_21_exciter +
+  phase_35_multiband_compression als §0a-VERBOTEN markiert), Gate 0
+  Verstöße, 2 weitere Test-Pins. P1–P4 der „Alle-Pfade-Pflicht“ sind damit
+  maschinell; Rest = Wirkungs-Nachweise je Phase (D-K3-110 Modus A/B).
+- **D-K4-11/F15-PREFERENCE-ORAKEL — ERSTBELEG 2026-12-05 (Gate NICHT
+  ERFÜLLT, ehrlich):** `scripts/train_preference_orakel.py` (BT-Kopf auf
+  MuQ-MuLan, GroupKFold je Titel, 149/149 Paare, CPU-only mit
+  §2.26-Opt-in): BT-CV 0,873 vs. musik_mos-Proxy 0,608 — ABER
+  Mehrheits-Baseline 0,879 (88 % der Urteile = A): BT schlägt den trivialen
+  „immer A“-Prädiktor nicht. Ursache: Paarsatz fast entartet (B = Witness-
+  Kopf mit Lücken; Hörer wählt Durchgängigkeit, nicht Klangqualität —
+  D-K3-113). Nebenbefund: musik_mos weicht zu 39 % von den gehörten
+  Präferenzen ab (Durchgängigkeits-Kriterium fehlt der Metrik). Nächster
+  Schritt: balancierte Paare (B-Varianten ohne Lücken, pegel-gematcht) —
+  danach Re-Train. Beleg `2026-12-05_preference_orakel_befund.json`.
+- **D-K3-134/N4-DITHER-KERN GELANDET 2026-12-05:**
+  `powr_dither.apply_powr_dither_feedback` (TPDF 1 LSB +
+  Fehlerrückkopplung H(z)=−1+z⁻¹, deterministisch, research-only — KEIN
+  Produktions-Swap). Messlauf 16 bit: Kleinsignal-Gain **1,00** (≥ 0,9 ✓,
+  Bestand 0,57), A-gewichtet −0,2 dB, ATH-gewichtet −1,1 dB vs. TPDF
+  (beide ≤ TPDF ✓), RMS −95,1 dBFS; 5 Test-Pins
+  (`test_powr_dither_feedback.py`). Rest: §4-Hör-Gate für den Swap +
+  24-bit-Messung der §III.8-Zusage.
 **DURCHBRUCH 2026-11-15 — erster GATE-BESTANDENER Defekt-Reparatur-Kanal (groove_echo):** Der Witness-Kopf (`scripts/train_witness_kopf.py`, D-K3-95-Folge) dreht das M9-Niederlage-Muster um: defekt-spezifisch auf k398-Regionen (leak-frei, Holdout-Titel), **Gate-Ziel im Loss** (L1 + λ·BCE(Witness(out),0) über differenzierbare torch-Mel mit slaney+power_to_db-Äquivalent — sonst sättigt das Witness, Befund 2026-11-15), Modellauswahl nach Witness-Q statt Val-L1. Ergebnis 30 Epochen groove_echo: **q_witness_holdout 1,05**, Holdout-Score 0,038. **Gate BESTANDEN** (`scripts/verify_witness_kopf_gate.py`, 200 Holdout-Regionen): **q_median 1,03, q_anteil≥0,5 = 1,0, never_worsen 0,964 ⇒ gate_bestanden=true** — der erste Beleg, dass Aurik einen §G13-Q≈0-Schaden messbar repariert (Q-Erstbeleg `2026-11-15_q0_erstbeleg_witness_kopf.json`). **VERDRAHTET 2026-11-15:** `backend/core/dsp/witness_kopf_groove_echo.py` (Witness-Trigger-Maske + 200-ms-Fades + Never-worsen fail-closed) konsumiert in phase_07 hinter `music_model_flags.use_witness_kopf_groove_echo` (Default AUS = bit-identisch, Metrik `witness_kopf_used`, Doppel-Guard Harmonik-Proxy gegen Input+Amtsinhaber, 5 Verdrahtungstests). **AUSROLLUNG 2026-11-15:** zweiter Kanal **tape_head_level_dip GATE BESTANDEN und verdrahtet** (q_median 0,995, never_worsen 1,0; `use_witness_kopf_tape_head_level_dip`, Default AUS); **sticky_shed_residue GATE VERFEHLT** (q 0,99 aber never_worsen 0,49 — Schutz-Arm) ⇒ report-only, kein Flag, Beleg `2026-11-15_q0_befund_sticky_shed_verfehlt.json`. **PARITÄTS-FIX 2026-11-15 (durch die Hörproben-Erstellung gefunden):** die k398-Regionen sind 0,1 s — Trainer/Gate padden auf 1 s, die Produktions-Trigger-Schleife tat es nicht (Witness P=0,0 statt 0,92) — beide DSP-Module padden jetzt auf 1 s und schneiden die Ausgabe auf die Eingangslänge (Paritäts-Test tests/unit/test_witness_kopf_produktion_paritaet.py). Hörproben für beide Kanäle erzeugt (study_stimuli/hoerproben/witness_kopf/, nur wirksame Regionen, A≠B verifiziert). **AUSROLLUNGS-BILANZ 2026-11-15 (7 weitere Klassen):** BESTANDEN und verdrahtet: **clicks** (Q 1,19, nw 1,0) und **compression_artifacts** (Q 1,02, nw 1,0) — Flags use_witness_kopf_clicks/use_witness_kopf_compression_artifacts (Default AUS). VERFEHLT (report-only, Belege 2026-11-15_q0_erstbeleg_witness_kopf_*.json): jitter_artifacts (nw 0,90), tape_head_clog (nw 0,928), phase_rotation (nw 0,677), sibilance (nw 0,589), transport_bump (q 0,43) — Muster: Gewinn-Arm stark, Schutz-Arm überrestauriert auf clean; Nacharbeit = schärferer Trigger. **ABLATIONS-BEFUND 2026-11-15 (KONTROLLE OHNE die 10 Kanäle):** Boogie ist mit der Bestands-Pipeline 4/4 besser (vinyl −0,080/+0,081; kassette −0,079/+0,095; clipping −0,070/+0,119; mp3_128 −0,144/+0,127) — MIT den 10 Kanälen 0/4. Die Kanäle triggern auf Rezept-Material falsch und blockieren die Bestands-Reparatur ⇒ **DRT-11-Kandidat: Trigger-Kontext-Sperre** (Witness-Köpfe nur auf detektiertem k398-Material feuern). Beleg `2026-11-15_ablations_befund_kanal_trigger.json`. **SPEC 26 (DRT-7..9) VERSCHAERFT 2026-11-15:** die Neumessung offenbarte drei weitere Luecken — (DRT-7) auch BESTEHENDE Kandidaten (Declip-Kopf, A-SPADE, de_crackle) brauchen das Produktions-Semantik-Gate; (DRT-8) vor jedem §4-Sign-off MUSS der Ganz-Titel-Sinn-Beweis (defektlast/musik_mos) belegt sein — Regionen-Q ist nicht hinreichend; (DRT-9) No-Op-Rueckkehr wird als unwirksam geflaggt (mp3_128-Befund). Gate-Skript nachgezogen (aurik-drt-vertrag prüft die Sinn-Beweis-Infrastruktur + den Beleg). **SPEC 26 (DRT) 2026-11-15:** die vier Verlustrunden sind jetzt strukturell ausgeschlossen — .github/specs/26_defekt_reparatur_trainingsvertrag.md (DRT-1..DRT-6: Gate-Ziel im Loss, Zwei-Arm-Verlust mit Identitaets-Anker, Pre-flight vor GPU, Training/Produktions-Paritaet, unantastbare Gate-Schwellen, ehrliches Scheitern) + Pre-Commit-Gate aurik-drt-vertrag (fail-closed). Der Trainer hat den Identitaets-Anker bereits (lambda-id 0,5, Holdout-Score mit beiden Armen) — die 6 gate-verfehlten Klassen werden damit neu trainiert. **NACHARBEIT RUNDE 1 (Identitäts-Anker, Spec 26) 2026-11-15:** 3 weitere Kanäle GATE BESTANDEN und verdrahtet — tape_head_clog (Q 1,55/nw 1,0), phase_rotation (Q 1,06/nw 0,979), sibilance (Q 1,15/nw 0,960). sticky_shed_residue + jitter_artifacts überreguliert (lambda_id 0,5 ⇒ nw kollabiert), transport_bump beide Arme schwach — Runde 2 läuft mit lambda_id 0,15/0,1. **10/10 — ALLE Q≈0-KANÄLE GATE-BESTANDEN (2026-11-15):** transport_bump mit lokalisiertem Loss (|schaden-clean|-Maske, lambda_lokal 1.0, DRT-3-Mechanismus) BESTANDEN (q 0,66, never_worsen 1,0) und verdrahtet — damit haben ALLE 10 Q≈0-Klassen des Audits belegte, verdrahtete Kanäle (§4-Proben für ALLE 10 Kanäle bereit, A≠B verifiziert — jitter und transport_bump je 1 wirksames Paar, ehrlich dokumentiert). **§4-PAKET KOMPLETT 2026-11-15:** Hörproben für ALLE 9 bestandenen Kanäle erzeugt (study_stimuli/hoerproben/witness_kopf/, 6 Paare je Klasse außer jitter=1, A≠B verifiziert, Δ 18,7–32,0 k LSB; Beleg 2026-11-15_hoerproben_witness_kopf.json). Damit ist der einzige verbleibende Schritt die menschliche §4-Hör-Entscheidung pro Kanal. **Nächste Schritte:** (1) §4-Hör-Sign-off für die neun bestandenen Kanäle (groove_echo, tape_head_level_dip, clicks, compression_artifacts); (2) §4-Hör-Sign-off für den Musik-Declip-Kopf — **k398-ΔSDR-Gate BESTANDEN 2026-11-17** (Träumer +0,81 dB, never-worse 3/3; Runbook `docs/guides/DECLIP_SIGNOFF_RUNBOOK.md`; Hörpaket-Neurenderung nach dem M9-Retrain, Kommando steht im Runbook); (3) das Muster auf die übrigen Q≈0-Klassen (sticky_shed_residue, tape_head_level_dip als Nächstes — Witness hoAUC ≥ 0,97 liegt vor). M9-V2 bleibt kein toter Code: Gate-Werkzeug + 2.000 Paare + Leak-Schutz sind die Vorlage/Infrastruktur des Witness-Kopf-Gates. **DRT-10/M1 + DRT-11 GESCHLOSSEN 2026-11-17 (Commit `7b3dcf20`):** DRT-10 ist Produktions-Invariante für JEDEN Lauf (Überrestauration ⇒ §0c-degraded + Identitäts-Rollback, außer bei hoher Hör-Instanz HPI ≥ 0,75 = §7-Messartefakt-Verdacht; Spec 26, Hörordnung §7-Ausnahme, alle drei UV3-Pfade); DRT-11-Kontext-Sperre ist in allen 10 Witness-Modulen verdrahtet (`_MAX_TRIGGER_ANTEIL`, breiter homogener Trigger = Material-Kontext ⇒ Bypass). **HUM/WOW + DROPOUTS-NACHARBEIT 2026-11-21/22 (Spec 27, Register-Priorität 4):** hum und wow GATE BESTANDEN (Belege `2026-11-21_witness_kopf_gate_hum/wow.json`, q_anteil 1,0, nw 1,0/0,9839); dropouts verfehlte zuerst (nw 0,9286) — ANT-B-Tiefenanalyse (Befund `docs/reports/current/2026-11-22_witness_nacharbeit_tiefenanalyse.md`): Witness p_clean 0,76 > Trigger 0,5; Messpfad-Reparatur (rms_skip-Parität Trainer/Gate/Produktion + CLI-Hebel `--lambda-kontrast`/`--clean-gewicht` erreichbar, Commit `a55fa13e`) + Detektor-Neutraining (abs-Mel + rms_skip + Clean-Gewichtung 2.0: p_clean 0,76→0,30) ⇒ **Re-Gate dropouts BESTANDEN 2026-11-22 (q 0,71, nw 1,0, mos +1,35)** — Beleg `2026-11-22_witness_kopf_gate_dropouts.json`; dropout_oxide/tape_splice bleiben daten-arm (hoAUC 0,79/0,76, ehrliche Umkehr auf die alten Instrumente), nächste Runde nach der Daten-Expansions-Kette. Kein Flag-Flip (alle Default AUS). **NACHARBEIT RUNDEN 2–4 (2026-11-23, Spec 27 Zeilen 7–9):** dropout_head_contact GELÖST per **Transfer-Warmstart** (`--init-von dropouts`: Witness hoAUC 0,72→0,94, Kontrast 0,03→0,66) + Kopf-Retraining Q-Ziel 1.0 ⇒ Gate BESTANDEN (q 0,58, nw 1,0, mos +1,30; Beleg `2026-11-23_…_dropout_head_contact.json`); transport_bump + jitter_artifacts + sibilance GELÖST (q 0,82/1,03/1,09, Q-Anteil je 1,0, nw je 1,0, mos +1,29/+1,12/+0,89; Belege `2026-11-23_…_{transport_bump,jitter_artifacts,sibilance}.json`); dabei zwei ANT-3/DRT-4-Messmetrik-Fixes landen: Q-Ziel-Auswahl auf Regionen-Median statt mean-Q (Commit `c99f2b88`) und Transfer-Warmstart für daten-arme Familien-Klassen (Commit `a32442d3`). **Rest-Beobachtung GELÖST 2026-11-23:** wow/phase_rotation/dynamic_compression_excess nw 0,98–0,99 waren RAW-Konventions-Drift des Schutz-Arms — nach dem DRT-4-Fix (eigene-RMS-Konvention für ALLE Witnesses, Commit `406eb527`) messen alle drei nw 1,0 (Spec-27-Register-Zeile 10). **RUNDE 5 (2026-11-23):** transport_bump-Überrestauration (q_median 2,0-Clip) mit Anti-Überrestaurations-Loss `--lambda-nor 0.5` (relu(p_clean−p_out), DRT-3) behoben — Re-Gate BESTANDEN q 2,0→1,40, q-Anteil 1,0, nw 1,0, mos +1,03 (Beleg `2026-11-23_witness_kopf_gate_transport_bump.json`, Report `2026-11-23_transport_bump_nor_anti_ueberrestauration.md`). Spec 27 Zeile 8 damit GELÖST. |
 
 **Regel:** Punkte 1–5 ohne Rückfrage erledigen. Punkt 6 NUR über das
@@ -242,6 +307,29 @@ Norm-Verschärfungen; Bericht `docs/reports/current/2026-12-04_sota_pfad_inventu
   R21-Commit nicht mit. Jeder Commit in `backend/` braucht deren Bereinigung oder `SKIP=aurik-compliance` mit
   Begründung; die Spec-Drift-Baseline wurde mit diesem Commit neu gesetzt (inkl. `scripts/compliance_check.py`).
 - **Wie Runde 1:** keine Version, keine klangwirksame Änderung am Export-Pfad, System-Abnahme nicht gefahren.
+
+**Stand 2026-12-05 (Runde 3, Auftrag „weiter“ — Verzerrungs-Forensik kompression-Material, Fortsetzung
+der parallelen Hör-/Witness-Runde):**
+- **DURCHBRUCH Schritt 3e:** Der intermittierende h5/h1-Ausreißer (0,295→0,856…1,000) ist **lokalisiert**:
+  `phase_63_intermodulation_reduction` erhöht h5/h1 um **+0,48** (0,339→0,820) — aber nur im **Ganzsong-Pfad**.
+  Der Chunked-Pfad (10-s-DAG) führt phase_63 nicht aus; die Pfadwahl ist RAM-abhängig (Ganzsong-Preflight,
+  D-K3-136). Deshalb waren die früheren Per-Phasen-Traces „neutral“ — Pfad-Artefakt, keine echte Neutralität.
+  Belege: `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e.json` + `_10s_3e2.json` (je 43 Phasen,
+  phase_63 dh5=+0,4799). D-K3-141 Schritt 3e GESCHLOSSEN; Verfolger-Zeile **D-K3-150** (offen, B1).
+- **B1 = D-K3-150 (nächste Runde):** (a) phase_63-Maske an den tatsächlichen Bins diagnostizieren (attenuiert sie
+  f1/Harmonische → Verhältnis-Nenner sinkt?); (b) Wurzel-Fix (Harmonik-Schutz der Fundamentale auch in der
+  Masken-Anwendung, analog `is_harmonic`-Ausschluss in `_compute_imd_profile`); (c) Never-worse-Harmonik-Guard nach
+  Muster `backend/core/dsp/hnr_guard.py::apply_hnr_blend` (phases 03/18/20): h5h1-Ausgang darf Eingang nicht
+  überschreiten (Blend-back); (d) Chunked/Ganzsong-Parallelität je Phase (D-K3-136). Wiederverwendbare Messung:
+  `scripts/phase_harmonik_trace.py --datei tmp_repro/.../md_rock_kompression.wav --ausgang 3f` (Ganzsong-Pfad = RAM
+  freihalten; Pfad erkennbar an „AURIK_STUFEN_DUMP … kette_eingang n=480000“ (Ganzsong) vs. AURIK_WITNESS_DEBUG-Dumps
+  (Chunked)).
+- **D-K3-149 GESCHLOSSEN:** `silence_mask.apply_silence_preservation` N×N-Allokation (858 GiB bei 10 s) — Fix:
+  `_m` im channels-last-Zweig 1-D lassen, mono→2-D-Normalisierung, Blend-Shape-Guard; bit-identisch für alle
+  korrekten Fälle; 3 Red-Green-Tests (22/22).
+- **Achtung Trace-Skripte:** 10-s-Kompression-Traces laufen je nach RAM-Lage auf zwei verschiedenen Pfaden
+  (Ganzsong via `_profiled_phase_call`-Stufen-Dump ↔ Chunked via AURIK_WITNESS_DEBUG); identische Läufe sind
+  deterministisch (3e ≡ 3e2 byte-identisch gemessen) — für echte Neu-Läufe RAM-Lage prüfen.
 
 **Stand 2026-12-03 (K4-Vollständigkeits-Runde, Auftrag „Pfade, die nicht SOTA sind und gerade nicht
 bearbeitet werden“; Bericht `docs/reports/current/2026-12-03_sota_pfad_inventur.md`):**

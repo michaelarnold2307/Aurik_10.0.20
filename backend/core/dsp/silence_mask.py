@@ -344,11 +344,19 @@ def apply_silence_preservation(
                 _m = _mask_1d[:_n][np.newaxis, :]
                 _o = _orig[..., :_n]
                 _p = _proc[..., :_n]
+                if _o.ndim == 1:
+                    _o = _o[np.newaxis, :]  # mono → (1, N), broadcastet gegen (2, N)
             else:
-                # (N, 2) channels-last
-                _m = _mask_1d[:_n][:, np.newaxis]
+                # (N, 2) channels-last — D-K3-149: Maske 1-D lassen statt
+                # (N,1)-Spalte; (N,1)×(N,)-1-D-Orig broadcastete zu (N,N)
+                # und versuchte eine 858-GiB-Allokation (10-s/48-kHz-Lauf
+                # 2026-12-05). 1-D-Maske broadcastet gegen (N,2) und (N,)
+                # identisch — bit-identisch für alle bisher korrekten Fälle.
+                _m = _mask_1d[:_n]
                 _o = _orig[:_n]
                 _p = _proc[:_n]
+                if _o.ndim == 1:
+                    _o = _o[:, np.newaxis]  # mono → (N, 1), broadcastet gegen (N, 2)
         else:
             _m = _mask_1d[:_n]
             _o = _orig[:_n]
@@ -356,6 +364,18 @@ def apply_silence_preservation(
 
         # Blend: original in Stille, processed in aktiven Regionen
         _result = (1.0 - _m) * _o + _m * _p
+        # D-K3-149-Schutz: Ergebnis-Shape muss dem Proc-Shape entsprechen —
+        # jede Broadcast-Überraschung (z. B. (N,N)) fällt hier fail-safe auf
+        # unverändert zurück statt zu allozieren.
+        if _result.shape != _p.shape:
+            logger.warning(
+                "§V6 (copilot-instructions.md) silence_mask: Blend-Shape %s != Proc-Shape %s — "
+                "Fail-safe: unverändert zurück (D-K3-149)",
+                _result.shape,
+                _p.shape,
+            )
+            _fail_safe_out: np.ndarray[Any, Any] = np.asarray(_proc, dtype=np.float32)
+            return _fail_safe_out
         _result = np.clip(np.nan_to_num(_result, nan=0.0, posinf=0.0, neginf=0.0), -1.0, 1.0)
 
         # Sicherstellen, dass die ursprüngliche Shape erhalten bleibt
