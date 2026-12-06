@@ -34,7 +34,7 @@ import random
 import sys
 from datetime import date
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 import numpy as np
 import torch
@@ -108,7 +108,7 @@ def _mel_fest_abs(audio: np.ndarray, sr: int) -> np.ndarray:
     else:
         pad = np.full((db.shape[0], FRAMES - db.shape[1]), -100.0, dtype=np.float32)
         db = np.concatenate([db, pad], axis=1)
-    return db
+    return cast(np.ndarray, db)
 
 
 _RMS_ZIEL = 0.2

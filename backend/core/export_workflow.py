@@ -271,8 +271,9 @@ def export_audio(
         audio = np.clip(audio, -1.0, 1.0)
 
         # §G9 (copilot-instructions.md) D-K3-135: kanonischer Export-Kern
-        # AudioExporter delegieren (Dither + CD-Rauschprofil §V5/§G4)
+        # AudioExporter delegieren (Dither + CD-Rauschprofil: §V5 (copilot-instructions.md), §G4 (copilot-instructions.md))
         from backend.core.audio_exporter import AudioExporter as _AE
+
         _ae = _AE()
         _ae.export(
             audio=audio,

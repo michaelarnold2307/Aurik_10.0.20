@@ -1,6 +1,7 @@
 """code_weakness_scanner.py — Statische Code-Schwachstellen-Prüfung (Watchdog-Erweiterung).
 
-Scannt den Produktions-Code (backend/, denker/, plugins/, Aurik10/, cli/, forensics/)
+Scannt den Produktions-Code (backend/, denker/, plugins/, Aurik10/, cli/, forensics/ — kanonische Liste
+`scripts/gate_roots.py`, §III.16 (copilot-instructions.md))
 auf bekannte Schwachstellen-Klassen und weist jeden Befund klar aus: Regel-ID,
 Schweregrad, Datei:Zeile, Evidenz-Ausschnitt, Spec-Referenz und empfohlene Aktion.
 §V5/§V6 gelten für ALLE Produktionswurzeln (§III.14 (copilot-instructions.md)) —
@@ -9,6 +10,7 @@ insbesondere für plugins/, wo die ML→DSP-Fallbacks liegen.
 Regelbasis (normative Kette, AGENTS.md §1/§3 — Zitate mit Quelle):
   - bridge_import_violation      §V4 (copilot-instructions.md)
   - dither_missing_int_conversion §V5 (copilot-instructions.md)
+  - ritual_dither_comment        §V5 (copilot-instructions.md) — der Ritual-Kommentar ist verboten
   - silent_fallback_no_log       §V6 (copilot-instructions.md)
   - bare_except                  Bug-Klassen (copilot-instructions.md, Silent Failure)
   - module_logger_missing        Logger-Pflicht (§III DSP, AGENTS.md §3)
@@ -19,9 +21,10 @@ Regelbasis (normative Kette, AGENTS.md §1/§3 — Zitate mit Quelle):
 Regel-Wahrheit (Korrektur 2026-10-05, Bug-Hunt): Jede Regel wird gegen ihren
 WORTLAUT geprüft, nicht gegen ein Muster:
   - §V5 (copilot-instructions.md) verbietet „Integer-Quantisierung (bit_depth < 32) ohne Dithering“ —
-    also Audio-Quantisierung. Nicht-Audio-Casts (Masken/Indizes/Overflow-
-    Prüfungen) sind ausgenommen und tragen im Repo die dokumentierte Ausnahme
-    „# §V5 (copilot-instructions.md) … Dither applied at export“ im Kontext-Fenster (siehe _check_dither).
+    also Audio-Quantisierung. Nicht-Audio-Casts sind nur über geschlossene Kategorien freigestellt:
+    `# v5-exempt: <index|maske|hash|analyse> — <Grund>` (±2 Zeilen) oder echten Dither-CODE im
+    Kontext-Fenster (siehe _check_dither). Kommentar-Worte zählen nicht mehr; der frühere Ritual-
+    Kommentar „Dither applied at export“ ist verboten (Befund 2026-12-04: 33× an Nicht-Export-Pfaden).
   - §V6 (copilot-instructions.md) verlangt bei Fallbacks/Fallthrough einen Log-Aufruf; jeder Logger-Name
     zählt (logger, _logger, LOGGER, self.logger) — nicht nur „logger“.
   - §G5 (GEBOTE.md) verbietet Wall-Clock-Zeit in ENTSCHEIDUNGSLOGIK. Messungen
@@ -51,6 +54,7 @@ import ast
 import io
 import json
 import re
+import sys
 import time
 import tokenize
 from collections.abc import Iterable
@@ -58,6 +62,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+# Kanonische Produktionswurzeln (N1): der Scanner läuft auch standalone aus audit/ — Repo-Root auf den Pfad.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scripts.gate_roots import PRODUCTION_PREFIXES
 
 _SEVERITY_RANK: dict[str, int] = {"critical": 3, "high": 2, "medium": 1, "low": 0}
 
@@ -97,8 +105,8 @@ _LOG_FACADE_MARKERS: tuple[str, ...] = (_LOG_LIKE_MARKER, "warn", "activate_fall
 _NO_LOG_MARKER_RX = re.compile(r"#\s*no-log:\s*\S")
 
 # §V5/§V6 gelten für den gesamten Produktionspfad (§III.14 (copilot-instructions.md)),
-# nicht nur für backend/ und denker/.
-_PRODUCTION_PREFIXES: tuple[str, ...] = ("backend/", "denker/", "plugins/", "Aurik10/", "cli/", "forensics/")
+# nicht nur für backend/ und denker/ — EINE Quelle: scripts/gate_roots.py (N1).
+_PRODUCTION_PREFIXES: tuple[str, ...] = PRODUCTION_PREFIXES
 
 # Prosa-Freiheit der Regeln: Diese Dateien sind Werkzeuge/Diagnose-Skripte, ihr
 # stdout IST die Schnittstelle (CI/Entwickler) — die Logger-Pflicht (§III DSP)
@@ -145,6 +153,16 @@ RULES: dict[str, WeaknessRule] = {
         recommendation=(
             "logger.warning() + Begründung ergänzen, damit ML→DSP-Fallbacks nie "
             "stumm bleiben. (§V6 (copilot-instructions.md) Silent-Failure-Verbot)"
+        ),
+    ),
+    "ritual_dither_comment": WeaknessRule(
+        rule_id="ritual_dither_comment",
+        severity="high",
+        spec_ref="§V5 (copilot-instructions.md)",
+        title="Ritual-Kommentar „Dither applied at export“ — er belegt nichts und stand an Nicht-Export-Pfaden",
+        recommendation=(
+            "Kommentar entfernen. Nicht-Audio-Casts mit `# v5-exempt: <index|maske|hash|analyse> — <Grund>` "
+            "kennzeichnen; hörbare Quantisierung über quantize_to_int/apply_dither dithern."
         ),
     ),
     "bare_except": WeaknessRule(
@@ -222,7 +240,12 @@ _BRIDGE_IMPORT_RX = re.compile(
 _INT_CAST_RX = re.compile(
     r"\bastype\(\s*(?:dtype\s*=\s*)?(?:(?:np|numpy)\.)?[\"']?(int8|int16|int32)[\"']?\s*(?:,[^)]*)?\)"
 )
-_DITHER_CONTEXT_TOKENS: tuple[str, ...] = ("dither", "tpdf", "powr", "pow-r")
+_DITHER_CONTEXT_TOKENS: tuple[str, ...] = ("dither", "tpdf", "powr", "quantize_to_int")
+# N3 (§V5 (copilot-instructions.md)): Nicht-Audio-Casts sind nur über geschlossene Kategorien freigestellt —
+# `# v5-exempt: <kategorie> — <Grund>` in ±2 Zeilen; der Grund ist Pflicht.
+_V5_EXEMPT_CATEGORIES: tuple[str, ...] = ("index", "maske", "hash", "analyse")
+_V5_EXEMPT_RX = re.compile(r"#\s*v5-exempt:\s*(index|maske|hash|analyse)\b\s*[—:\-]+\s*\S")
+_RITUAL_DITHER_RX = re.compile(r"dither applied at export", re.IGNORECASE)
 _PRINT_RX = re.compile(r"(?<![\w.])print\(")
 _NAN_GUARD_TOKENS: tuple[str, ...] = ("isfinite", "isnan", "nan_to_num", "isinf")
 
@@ -418,6 +441,60 @@ def _handler_has_no_log_marker(handler: ast.ExceptHandler, lines: list[str]) -> 
     if handler.body:
         candidates.append(handler.body[0].lineno)
     return any(1 <= n <= len(lines) and _NO_LOG_MARKER_RX.search(lines[n - 1]) is not None for n in candidates)
+
+
+# N5 (§V6 (copilot-instructions.md)): Pegel-Klassen. Ein Handler, dessen Meldung einen Fallback/Ersatzpfad nennt,
+# aber nur auf debug/info protokolliert, verschweigt die Degradierung vor dem Standard-Log-Pegel. Die begründete
+# Ausnahme für Best-Effort-Proben ist `# log-level: <Grund>` (Grund Pflicht).
+_FALLBACK_MESSAGE_RX = re.compile(r"fallback|ersatz|onnx|dsp-|stattdessen|weiter mit|cpu-pfad|baseline", re.IGNORECASE)
+_LEVEL_MARKER_RX = re.compile(r"#\s*log-level:\s*\S")
+_LOW_LOG_LEVELS: frozenset[str] = frozenset({"debug", "info"})
+_HIGH_LOG_LEVELS: frozenset[str] = frozenset({"warning", "warn", "error", "exception", "critical", "fatal"})
+
+
+def _log_call_message(call: ast.Call) -> str:
+    """Konstanter Anteil der ersten Argument-Zeichenkette eines Log-Aufrufs (f-Strings: Literal-Teile)."""
+    if not call.args:
+        return ""
+    first = call.args[0]
+    if isinstance(first, ast.Constant) and isinstance(first.value, str):
+        return first.value
+    if isinstance(first, ast.JoinedStr):
+        return "".join(v.value for v in first.values if isinstance(v, ast.Constant) and isinstance(v.value, str))
+    return ""
+
+
+def low_level_fallback_handlers(tree: ast.AST, lines: list[str]) -> list[int]:
+    """Zeilen von except-Handlern, die einen Fallback nennen, ihn aber nur auf debug/info melden (N5).
+
+    Gezählt wird ein Handler, wenn (1) alle Logger-Aufrufe im Rumpf auf debug/info stehen (kein warning/error/
+    exception), (2) mindestens eine Meldung Fallback/Ersatzpfad/ONNX/DSP-Ersatz nennt und (3) keine
+    `# log-level: <Grund>`-Ausnahme auf der except- oder ersten Rumpfzeile steht.
+    """
+    hits: list[int] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        levels: list[str] = []
+        messages: list[str] = []
+        for child in ast.walk(node):
+            if (
+                isinstance(child, ast.Call)
+                and isinstance(child.func, ast.Attribute)
+                and child.func.attr in (_LOW_LOG_LEVELS | _HIGH_LOG_LEVELS)
+                and _is_logger_expr(child.func.value)
+            ):
+                levels.append(child.func.attr)
+                messages.append(_log_call_message(child))
+        if not levels or any(level in _HIGH_LOG_LEVELS for level in levels):
+            continue
+        if not any(_FALLBACK_MESSAGE_RX.search(message) for message in messages):
+            continue
+        marker_lines = [node.lineno] + ([node.body[0].lineno] if node.body else [])
+        if any(1 <= n <= len(lines) and _LEVEL_MARKER_RX.search(lines[n - 1]) for n in marker_lines):
+            continue
+        hits.append(node.lineno)
+    return sorted(hits)
 
 
 def _wallclock_in_decision(node: ast.AST, par: dict[ast.AST, ast.AST]) -> bool:
@@ -708,22 +785,41 @@ def _check_bridge_imports(rel_posix: str, text: str, lines: list[str]) -> list[W
 def _check_dither(rel_posix: str, text: str, lines: list[str]) -> list[WeaknessFinding]:
     """§V5 (copilot-instructions.md): Audio-Quantisierung (bit_depth < 32) ohne Dither.
 
-    Der Wortlaut verbietet Integer-Quantisierung von AUDIO. Der Kontext-Test
-    liest deshalb bewusst den ROHTEXT (±6 Zeilen): im Repo trägt jeder legitime
-    Nicht-Audio-Cast (Maske/Index/Overflow-Prüfung) die dokumentierte Ausnahme
-    „# §V5 (copilot-instructions.md) Dither applied at export" — diese
-    Kommentar-Ausnahme ist der reguläre, sichtbare Freistellungsweg. Die
-    CAST-Position selbst wird dagegen im Prosa-befreiten Code gesucht, damit
+    Der Wortlaut verbietet Integer-Quantisierung von AUDIO. Ein Cast gilt als freigestellt, wenn
+    (a) echter Dither-CODE im Kontext-Fenster (±6 Zeilen, Kommentare und Strings geblankt) steht oder
+    (b) eine geschlossene Ausnahme-Kategorie dokumentiert ist: `# v5-exempt: <index|maske|hash|analyse> —
+    <Grund>` in ±2 Zeilen. Kommentar-Worte wie „dither“ zählen NICHT — der frühere Ritual-Kommentar
+    „Dither applied at export“ stand an 33 Stellen auch an Hörpfaden und ist selbst ein Befund
+    (`ritual_dither_comment`). Die CAST-Position wird im Prosa-befreiten Code gesucht, damit
     Docstring-Beispiele keinen Befund erzeugen.
     """
     if not rel_posix.startswith(_PRODUCTION_PREFIXES):
         return []
     rule = RULES["dither_missing_int_conversion"]
+    ritual_rule = RULES["ritual_dither_comment"]
     findings: list[WeaknessFinding] = []
-    for m in _INT_CAST_RX.finditer(blank_noncode(text)):
-        line_no = text.count("\n", 0, m.start()) + 1
-        window = " ".join(lines[max(0, line_no - 7) : min(len(lines), line_no + 6)]).lower()
-        if any(token in window for token in _DITHER_CONTEXT_TOKENS):
+    code = blank_noncode(text)
+    code_lines = code.splitlines()
+    for line_no, raw in enumerate(lines, start=1):
+        if _RITUAL_DITHER_RX.search(raw):
+            findings.append(
+                WeaknessFinding(
+                    rule_id=ritual_rule.rule_id,
+                    severity=ritual_rule.severity,
+                    file=rel_posix,
+                    line=line_no,
+                    evidence=_evidence(lines, line_no),
+                    spec_ref=ritual_rule.spec_ref,
+                    recommendation=ritual_rule.recommendation,
+                )
+            )
+    for m in _INT_CAST_RX.finditer(code):
+        line_no = code.count("\n", 0, m.start()) + 1
+        code_window = " ".join(code_lines[max(0, line_no - 7) : min(len(code_lines), line_no + 6)]).lower()
+        if any(token in code_window for token in _DITHER_CONTEXT_TOKENS):
+            continue
+        exempt_window = " ".join(lines[max(0, line_no - 3) : min(len(lines), line_no + 2)])
+        if _V5_EXEMPT_RX.search(exempt_window):
             continue
         findings.append(
             WeaknessFinding(

@@ -365,3 +365,86 @@ class TestSingleton:
 
     def teardown_method(self):
         gc.collect(0)
+
+
+# ---------------------------------------------------------------------------
+# Tests: D-K3-149 — N×N-Broadcast-Blähung (858-GiB-Versuch) im channels-last-Zweig
+# ---------------------------------------------------------------------------
+
+
+class TestDK3149BroadcastFix:
+    SR = 48_000
+
+    def _mono_mit_stille(self) -> np.ndarray:
+        return np.concatenate([_music(1.0, self.SR), _silence(0.5, self.SR)])
+
+    def test_mono_2d_orig_proc_blendet_statt_oom(self):
+        """D-K3-149-Red-Green: (1,N)-Orig + (1,N)-Proc MUSS blenden.
+
+        Produktions-Trigger (10-s/48-kHz-Lauf 2026-12-05): 2-D-Arrays mit
+        Kanal-Dimension 1 treffen den else-Zweig (shape[0]=1 ≠ 2) bei
+        _n = N; alter Code: `_m` als (N,1)-Spalte × `_o` (1,N) → (N,N)-
+        Allokation (858 GiB) → abgefangener MemoryError → No-Op-Fallback
+        (injizierter Stille-Inhalt blieb hörbar). Neuer Code: Blend,
+        Ergebnis-Shape (1,N), Stille wiederhergestellt.
+        """
+        from backend.core.dsp.silence_mask import apply_silence_preservation, compute_silence_mask
+
+        mono_orig = self._mono_mit_stille()
+        mask = compute_silence_mask(mono_orig, self.SR, material_key="vinyl")
+        orig_2d = mono_orig[np.newaxis, :]  # (1, N)
+        proc_2d = orig_2d.copy()
+        proc_2d[:, self.SR :] = 0.3  # injizierter Inhalt in der Stille
+
+        result = apply_silence_preservation(orig_2d, proc_2d, mask)
+        assert result.shape == proc_2d.shape
+        assert np.all(np.isfinite(result))
+        sil_core = result[:, self.SR + self.SR // 8 : 3 * self.SR // 2 - self.SR // 8]
+        assert float(np.max(np.abs(sil_core))) < 0.02, (
+            f"D-K3-149: Stille nicht wiederhergestellt (max={float(np.max(np.abs(sil_core))):.4f})"
+        )
+
+    def test_channels_last_proc_keine_oom_keine_korruption(self, monkeypatch):
+        """(N,2)-Anomalie: kein Crash, keine Shape-Korruption (Fail-safe)."""
+        import backend.core.audio_layout as al
+        from backend.core.dsp.silence_mask import apply_silence_preservation, compute_silence_mask
+
+        monkeypatch.setattr(al, "is_samples_first", lambda arr: False)
+
+        mono_orig = self._mono_mit_stille()
+        mask = compute_silence_mask(mono_orig, self.SR, material_key="vinyl")
+        proc_last = np.stack([mono_orig, mono_orig], axis=1)  # (N, 2)
+        proc_last[self.SR :, :] = 0.3
+
+        result = apply_silence_preservation(mono_orig, proc_last, mask)
+        assert result.shape == proc_last.shape
+        assert np.all(np.isfinite(result))
+
+    def test_channels_first_stereo_bit_identisch_zu_vorher(self):
+        """(2,N)-Pfad bleibt unverändert — keine Regression durch den Fix."""
+        from backend.core.dsp.silence_mask import apply_silence_preservation, compute_silence_mask
+
+        mono_orig = self._mono_mit_stille()
+        mask = compute_silence_mask(mono_orig, self.SR, material_key="vinyl")
+        stereo_orig = np.stack([mono_orig, mono_orig * 0.9], axis=0)
+        stereo_proc = stereo_orig.copy()
+        stereo_proc[:, self.SR :] = 0.3
+
+        result = apply_silence_preservation(stereo_orig, stereo_proc, mask)
+        sil_core = result[:, self.SR + self.SR // 8 : 3 * self.SR // 2 - self.SR // 8]
+        assert float(np.max(np.abs(sil_core))) < 0.02
+
+    def test_mono_mono_pfad_unveraendert(self):
+        """Mono/Mono bleibt bit-gleich zum bisherigen Verhalten."""
+        from backend.core.dsp.silence_mask import apply_silence_preservation, compute_silence_mask
+
+        mono_orig = self._mono_mit_stille()
+        mask = compute_silence_mask(mono_orig, self.SR, material_key="vinyl")
+        proc = mono_orig.copy()
+        proc[self.SR :] = 0.3
+        result = apply_silence_preservation(mono_orig, proc, mask)
+        sil_core = result[self.SR + self.SR // 8 : 3 * self.SR // 2 - self.SR // 8]
+        assert float(np.max(np.abs(sil_core))) < 0.02
+
+    def teardown_method(self):
+        gc.collect(0)

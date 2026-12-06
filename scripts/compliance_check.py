@@ -25,18 +25,14 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Zieldirectories (Produktion) — Tests, Scripts, Models werden nie geprüft
 # ---------------------------------------------------------------------------
-# §G9 (copilot-instructions.md) D-K4-13: kanonische Wurzelliste (scripts/gate_roots.py)
-DEFAULT_SRC_DIRS = [
-    "backend/core",
-    "backend/api",
-    "backend/ml",
-    "backend/semantic",
-    "denker",
-    "forensics",
-    "plugins",
-    "Aurik10",
-    "cli",
-]
+# §G9 (copilot-instructions.md) D-K4-13/N1: EINE Quelle — scripts/gate_roots.py (`backend/` als Ganzes; die
+# Verengung auf backend/{core,api,ml,semantic} vom 2026-12-04 nahm 33 Produktionsdateien aus dem Scope).
+try:
+    from scripts.gate_roots import PRODUCTION_DIRS, PRODUCTION_EXTRA_FILES
+except ImportError:  # Standalone-Aufruf (sys.path[0] = scripts/)
+    from gate_roots import PRODUCTION_DIRS, PRODUCTION_EXTRA_FILES
+
+DEFAULT_SRC_DIRS = [*PRODUCTION_DIRS, *PRODUCTION_EXTRA_FILES]
 
 EXCLUDE_DIRS = {
     "models",
@@ -292,12 +288,12 @@ RULES: list[Rule] = [
         ],
         severity="error",
     ),
-    # R22 — §V6 Pegel-Klassen (D-K3-139, Norm-Vorschlag N5):
+    # R22 — §V6 (copilot-instructions.md) Pegel-Klassen (D-K3-139, Norm-Vorschlag N5):
     # ML→DSP-Fallback MUSS logger.warning() + Begründung haben (§V6 (copilot-instructions.md)).
     Rule(
         id="R22",
         description=(
-            "§V6 Pegel-Klassen (D-K3-139): ML→DSP-Fallback MUSS logger.warning() + Begründung "
+            "§V6 (copilot-instructions.md) Pegel-Klassen (D-K3-139): ML→DSP-Fallback MUSS logger.warning() + Begründung "
             "haben (§V6 (copilot-instructions.md): Silent-Failure-Verbot) — Fallback-Pfade ohne "
             "warning-Log sind verboten"
         ),

@@ -1,4 +1,8 @@
-# Changelog — Aurik 10.14.0
+# Changelog — Aurik 10.15.0
+
+## 10.15.0 (2026-12-06)
+
+* **fix(security): Snyk-Prüfung fail-closed und Abhängigkeiten aktualisiert** — Der Guard unterscheidet saubere Scans, gefundene Schwachstellen und Scan-/Authentifizierungsfehler korrekt, scannt alle getrackten Projekte und verändert den Worktree nicht. Veröffentlicht behobene npm-/Python-Abhängigkeiten erhalten sichere Versionen; `picomatch` ist auf den upstream Fix-Commit gepinnt und bis zu einer Snyk-erkannten npm-Veröffentlichung mit einem pfadbezogenen, am 2027-01-05 ablaufenden Ignore dokumentiert.
 
 ## 10.14.0 (2026-11-20)
 

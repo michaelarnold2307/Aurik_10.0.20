@@ -120,21 +120,56 @@ def _small_signal_gain(kernel: Kernel, sample_rate: int, seconds: float) -> floa
 
 
 def measure(seconds: float = 20.0, sample_rate: int = 48000) -> dict[str, Any]:
-    """Misst alle verfügbaren Kerne; Rückgabe ist JSON-serialisierbar."""
+    """Misst alle verfügbaren Kerne; Rückgabe ist JSON-serialisierbar (trägt die Build-Identität, N8)."""
     x = _music_surrogate(int(seconds * sample_rate), sample_rate)
     kernels = _kernels()
     errors = {name: _quantize(k(x, sample_rate)) - x.astype(np.float64) for name, k in kernels.items()}
     ref_a = _weighted_level_db(errors["TPDF (Referenz)"], sample_rate, "a")
     ref_ath = _weighted_level_db(errors["TPDF (Referenz)"], sample_rate, "ath")
-    rows: dict[str, dict[str, float]] = {}
+    rows: dict[str, dict[str, float | bool]] = {}
     for name, err in errors.items():
         rows[name] = {
             "error_rms_dbfs": float(20.0 * np.log10(max(float(err.std()), 1e-12))),
             "error_a_weighted_vs_tpdf_db": _weighted_level_db(err, sample_rate, "a") - ref_a,
             "error_ath_weighted_vs_tpdf_db": _weighted_level_db(err, sample_rate, "ath") - ref_ath,
             "small_signal_gain": _small_signal_gain(kernels[name], sample_rate, seconds),
+            "deterministic": bool(np.array_equal(kernels[name](x, sample_rate), kernels[name](x, sample_rate))),
         }
-    return {"bit_depth": BIT_DEPTH, "sample_rate": sample_rate, "seconds": seconds, "kernels": rows}
+    return {
+        "bit_depth": BIT_DEPTH,
+        "sample_rate": sample_rate,
+        "seconds": seconds,
+        "build": _build_identity(),
+        "kernels": rows,
+    }
+
+
+def _build_identity() -> dict[str, str | bool]:
+    try:
+        from scripts.build_identity import build_identity
+    except ImportError:  # Standalone-Aufruf (sys.path[0] = scripts/)
+        from build_identity import build_identity
+    return build_identity()
+
+
+# Abnahmekriterien (N4, Norm-Vorschlag — Spec 04 „Dithering“): je Kern, report-only.
+GAIN_MIN = 0.9  # (i) Kleinsignal-Gain eines 0,3-LSB-Sinus
+ATH_MAX_DB = 0.5  # (ii) ATH-gewichtetes Gesamtrauschen höchstens TPDF + JND (0,5 dB, §III.15 (copilot-instructions.md))
+REFERENCE_KERNELS = ("TPDF (Referenz)", "nur Rundung (kein Dither)")
+
+
+def abnahme(result: dict[str, Any]) -> dict[str, dict[str, bool]]:
+    """Wertet die Abnahmekriterien je Dither-Kern aus (Referenzen ausgenommen)."""
+    verdicts: dict[str, dict[str, bool]] = {}
+    for name, row in result["kernels"].items():
+        if name in REFERENCE_KERNELS:
+            continue
+        verdicts[name] = {
+            "kleinsignal_gain": bool(row["small_signal_gain"] >= GAIN_MIN),
+            "ath_gewichtet": bool(row["error_ath_weighted_vs_tpdf_db"] <= ATH_MAX_DB),
+            "deterministisch": bool(row["deterministic"]),
+        }
+    return verdicts
 
 
 def _format_table(result: dict[str, Any]) -> str:
@@ -148,14 +183,29 @@ def _format_table(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _format_abnahme(verdicts: dict[str, dict[str, bool]]) -> str:
+    lines = [f"\nAbnahme (Gain ≥ {GAIN_MIN}, ATH ≤ TPDF + {ATH_MAX_DB} dB, deterministisch) — report-only:"]
+    for name, checks in verdicts.items():
+        marks = " ".join(f"{key}={'PASS' if ok else 'FAIL'}" for key, ok in checks.items())
+        lines.append(f"  {name:<48} {marks}")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Dither-Kerne gegen TPDF messen (report-only, D-K3-134)")
     parser.add_argument("--seconds", type=float, default=20.0, help="Länge des Messsignals in Sekunden")
     parser.add_argument("--json", action="store_true", help="Maschinen-Ausgabe")
+    parser.add_argument("--abnahme", action="store_true", help="Abnahmekriterien je Kern auswerten (N4)")
     args = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT))
     result = measure(seconds=args.seconds)
-    sys.stdout.write((json.dumps(result, indent=2, ensure_ascii=False) if args.json else _format_table(result)) + "\n")
+    if args.json:
+        payload = {**result, "abnahme": abnahme(result)} if args.abnahme else result
+        sys.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+        return 0
+    sys.stdout.write(_format_table(result) + "\n")
+    if args.abnahme:
+        sys.stdout.write(_format_abnahme(abnahme(result)) + "\n")
     return 0
 
 

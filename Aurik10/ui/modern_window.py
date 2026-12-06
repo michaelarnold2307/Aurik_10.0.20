@@ -9253,7 +9253,7 @@ class SpectrogramWidget(QWidget):
         lut = self._get_inferno_lut()
 
         # Werte in 0-255 quantisieren und über LUT in RGBA wandeln
-        idx = np.clip((self.spectrogram_data * 255).astype(np.uint8), 0, 255)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+        idx = np.clip((self.spectrogram_data * 255).astype(np.uint8), 0, 255)  # type: ignore[arg-type]  # v5-exempt: index — Farb-Index der Spektrogramm-Anzeige, kein Audio
         # Frequenzachse umkehren (0 = unten im Plot)
         idx_flipped = np.flipud(idx)
         # RGBA-Array aufbauen (uint32 für QImage.Format_RGBX8888 / Format_RGB888)

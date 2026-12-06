@@ -46,6 +46,13 @@ jobs:
         run: |
           python scripts/compliance_check.py --errors-only
 
+      - name: Pre-Commit-Gate-Parität (Tier nightly — langsame Gates, N2)
+        run: |
+          pip install ruff==0.16.7 mypy==2.1.0 types-pyyaml
+          mkdir -p reports
+          python scripts/ci_gate_parity_check.py --check
+          python scripts/ci_gate_parity_check.py --run --tier nightly --json reports/ci_gate_parity_nightly.json
+
       - name: Normative export/fallback/sample-rate gates
         run: |
           python -m pytest \
@@ -81,3 +88,4 @@ jobs:
             reports/release_must_coverage.json
             reports/spec_drift_report.json
             reports/spec_drift_baseline.json
+            reports/ci_gate_parity_nightly.json

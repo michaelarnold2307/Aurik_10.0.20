@@ -20,21 +20,11 @@ sys.path.insert(0, str(_ROOT / "audit"))
 
 import code_weakness_scanner as scanner
 
-_PRODUCTION_ROOTS = ("backend", "denker", "plugins", "Aurik10", "cli", "forensics")
+from scripts.gate_roots import iter_production_files
 
 
 def _production_files() -> list[tuple[Path, str]]:
-    files: list[tuple[Path, str]] = []
-    for top in _PRODUCTION_ROOTS:
-        for path in sorted((_ROOT / top).rglob("*.py")):
-            rel = path.relative_to(_ROOT).as_posix()
-            parts = Path(rel).parts
-            if any(p in scanner._SKIP_DIRS or p.startswith(".venv") for p in parts):
-                continue
-            if scanner._is_vendor_path(rel) or scanner._is_test_path(rel):
-                continue
-            files.append((path, rel))
-    return files
+    return list(iter_production_files(_ROOT))
 
 
 @pytest.mark.normative

@@ -4563,7 +4563,7 @@ class ArticulationMetric:
         diff = np.diff(envelope.astype(np.float32))
         thresh = float(np.mean(diff[diff > 0]) + 1e-10) if (diff > 0).any() else 1e-3
         onsets = np.where(diff > thresh)[0]
-        return onsets.astype(np.int32)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+        return onsets.astype(np.int32)  # type: ignore[arg-type]  # v5-exempt: index — Onset-Frame-Indizes, kein Audio
 
     def _attack_time_score(
         self,

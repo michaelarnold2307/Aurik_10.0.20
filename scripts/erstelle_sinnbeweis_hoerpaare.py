@@ -90,6 +90,19 @@ def main(argv: list[str] | None = None) -> int:
         schaden, sr = sf.read(str(schaden_path), always_2d=False, dtype="float32")
         restauriert, _ = sf.read(str(restauriert_path), always_2d=False, dtype="float32")
         restauriert = _match_p25(restauriert, schaden)
+        # Hörer-Befund 2026-12-05: p25-Match allein reicht nicht — die
+        # Schaden-Quellen sind teils über-skaliert (Peak bis 16,8), hard-
+        # clippen beim Abspielen und dominieren über Lautheit (Hörordnung §7
+        # (hoerordnung.instructions.md): Lautheit entscheidet nicht). Beide
+        # Seiten auf Ziel-RMS 0,15 mit Peak-Deckel 0,95 (Muster des
+        # Witness-Renderers, Befund 28.11.) — Charakter-Unterschied
+        # (Defekt vs. restauriert) bleibt vollständig hörbar.
+        for _arr in (schaden, restauriert):
+            _r = float(np.sqrt(np.mean(_arr.astype(np.float64) ** 2)) + 1e-12)
+            _pk = float(np.max(np.abs(_arr))) + 1e-12
+            if _r > 1e-9:
+                _g = min(0.15 / _r, 0.95 / _pk)
+                _arr *= float(_g)
         # Blind: Reihenfolge je Paar würfeln (deterministisch, Seed)
         if rng.random() < 0.5:
             a_name, b_name = f"{stamm}_A.wav", f"{stamm}_B.wav"

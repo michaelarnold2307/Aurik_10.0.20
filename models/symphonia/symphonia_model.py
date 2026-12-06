@@ -55,5 +55,5 @@ class SymphoniaExportWrapper(nn.Module):
 
 
 def create_symphonia(config: CantusConfig | None = None, **overrides: object) -> SymphoniaModel:
-    """Erzeugt den konfigurierbaren Symphonia-Kern deterministisch (§G5)."""
+    """Erzeugt den konfigurierbaren Symphonia-Kern deterministisch (§G5 (copilot-instructions.md))."""
     return SymphoniaModel(config=config, **overrides)

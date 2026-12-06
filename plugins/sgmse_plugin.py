@@ -745,6 +745,7 @@ class SGMSEPlusPlugin:
                     rest_len = min(len(rest), n_total - pos)
                     out[pos : pos + rest_len] = rest[:rest_len]
                 break
+            # NOTFALL: Live-Notbremse, Schwelle = EMERGENCY_AVAILABLE_GB (ml_memory_budget.py) — Überlebensbereich
             elif _avail_now < 4.0 and chunk_len > self._MAX_CHUNK_SAMPLES_SMALL:
                 # Downgrade to smaller chunks for remaining audio
                 chunk_len = self._MAX_CHUNK_SAMPLES_SMALL

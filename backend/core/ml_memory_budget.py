@@ -965,6 +965,12 @@ def get_ml_memory_budget() -> _MLMemoryBudgetProxy:
 # (own RSS + statische Phasen-Schätzung) gegen ein maschinenfestes Budget
 # (nur total RAM — eine Maschinen-Konstante, keine Last-Größe). Die
 # Live-Notbremse bleibt als reine Notfall-Sicherung unverändert.
+#
+# §G5 (copilot-instructions.md) Last-Unabhängigkeit, N6: die EINE Schwelle der Live-Notbremse. Jede Live-RAM-/Swap-
+# Entscheidung im Verarbeitungspfad außerhalb dieser Notbremse ist ein Verstoß (Ratchet: scripts/ratchet_baselines.py);
+# Notbremsen-Stellen tragen `# NOTFALL: <Grund>` und vergleichen genau gegen diesen Wert
+# (Pin: tests/normative/test_live_ram_notfall_marker.py).
+EMERGENCY_AVAILABLE_GB: float = 4.0
 PHASE_RAM_ESTIMATE_GB: dict[str, float] = {
     # Inkrementelle Spitzen-Allokation (transient, konservativ geschätzt).
     # Nur ML-/Spektral-Phasen mit nennenswertem Zusatzbedarf gelistet;

@@ -233,7 +233,9 @@ repos:
     hooks:
       - id: prettier
         files: '\.json$'
-        exclude: '^(models/|audit/|sessions/|logs/|analysis_results/)'
+        # ratchet_baselines.json wird maschinell erzeugt (`scripts/ratchet_baselines.py --write`, ein Schlüssel je Zeile,
+        # zeilenweise mergebar) — prettier würde es bei jedem Abbau-Commit umformatieren.
+        exclude: '^(models/|audit/|sessions/|logs/|analysis_results/|tests/normative/ratchet_baselines\.json$)'
 
   # ===========================================================================
   # 10. Lokale Hooks — Aurik-spezifische Validierungen
@@ -278,7 +280,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/compliance_check.py --errors-only
         language: system
         pass_filenames: false
-        files: ^(backend|core|dsp|plugins|denker|Aurik10)/.*\.py$
+        files: ^(((backend|core|dsp|plugins|denker|forensics|policy|chain_templates|Aurik10|cli)/.*)|batch_processor|start_aurik_90)\.py$
 
       # Kritische statische Regressionen: F821 logger/NameError, F601 Dict-Duplikate,
       # B009 unsafe getattr, I001 Importordnung. Explizit, damit diese Bugklassen
@@ -288,7 +290,7 @@ repos:
         entry: .venv_aurik/bin/python -m ruff check --select F821,F601,B009,I001 --no-cache
         language: system
         pass_filenames: true
-        files: ^(backend|plugins|denker|Aurik10|cli|scripts)/.*\.py$
+        files: ^(((backend|plugins|denker|forensics|policy|chain_templates|Aurik10|cli|scripts)/.*)|batch_processor|start_aurik_90)\.py$
         exclude: ^plugins/_vendor
 
       # Aurik AST VERBOTEN-Linter (V01-V58+) — ERRORs blockieren, WARNINGs bleiben advisory.
@@ -297,7 +299,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/aurik_verboten_linter.py --ci --errors-only
         language: system
         pass_filenames: true
-        files: ^(backend|plugins|Aurik10|cli)/.*\.py$
+        files: ^(((backend|plugins|denker|forensics|policy|chain_templates|Aurik10|cli)/.*)|batch_processor|start_aurik_90)\.py$
 
       # §v10.105 Bug-Prevention: Exception-Forensik Anti-Pattern Scanner
       - id: aurik-bug-prevention
@@ -357,10 +359,10 @@ repos:
       # Type-Ignore-Reihenfolge (ignore vor Inline-Kommentar)
       - id: aurik-type-ignore-order
         name: "mypy type-ignore Reihenfolge"
-        entry: .venv_aurik/bin/python scripts/check_type_ignore_order.py backend plugins Aurik10 cli scripts
+        entry: .venv_aurik/bin/python scripts/check_type_ignore_order.py backend denker forensics policy chain_templates plugins Aurik10 cli scripts batch_processor.py start_aurik_90.py
         language: system
         pass_filenames: false
-        files: ^(backend|plugins|Aurik10|cli|scripts)/.*\.py$
+        files: ^(((backend|plugins|denker|forensics|policy|chain_templates|Aurik10|cli|scripts)/.*)|batch_processor|start_aurik_90)\.py$
 
       # Mypy Real-Bug-Gate
       - id: aurik-mypy-real-bug-gate
@@ -696,12 +698,59 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # Conventional Commits Message Validation
+      # CI-Parität (N2, §III.16 (copilot-instructions.md)): jedes Gate hat eine Zeile in
+      # .github/CI_GATE_PARITY.md (Tier ci-lite/nightly oder begründet lokal) — sonst umgeht
+      # `--no-verify`/`SKIP=` es unbemerkt. Das Ledger wird gegen Hooks und Workflows geprüft.
+      - id: aurik-ci-gate-parity
+        name: "CI-Parität der Gates (N2 — Ledger vs. Hooks vs. Workflows, fail-closed)"
+        entry: .venv_aurik/bin/python scripts/ci_gate_parity_check.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Dokumentzahlen und tote Links (N12): Doku und Code nennen dieselben Zahlen
+      # (Version, Phasen, Compliance-Regeln, Verweise, Pre-Commit-Skripte).
+      - id: aurik-doc-consistency
+        name: "Dokumentations-Konsistenz (N12 — Version, Phasenzahl, Regelzahl, tote Links)"
+        entry: .venv_aurik/bin/python scripts/check_doc_consistency.py --ci
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Spec-Drift (N12): die Baseline der gehashten Specs/Gate-Skripte muss zum Stand passen — nach einer
+      # bewussten Änderung `python scripts/spec_drift_check.py --update` und die Baseline mitcommitten.
+      - id: aurik-spec-drift
+        name: "Spec-Drift-Baseline aktuell (N12 — `spec_drift_check.py --update` nach bewusster Änderung)"
+        entry: .venv_aurik/bin/python scripts/spec_drift_check.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Ratchets (N6/N10/N11/N12): bekannte Schulden dürfen nur sinken — Live-RAM-Lesestellen, `type: ignore`
+      # ohne Grund, §V6-Fallback-Pegel, Tests ohne Prüfung, doppelte/verwaiste Bridge-Funktionen.
+      - id: aurik-ratchets
+        name: "Ratchets (N6/N10/N11/N12 — bekannte Schulden nur sinkend, tests/normative/ratchet_baselines.json)"
+        entry: .venv_aurik/bin/python scripts/ratchet_baselines.py --check
+        language: system
+        pass_filenames: false
+        files: \.py$
+
+      # Commit-Nachrichten-Vertrag (N7/N9, §G15): SKIP nur mit begründeter Zeile in der Nachricht,
+      # Abnahme-Tier-Warnung bei Produktionsänderungen.
+      - id: aurik-commit-msg-contract
+        name: "Commit-Vertrag (N7/N9 — SKIP nur begründet, Abnahme-Tier als Warnung)"
+        entry: .venv_aurik/bin/python scripts/commit_msg_contract.py
+        language: system
+        stages: [commit-msg]
+        always_run: true
+
+      # Conventional Commits Message Validation — der Hook bekommt die Nachrichtendatei als Argument
+      # (`pass_filenames` NICHT abschalten: mit `false` prüfte er nichts und bestand jede Nachricht; Befund
+      # 2026-12-04). Auto-erzeugte Merge-/Revert-/fixup-Nachrichten sind zulässig.
       - id: conventional-commit-msg
         name: "Conventional Commits (feat/fix/docs/style/refactor/perf/test/chore/spec/build/ci)"
-        entry: '^(feat|fix|docs|style|refactor|perf|test|chore|spec|build|ci)(\([^)]+\))?: .{10,}'
+        entry: '^((feat|fix|docs|style|refactor|perf|test|chore|spec|build|ci)(\([^)]+\))?: .{10,}|Merge |Revert "|fixup! |squash! )'
         language: pygrep
         stages: [commit-msg]
         args: [--negate]
-        pass_filenames: false
         always_run: true

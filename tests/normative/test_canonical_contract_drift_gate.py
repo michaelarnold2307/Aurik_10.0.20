@@ -246,16 +246,24 @@ def test_aurik6_restore_legacy_path_is_marked_and_atomic() -> None:
 
 @pytest.mark.normative
 @pytest.mark.timeout(20)
-def test_core_export_workflow_sanitizes_and_writes_atomically() -> None:
-    """Core-Exportworkflow muss final numerisch guard-railed und atomic schreiben."""
+def test_core_export_workflow_sanitizes_and_delegates_to_the_atomic_exporter() -> None:
+    """Core-Exportworkflow sanitisiert und delegiert das Schreiben an den kanonischen AudioExporter (D-K3-135).
+
+    Der Workflow schrieb früher selbst (24-bit PCM ohne Dither/CD-Rauschprofil, §V5 (copilot-instructions.md) und
+    §G4 (copilot-instructions.md)). Seither gilt: erst
+    `np.nan_to_num`, dann `AudioExporter.export` — dessen atomares Schreiben pinnt
+    `test_audio_exporter_sanitizes_and_writes_atomically`.
+    """
     src = _EXPORT_WORKFLOW.read_text(encoding="utf-8")
 
     fn_idx = src.index("def export_audio(")
+    fn_end = src.index("def export_multi_version(", fn_idx)
     guard_idx = src.index("np.nan_to_num", fn_idx)
-    write_idx = src.index("sf.write(tmp_export_path", guard_idx)
-    replace_idx = src.index("os.replace(tmp_export_path, export_path)", write_idx)
+    import_idx = src.index("from backend.core.audio_exporter import AudioExporter", guard_idx)
+    export_idx = src.index(".export(", import_idx)
 
-    assert fn_idx < guard_idx < write_idx < replace_idx
+    assert fn_idx < guard_idx < import_idx < export_idx < fn_end
+    assert "sf.write(" not in src[fn_idx:fn_end], "export_audio darf nicht selbst (ohne Dither) schreiben"
 
 
 @pytest.mark.normative

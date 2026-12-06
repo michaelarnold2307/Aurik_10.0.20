@@ -4138,7 +4138,7 @@ def _find_contiguous_segments(mask: np.ndarray, hop: int, sample_rate: int) -> l
     segments: list[tuple[float, float]] = []
     if not np.any(mask):
         return segments
-    edges = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+    edges = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))  # type: ignore[arg-type]  # v5-exempt: maske — Flankenerkennung auf Binärmaske, kein Audio
     starts = np.where(edges == 1)[0]
     ends = np.where(edges == -1)[0]
     for s, e in zip(starts, ends):

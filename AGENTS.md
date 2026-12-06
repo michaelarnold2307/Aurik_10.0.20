@@ -64,7 +64,7 @@ Die Markdown-Dokumente beschreiben die Regeln; die Gates sind:
   `aurik-symbol-duplicates` (`scripts/repo_graph.py --duplicates`),
   `aurik-horordnung-calibration` (psychoakustische Invarianten,
   Hörordnung §8a), `aurik-code-weakness` (statischer Schwachstellen-Scan,
-  `--fail-on critical`), `aurik-spec-integration` (vollständige Integration
+  `--fail-on high`), `aurik-spec-integration` (vollständige Integration
   aller Vorgaben und Specs: GEBOTE/VERBOTEN-Matrix, Spec-Index,
   normative Doku-Kette, Enforce-Gates — Fehlerprotokoll, `--fail-on error`)
   und rund 25 weitere `aurik-*`-Guards. `default_stages: [pre-commit]` begrenzt
@@ -72,11 +72,27 @@ Die Markdown-Dokumente beschreiben die Regeln; die Gates sind:
   `commit-msg`-Stage (dort real die `always_run: true`-Hooks, also doppelte
   Ganz-Repo-Scans) und bei `pre-push` erneut.
 - **CI** (`.github/workflows/ci-lite.yml`, `nightly-quality.yml`,
-  `solo-release-gate.yml`): `scripts/compliance_check.py` (R01–R20),
+  `solo-release-gate.yml`): `scripts/compliance_check.py` (R01–R22),
   `scripts/release_must_coverage_check.py` (jeder `[RELEASE_MUST]`-Header in
   copilot-instructions.md braucht einen Test), `scripts/spec_drift_check.py`
   (Hash-Drift für copilot-instructions.md, Specs 01–08, ID-Registry,
   FILE_REGISTRY, Kollisions-Karte, AGENTS.md).
+- **CI-Parität (N2, §III.16 (copilot-instructions.md)):** Jedes
+  Pre-Commit-Gate hat eine Zeile in `.github/CI_GATE_PARITY.md` — Tier
+  `ci-lite` (jeder Push/PR, Job `hook-parity`), `nightly` oder begründet
+  `lokal` (Anzahl nur sinkend). `scripts/ci_gate_parity_check.py --run --tier …`
+  führt die Hook-Befehle in CI aus, `--check` prüft das Ledger gegen
+  `.pre-commit-config.yaml` und die Workflows. Neues Gate ⇒ Ledger-Zeile im
+  selben Commit.
+- **Auslassung (`SKIP=<hook>`, `--no-verify`):** nur mit begründeter Zeile
+  `Pre-Commit-Auslassung (SKIP, begründet): <hook> (<Grund>)` in der
+  Commit-Nachricht (`aurik-commit-msg-contract` erzwingt sie); CI holt jedes
+  `ci-lite`-/`nightly`-Gate nach. Die Nachricht trägt außerdem
+  `Abnahme-Tier: 0|1` (§G15 (copilot-instructions.md)).
+- **Spec-Drift-Baseline:** Wer eine gehashte Datei ändert (Specs,
+  copilot-instructions.md, AGENTS.md, FILE_REGISTRY, `compliance_check.py` …),
+  führt `python scripts/spec_drift_check.py --update` aus und committet
+  `reports/spec_drift_baseline.json` mit (Hook `aurik-spec-drift`).
 - **Regeländerung ⇒ Skript nachziehen**: `compliance_check.py`,
   `aurik_verboten_linter.py` und `gebote_verifier.py` haben ihre Regeln
   **hartkodiert**; sie parsen die MD-Dateien nicht. Änderst du ein Gebot oder
@@ -135,11 +151,23 @@ Details immer in der normativen Kette (§1) nachlesen.
   `python scripts/change_ledger.py snapshot` → `TASK_CHANGES.md` (CI
   erzwingt Abdeckung im PR).
 - **Determinismus (§G5 (copilot-instructions.md))**: gleicher Input + gleiche Version ⇒ bit-identischer
-  Output. Seeds pro Session; kein `time.time()` in Entscheidungslogik.
+  Output. Seeds pro Session bzw. aus dem Input abgeleitet (nie `default_rng()` ohne Seed); kein
+  `time.time()` in Entscheidungslogik; Live-RAM nur als `# NOTFALL:`-Notbremse gegen
+  `EMERGENCY_AVAILABLE_GB`.
 - **Dither (§V5 (copilot-instructions.md))**: bei bit_depth < 32 immer POW-r Type 3 (primär) oder TPDF
-  (Fallback); kein nacktes `astype(np.int16)`.
+  (Fallback); kein nacktes `astype(np.int16)`; gilt für jedes hörbare Integer-Signal im Produktionspfad
+  (Export, GUI-/Live-Vorschau). Nicht-hörbare Casts: `# v5-exempt: <Kategorie> — <Grund>`.
 - **Silent-Failure-Verbot (§V6 (copilot-instructions.md))**: jeder ML→DSP-Fallback mit
-  `logger.warning()` + Begründung.
+  `logger.warning()` + Begründung; `debug`/`info` nur mit `# log-level: <Grund>`, bewusst Stilles mit
+  `# no-log: <Grund>`.
+- **Produktionspfad und Ratchets (§III.16 (copilot-instructions.md))**: EINE Liste
+  (`scripts/gate_roots.py`); jedes Gate leitet seinen Scope daraus ab oder führt die Lücke in `KNOWN_GAPS`
+  (`tests/normative/test_gate_scope_covers_production_roots.py`). Bekannte Schulden stehen in
+  `tests/normative/ratchet_baselines.json` und dürfen nur sinken (`python scripts/ratchet_baselines.py --check`).
+- **Parallelbetrieb (N9)**: jeder Agent arbeitet in einem eigenen Git-Worktree, committet nie über einen
+  fremd gestagten Index, und Gates lesen nur GETRACKTE Evidenz (ungetrackte Arbeitsdateien einer
+  Parallel-Session zählen nicht). Vergleichsläufe stehen im Manifest
+  `docs/reports/current/wohlklang_sweep_vergleichslaeufe.txt`.
 - **Export-Vertrag (§0c)**: Bei fehlgeschlagenem Export-Quality-Gate MUSS das
   bestmögliche sichere Ergebnis mit Status „degraded“ exportiert werden —
   Hardstop ohne Ausgabedatei ist normativ unzulässig (CLI und Frontend gleich).

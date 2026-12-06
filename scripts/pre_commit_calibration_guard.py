@@ -48,6 +48,7 @@ _PHYSICAL_CONSTANTS: set[str] = {
     "_PEGEL_CRIT_DB",  # 12dB peak = perceptual constant
     "STEREO_IMBALANCE_MIN_DB",  # Rezept-Konstante (Sinn-Beweis-Rezept stereo_imbalance, Seed-deterministisch) — kein Laufzeit-Schwellwert
     "STEREO_IMBALANCE_MAX_DB",  # dito — Inter-Kanal-Gain-Bereich der Schädigung, keine kalibrierbare Entscheidung
+    "_RMS_ZIEL",  # Normalisierungs-Ziel des Witness-Detektor-Trainings: Spiegel von train_witness_kopf.RMS_ZIEL, gepinnt (test_witness_detektor.py::test_rms_ziel_spiegel_pin) — keine Laufzeit-Entscheidung
     "_ECHO_MIN_LAG_MS",  # 20ms = phase/echo boundary (Blauert)
     "_PEAK_PERCENTILE",  # statistical constant
     "_NOVELTY_WARN",  # overwritten by calibrate_sft_thresholds()

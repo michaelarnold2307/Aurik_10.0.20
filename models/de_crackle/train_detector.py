@@ -3,7 +3,7 @@
   python train_detector.py --data ./clean_music --noise-bank ./groove_noise --epochs 30
 Ausgabe: runs/detector/detector.pt (bestes Modell nach F1)
 
-v4: ClickNet sieht Mid/Side explizit (feat_ch=8); Seeds fuer Reproduzierbarkeit (§G5).
+v4: ClickNet sieht Mid/Side explizit (feat_ch=8); Seeds fuer Reproduzierbarkeit (§G5 (copilot-instructions.md)).
 """
 import argparse
 import os

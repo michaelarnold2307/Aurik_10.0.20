@@ -1,0 +1,4 @@
+# Vergleichsläufe des Ordnungs-Sweeps — KEINE Gate-Evidenz (N9, scripts/wohlklang_system_gate.py).
+# Zeile: <Datei> — <Grund>. Ein Vergleichslauf (z. B. Basis ohne Fix) darf rote Zähler tragen, ohne das Gate zu kippen.
+# Dateien mit `basis`/`baseline`/`vergleich` im Namen gelten automatisch als Vergleichslauf.
+2026-12-03_wohlklang_ordnungs_sweep.jsonl — Basis-Sweep OHNE SMR-FF als Vergleichsbasis für D-K3-111 (Commit 6a71b4ce); die Gate-Evidenz des SMR-FF-Laufs ist 2026-12-03_wohlklang_ordnungs_sweep_smrff.jsonl

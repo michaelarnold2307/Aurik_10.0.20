@@ -7,6 +7,7 @@ Prüft Konsistenz zwischen Dokumentation und Code:
   4. Veraltete Versionsreferenzen (v8.0, v10.0.8)
   5. Pre-Commit-Script-Existenz (alle referenzierten Scripts vorhanden)
   6. Requirements-Konsistenz (importierte Pakete in requirements.txt)
+  7. Dokumentzahl der Compliance-Regeln (AGENTS.md „R01–R<N>“ = höchste Regel in compliance_check.py)
 
 Nutzung:
   python scripts/check_doc_consistency.py          # Vollständiger Check
@@ -206,6 +207,26 @@ def check_requirements_consistency() -> list[dict]:
     return issues
 
 
+def check_compliance_rule_count() -> list[dict]:
+    """AGENTS.md nennt „R01–R<N>“ — N muss die höchste Regel-ID in compliance_check.py sein (N12, Dokumentzahlen)."""
+    issues: list[dict] = []
+    agents = REPO_ROOT / "AGENTS.md"
+    checker = REPO_ROOT / "scripts" / "compliance_check.py"
+    if not agents.exists() or not checker.exists():
+        return issues
+    highest = max((int(m) for m in re.findall(r'"R(\d{2})"', checker.read_text(encoding="utf-8"))), default=0)
+    for match in re.finditer(r"R01[–-]R(\d{2})", agents.read_text(encoding="utf-8")):
+        if int(match.group(1)) != highest:
+            issues.append(
+                {
+                    "file": "AGENTS.md",
+                    "type": "compliance_rule_count",
+                    "detail": f"nennt R01–R{match.group(1)}, compliance_check.py führt R01–R{highest:02d}",
+                }
+            )
+    return issues
+
+
 def main():
     p = argparse.ArgumentParser(description="Aurik Document Consistency Check (F7)")
     p.add_argument("--ci", action="store_true", help="CI-Mode: Exit 1 bei Fehlern")
@@ -218,6 +239,7 @@ def main():
     all_issues.extend(check_dead_links())
     all_issues.extend(check_precommit_scripts())
     all_issues.extend(check_requirements_consistency())
+    all_issues.extend(check_compliance_rule_count())
 
     if args.json:
         print(

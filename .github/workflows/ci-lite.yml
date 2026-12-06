@@ -51,6 +51,7 @@ jobs:
     name: Snyk Guard (Security Scan)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-22.04
+    environment: Aurik_local
     timeout-minutes: 5
 
     steps:
@@ -66,7 +67,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements/requirements_dev.txt
+      - name: Setup Node for Snyk CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Snyk CLI
+        run: npm install --global snyk
+      - name: Test Snyk guard behavior
+        run: python -m pytest tests/unit/test_snyk_guard.py -q --tb=short
       - name: Run Snyk Guard
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
           python scripts/snyk_guard.py
 
@@ -131,7 +142,7 @@ jobs:
   normative-guard:
     name: Normative Guard (No Production Stubs)
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -172,6 +183,29 @@ jobs:
             -p no:xdist \
             --override-ini="addopts=--strict-markers --import-mode=importlib" \
             --timeout=240 \
+            --tb=short \
+            -q \
+            --disable-warnings \
+            --no-header
+
+      - name: Run norm gates N1–N12 (Gate-Abdeckung, Ratchets, CI-Parität, Commit-Vertrag, Dither-Abnahme)
+        run: |
+          python -m pytest tests/normative/test_gate_scope_covers_production_roots.py \
+            tests/normative/test_ratchets.py \
+            tests/normative/test_live_ram_notfall_marker.py \
+            tests/normative/test_wohlklang_system_gate_evidence.py \
+            tests/normative/test_dither_abnahme_status.py \
+            tests/unit/test_ratchet_baselines.py \
+            tests/unit/test_deterministic_dither_seeds.py \
+            tests/unit/test_build_identity.py \
+            tests/unit/test_ci_gate_parity_check.py \
+            tests/unit/test_commit_msg_contract.py \
+            tests/unit/test_doc_consistency_gate.py \
+            tests/unit/test_spec_drift_update.py \
+            tests/unit/test_dither_abnahme_messung.py \
+            -p no:xdist \
+            --override-ini="addopts=--strict-markers --import-mode=importlib" \
+            --timeout=300 \
             --tb=short \
             -q \
             --disable-warnings \
@@ -372,3 +406,38 @@ jobs:
         # Test — deterministisch, schnell, fail-closed.
         run: |
           python scripts/release_must_coverage_check.py
+
+  hook-parity:
+    name: Pre-Commit-Gate-Parität (N2 — jedes schnelle Gate läuft in CI)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # aurik-version-guard liest die Git-Historie seit der letzten version.py-Änderung.
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10.12"
+          cache: pip
+          cache-dependency-path: requirements/requirements_dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/requirements_dev.txt
+          pip install numpy==1.26.4 scipy==1.15.3
+          # Werkzeug-Versionen wie in lint-gate/type-gate — die Hooks liefen lokal mit denselben Ständen.
+          pip install ruff==0.16.7 mypy==2.1.0 types-pyyaml
+
+      - name: Ledger gegen Hooks und Workflows prüfen (.github/CI_GATE_PARITY.md)
+        run: |
+          python scripts/ci_gate_parity_check.py --check
+
+      - name: Schnelle Gates (Tier ci-lite) — Hook-Befehle über den gesamten Baum
+        run: |
+          python scripts/ci_gate_parity_check.py --run --tier ci-lite --json /tmp/ci_gate_parity_ci_lite.json

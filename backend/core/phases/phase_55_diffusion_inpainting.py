@@ -1674,7 +1674,7 @@ class DiffusionInpaintingPhase(PhaseInterface):
                 _mask_mono_p55 = _silence_mask_p55.ravel()[:_n_samp_p55]
                 _is_sil_p55 = _mask_mono_p55 < 0.5
                 if np.any(_is_sil_p55):
-                    _padded_p55 = np.concatenate(([False], _is_sil_p55, [False])).astype(np.int8)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+                    _padded_p55 = np.concatenate(([False], _is_sil_p55, [False])).astype(np.int8)  # type: ignore[arg-type]  # v5-exempt: maske — Stille-Maske für Flankenerkennung, kein Audio
                     _changes_p55 = np.diff(_padded_p55)
                     _sil_starts_p55 = np.where(_changes_p55 == 1)[0].tolist()
                     _sil_ends_p55 = np.where(_changes_p55 == -1)[0].tolist()

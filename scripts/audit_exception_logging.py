@@ -30,12 +30,19 @@ import sys
 from pathlib import Path
 from typing import Any
 
+try:
+    from scripts.gate_roots import PRODUCTION_DIRS, PRODUCTION_EXTRA_FILES
+except ImportError:  # Standalone-Aufruf (sys.path[0] = scripts/)
+    from gate_roots import PRODUCTION_DIRS, PRODUCTION_EXTRA_FILES
+
 logger = logging.getLogger(__name__)
 
 # ── Zielverzeichnisse ───────────────────────────────────────────────────────
-# Gesamter Produktionspfad (§III.14 (copilot-instructions.md)); bis 2026-12-04 nur backend + denker —
-# plugins/ (ML→DSP-Fallbacks), Aurik10/ (GUI), cli/ und forensics/ waren ungeprüft.
-SCAN_DIRS: list[str] = ["backend", "denker", "plugins", "Aurik10", "cli", "forensics"]
+# Gesamter Produktionspfad (§III.16 (copilot-instructions.md)) aus der EINEN kanonischen Quelle
+# `scripts/gate_roots.py`; bis 2026-12-04 nur backend + denker — plugins/ (ML→DSP-Fallbacks), Aurik10/ (GUI),
+# cli/ und forensics/ waren ungeprüft.
+SCAN_DIRS: list[str] = list(PRODUCTION_DIRS)
+SCAN_FILES: list[str] = list(PRODUCTION_EXTRA_FILES)
 # `_vendor`: unverändert kopierter Drittanbieter-Code (MIT) — nie umstylen.
 SKIP_PATTERNS: list[str] = [".venv", "__pycache__", ".git", "temp_repro", "site-packages", "_vendor"]
 
@@ -162,6 +169,11 @@ def scan_all() -> dict[str, Any]:  # type: ignore[name-defined]
                 continue
             files_scanned += 1
             all_findings.extend(scan_file(str(pyfile)))
+
+    for scan_file_name in SCAN_FILES:
+        if Path(scan_file_name).is_file():
+            files_scanned += 1
+            all_findings.extend(scan_file(scan_file_name))
 
     # Klassifikation
     ok = [f for f in all_findings if f["classification"] == "✅"]

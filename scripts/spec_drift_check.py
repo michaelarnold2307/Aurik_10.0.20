@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from dataclasses import dataclass
@@ -88,10 +89,21 @@ def _save_baseline(digests: dict[str, str]) -> None:
     BASELINE.write_text(json.dumps(digests, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def main() -> int:
-    """Führt den Drift-Check aus und liefert einen Exit-Code für CI-Gates."""
+def main(argv: list[str] | None = None) -> int:
+    """Führt den Drift-Check aus und liefert einen Exit-Code für CI-Gates; `--update` setzt die Baseline neu."""
+    parser = argparse.ArgumentParser(description="Drift der Specs und Gate-Skripte gegen die Baseline prüfen")
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="Baseline auf den aktuellen Stand setzen (nach bewusster Änderung; reports/spec_drift_baseline.json mitcommitten)",
+    )
+    args = parser.parse_args(argv)
 
     digests = _collect()
+    if args.update:
+        _save_baseline(digests)
+        print(f"Spec-Drift-Baseline aktualisiert ({len(digests)} Dateien): {BASELINE.relative_to(ROOT)}")
+        return 0
     baseline = _load_baseline()
 
     report = {
@@ -118,7 +130,10 @@ def main() -> int:
         print("Spec drift detected in:")
         for rel in drifted:
             print(f"- {rel}")
-        print("Run scripts/release_must_coverage_check.py and corresponding normative tests.")
+        print(
+            "Bewusste Änderung: python scripts/spec_drift_check.py --update ausführen und reports/spec_drift_baseline.json mitcommitten."
+        )
+        print("Sonst: scripts/release_must_coverage_check.py und die zugehörigen normativen Tests ausführen.")
         return 3
 
     print("No spec drift detected.")

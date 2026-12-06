@@ -1,76 +1,141 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-04 06:35 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `origin/main`, Stand: 2026-12-06 03:48 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
 
 | Status | Pfad | Art |
 |---|---|---|
+| A | `.github/CI_GATE_PARITY.md` | neu |
+| M | `.github/EAR_CRITICAL_PARITY.md` | modifiziert |
 | M | `.github/FILE_REGISTRY.md` | modifiziert |
 | M | `.github/SOTA_DEFICIT_REGISTER.md` | modifiziert |
+| M | `.github/copilot-instructions.md` | modifiziert |
+| M | `.github/specs/04_dsp_standards.md` | modifiziert |
 | M | `.github/workflows/ci-lite.yml` | modifiziert |
+| M | `.github/workflows/nightly-quality.yml` | modifiziert |
 | M | `.pre-commit-config.yaml` | modifiziert |
+| M | `AGENTS.md` | modifiziert |
 | M | `Aurik10/__init__.py` | modifiziert |
-| M | `Aurik10/core/preset_manager.py` | modifiziert |
-| M | `Aurik10/ui/hearing_gates_summary.py` | modifiziert |
 | M | `Aurik10/ui/ml_refinement_thread.py` | modifiziert |
 | M | `Aurik10/ui/modern_window.py` | modifiziert |
+| M | `CHANGELOG.md` | modifiziert |
+| M | `TASK_CHANGES.md` | modifiziert |
 | M | `audit/code_weakness_scanner.py` | modifiziert |
-| M | `backend/api/bridge.py` | modifiziert |
-| M | `backend/api/bridge_audio.py` | modifiziert |
-| M | `backend/api/bridge_cache.py` | modifiziert |
-| M | `backend/api/bridge_pipeline.py` | modifiziert |
 | M | `backend/core/audio_exporter.py` | modifiziert |
+| M | `backend/core/consonant_enhancement.py` | modifiziert |
 | M | `backend/core/defect_scanner.py` | modifiziert |
 | M | `backend/core/dsp/audibility_budget.py` | modifiziert |
-| M | `backend/core/dsp/deep_loudness_net.py` | modifiziert |
-| M | `backend/core/dsp/music_mos_oracle.py` | modifiziert |
-| M | `backend/core/dsp/music_vad_oracle.py` | modifiziert |
+| M | `backend/core/dsp/aurik_deesser_pro/requirements.txt` | modifiziert |
 | M | `backend/core/dsp/musik_declip_kopf.py` | modifiziert |
 | M | `backend/core/dsp/powr_dither.py` | modifiziert |
-| M | `backend/core/dsp/stem_level_restorer.py` | modifiziert |
-| M | `backend/core/era_classifier.py` | modifiziert |
-| M | `backend/core/strength_calibration_hub.py` | modifiziert |
-| M | `backend/core/training_artifacts.py` | modifiziert |
+| M | `backend/core/dsp/silence_mask.py` | modifiziert |
+| M | `backend/core/export_workflow.py` | modifiziert |
+| M | `backend/core/frisson_candidate_detector.py` | modifiziert |
+| M | `backend/core/harmonic_context_analyzer.py` | modifiziert |
+| M | `backend/core/ml_memory_budget.py` | modifiziert |
+| M | `backend/core/musical_goals/musical_goals_metrics.py` | modifiziert |
+| M | `backend/core/musical_structure_analyzer.py` | modifiziert |
+| M | `backend/core/per_phase_musical_goals_gate.py` | modifiziert |
+| M | `backend/core/phases/_denoise_algorithms.py` | modifiziert |
+| M | `backend/core/phases/phase_03_denoise.py` | modifiziert |
+| M | `backend/core/phases/phase_06_frequency_restoration.py` | modifiziert |
+| M | `backend/core/phases/phase_07_declipper.py` | modifiziert |
+| M | `backend/core/phases/phase_07_harmonic_restoration.py` | modifiziert |
+| M | `backend/core/phases/phase_09_crackle_removal.py` | modifiziert |
+| M | `backend/core/phases/phase_19_de_esser.py` | modifiziert |
+| M | `backend/core/phases/phase_23_spectral_repair.py` | modifiziert |
+| M | `backend/core/phases/phase_24_dropout_repair.py` | modifiziert |
+| M | `backend/core/phases/phase_55_diffusion_inpainting.py` | modifiziert |
+| M | `backend/core/production_enhancements.py` | modifiziert |
+| M | `backend/core/provenance_audit.py` | modifiziert |
+| M | `backend/core/song_strategy_cache.py` | modifiziert |
+| M | `backend/core/spectrogram_snapshot.py` | modifiziert |
 | M | `backend/core/unified_restorer_v3.py` | modifiziert |
+| M | `backend/core/version.py` | modifiziert |
 | M | `backend/exporter.py` | modifiziert |
-| M | `cli/i18n_cli.py` | modifiziert |
-| M | `denker/aurik_denker.py` | modifiziert |
-| M | `denker/restaurier_denker.py` | modifiziert |
+| M | `backend/lyrics_guided/lyrics_aligner.py` | modifiziert |
+| M | `batch_processor.py` | modifiziert |
+| M | `configs/package-lock.json` | modifiziert |
+| M | `configs/package.json` | modifiziert |
+| M | `denker/reparatur_denker.py` | modifiziert |
+| M | `docs/INDEX.md` | modifiziert |
 | M | `docs/SOTA_HANDOVER.md` | modifiziert |
-| M | `plugins/apollo_phase0_integration.py` | modifiziert |
+| A | `docs/guides/HOERBATCH_WITNESS_13_DECLIP.md` | neu |
+| A | `docs/guides/WOHLKLANG_DURCHBRUCHS_STRATEGIE.md` | neu |
+| A | `docs/reports/current/2026-12-05_clipping_analyse.json` | neu |
+| M | `docs/reports/current/2026-12-05_hoerproben_witness_kopf.json` | modifiziert |
+| A | `docs/reports/current/2026-12-05_norm_n1_n12_umsetzung.md` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e2.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_frisch.json` | neu |
+| M | `docs/reports/current/hoer_verdikt_clicks.json` | modifiziert |
+| M | `docs/reports/current/hoer_verdikt_groove_echo.json` | modifiziert |
+| A | `docs/reports/current/hoer_verdikt_sticky_shed_residue.json` | neu |
+| A | `docs/reports/current/wohlklang_sweep_vergleichslaeufe.txt` | neu |
+| A | `docs/reports/spec_evidence/2026-12-05_norm_n1_n12.md` | neu |
+| M | `models/cantus/cantus_model.py` | modifiziert |
+| M | `models/de_crackle/train.py` | modifiziert |
+| M | `models/de_crackle/train_detector.py` | modifiziert |
+| M | `models/symphonia/symphonia_model.py` | modifiziert |
+| M | `package-lock.json` | modifiziert |
+| M | `package.json` | modifiziert |
 | M | `plugins/aspade_declipper_plugin.py` | modifiziert |
-| M | `plugins/ast_plugin.py` | modifiziert |
-| M | `plugins/audioldm2_plugin.py` | modifiziert |
-| M | `plugins/banquet_vinyl_plugin.py` | modifiziert |
-| M | `plugins/bigvgan_v2_plugin.py` | modifiziert |
-| M | `plugins/breath_detector.py` | modifiziert |
-| M | `plugins/bw_harmonic_exciter.py` | modifiziert |
-| M | `plugins/demucs_v4_plugin.py` | modifiziert |
-| M | `plugins/fcpe_plugin.py` | modifiziert |
-| M | `plugins/formant_tracker.py` | modifiziert |
-| M | `plugins/laion_clap_plugin.py` | modifiziert |
-| M | `plugins/lyrics_transcriber_plugin.py` | modifiziert |
-| M | `plugins/miipher_dit_plugin.py` | modifiziert |
-| M | `plugins/muq_mulan_plugin.py` | modifiziert |
-| M | `plugins/plugin_registry.py` | modifiziert |
-| M | `plugins/sdk/aurik_plugin_base.py` | modifiziert |
-| M | `plugins/sdk/example_plugin/example_plugin.py` | modifiziert |
-| M | `plugins/sdk/testing_fixtures.py` | modifiziert |
-| M | `plugins/utmos_plugin.py` | modifiziert |
+| M | `plugins/bs_roformer_plugin.py` | modifiziert |
+| M | `plugins/resemble_enhance_plugin.py` | modifiziert |
+| M | `plugins/rmvpe_plugin.py` | modifiziert |
+| M | `plugins/sgmse_plugin.py` | modifiziert |
 | M | `reports/spec_drift_baseline.json` | modifiziert |
+| M | `requirements/requirements_dev.txt` | modifiziert |
 | M | `scripts/audit_exception_logging.py` | modifiziert |
+| A | `scripts/build_identity.py` | neu |
+| M | `scripts/check_doc_consistency.py` | modifiziert |
+| M | `scripts/check_mypy_real_bugs.py` | modifiziert |
+| A | `scripts/ci_gate_parity_check.py` | neu |
+| A | `scripts/commit_msg_contract.py` | neu |
+| M | `scripts/compliance_check.py` | modifiziert |
+| M | `scripts/dither_abnahme_messung.py` | modifiziert |
+| M | `scripts/erstelle_sinnbeweis_hoerpaare.py` | modifiziert |
+| M | `scripts/gate_roots.py` | modifiziert |
+| M | `scripts/pre_commit_calibration_guard.py` | modifiziert |
+| A | `scripts/ratchet_baselines.py` | neu |
+| M | `scripts/snyk_guard.py` | modifiziert |
+| M | `scripts/spec_drift_check.py` | modifiziert |
+| M | `scripts/train_witness_detektor.py` | modifiziert |
+| M | `scripts/train_witness_kopf.py` | modifiziert |
+| M | `scripts/wohlklang_system_gate.py` | modifiziert |
+| A | `tests/normative/ratchet_baselines.json` | neu |
+| M | `tests/normative/test_canonical_contract_drift_gate.py` | modifiziert |
+| A | `tests/normative/test_dither_abnahme_status.py` | neu |
+| A | `tests/normative/test_gate_scope_covers_production_roots.py` | neu |
+| A | `tests/normative/test_live_ram_notfall_marker.py` | neu |
 | M | `tests/normative/test_no_silent_exception_failures.py` | modifiziert |
+| A | `tests/normative/test_ratchets.py` | neu |
+| M | `tests/normative/test_v5_v6_production_tree_clean.py` | modifiziert |
+| A | `tests/normative/test_wohlklang_system_gate_evidence.py` | neu |
+| A | `tests/unit/test_build_identity.py` | neu |
+| A | `tests/unit/test_ci_gate_parity_check.py` | neu |
 | M | `tests/unit/test_code_weakness_scanner.py` | modifiziert |
-| ?? | `docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md` | ungetrackt |
-| ?? | `scripts/dither_abnahme_messung.py` | ungetrackt |
-| ?? | `tests/normative/test_v5_v6_production_tree_clean.py` | ungetrackt |
-| ?? | `tests/unit/test_dither_abnahme_messung.py` | ungetrackt |
-| ?? | `tests/unit/test_v5_audible_pcm16_paths.py` | ungetrackt |
+| A | `tests/unit/test_commit_msg_contract.py` | neu |
+| A | `tests/unit/test_deterministic_dither_seeds.py` | neu |
+| A | `tests/unit/test_doc_consistency_gate.py` | neu |
+| M | `tests/unit/test_exporter_dither.py` | modifiziert |
+| M | `tests/unit/test_gate_root_coverage.py` | modifiziert |
+| A | `tests/unit/test_ratchet_baselines.py` | neu |
+| M | `tests/unit/test_silence_mask.py` | modifiziert |
+| A | `tests/unit/test_spec_drift_update.py` | neu |
+| ?? | `tests/unit/test_snyk_guard.py` | ungetrackt |
 
 ## Entscheidungen
 
+- **Norm-Runde N1–N12 (2026-12-05, Branch `dev/norm-n1-n12-20261205`)**: EINE Produktionspfad-Liste
+  `scripts/gate_roots.py` (`backend/` als Ganzes; die Verengung aus f228ee0b ist zurückgenommen); Gate-Abdeckung auf
+  Dateiebene (`KNOWN_GAPS` nur schrumpfend); CI-Parität per Ledger + Runner (`.github/CI_GATE_PARITY.md`); Ratchets mit
+  Baseline `tests/normative/ratchet_baselines.json` (Zahlen nur sinkend); Abnahme-Tier 0 — nichts klangwirksam; Typ-/Pin-
+  Fixes machen den CI-`type-gate` wieder grün. Bericht: `docs/reports/current/2026-12-05_norm_n1_n12_umsetzung.md`.
 - **Ausführungssitzung 2026-10-05 (M2/P1-2 vollzogen — Parent-Übernahme, Demucs-Baseline, MelBand-Befund)**:
   - **Runner + Vendoring + Strict-Load:** `scripts/eval_scnet_vs_mdx23c.py` (neu, Registry)
     - `models/scnet_4stems/zfturbo_scnet/` (ZFTurbo-MSST-Architektur, MIT, byte-genau;

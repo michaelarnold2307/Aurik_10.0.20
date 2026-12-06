@@ -409,7 +409,7 @@ class BSRoFormerPlugin:
         mel_pts = np.linspace(hz_to_mel(0.0), hz_to_mel(f_nyq), n_bands + 1)
         hz_pts = mel_to_hz(mel_pts)
         bin_pts = np.clip(
-            np.round(hz_pts / (sr / n_fft)).astype(np.int32),  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+            np.round(hz_pts / (sr / n_fft)).astype(np.int32),  # type: ignore[arg-type]  # v5-exempt: index — FFT-Bin-Indizes, kein Audio
             0,
             n_fft // 2,
         )

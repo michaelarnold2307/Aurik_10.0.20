@@ -1,10 +1,10 @@
 {
-  ".github/copilot-instructions.md": "319afd7e29b77e771d11a3d764d7849f2db2c3c515ab1f6d962175182fd9a555",
+  ".github/copilot-instructions.md": "f4946a004afe4eaaf169171247a3e8df5ba1393c09f296f6b28e4a05eaee89b3",
   ".github/instructions/hoerordnung.instructions.md": "2ae3da3cfefd8f09d983bf4ea6812021a6a1858ced38c2b12aeea939ac5b8dec",
   ".github/specs/01_musical_goals.md": "1c1a876b9d908cba293d9a9b4499171ffc422134317d4586d2bdd51e3a49b80c",
   ".github/specs/02_pipeline_architecture.md": "ac336bbce8558ac5b22dbdce7bbcf63e57313c2e2993c6378792934d0aa8b0c0",
   ".github/specs/03_cognitive_modules.md": "c427219f359f5ab5a6c72b2903c3c264c774f44297f3182369270b9222d2c222",
-  ".github/specs/04_dsp_standards.md": "e345576566bc6030957078d798870e646652ca1310e5faa265d68059226654b2",
+  ".github/specs/04_dsp_standards.md": "165d0f678e0c96d9434899b5fb9b210d704af38ef74b28f47dc133441526feb0",
   ".github/specs/05_material_system.md": "8069152229c01401c26bde6aebcc2740b50f99fbd96d00f295910145880828af",
   ".github/specs/06_phases_system.md": "39a83d806f8fe69187e4d0d3a30690f29008255156cf28b187fd40d475102bd0",
   ".github/specs/07_quality_and_tests.md": "8d02e5c95ae3c823893e232ce241cac70bb04b11597c1e148c32aa416c8e7d20",
@@ -15,13 +15,13 @@
   "tests/normative/test_material_priority_phases_gate.py": "c736b1b575b2e7cdefa449c8683b7f10b1db8280e7d600e29229796a1e69b1bd",
   "tests/normative/test_weltklasse_kette.py": "c45dca6febe1ba84e80a5571834bbae25178a19b49a29f56010d3ab97f481524",
   "scripts/release_must_coverage_check.py": "d81acc70c2dae8351e7602d20cc8a06e94f8e0a3e60fb954a90b912972c5ae40",
-  "scripts/compliance_check.py": "a04fed4ea50b5cb15e16b23fa88c7b93c4d1f368f73dcd51ddc1e1156c892bc6",
+  "scripts/compliance_check.py": "334022e6a959378f54eb349ab464e29c5d6a4fe22f173ee8370cfa6cf7992d91",
   "scripts/check_musical_goals.py": "2a2665955188401c25d457cd5e1a40255c28d92b8a2f510ebf1a3e1689b3241b",
   ".github/ID_REGISTRY.md": "1570d62da1d7935333195514be275571ec8ce50f253d16bb6964b5bbbefb5e33",
-  ".github/FILE_REGISTRY.md": "b0ea4bd375dbe1b32d632c56e07746f8a99647df297c2fd07a8222f5a169134b",
+  ".github/FILE_REGISTRY.md": "35e505e4650d5c285903aabca002e88f6c6f9108c9d1190925a1b0d86f461dfa",
   ".github/GEBOTE_INTEGRATION_MATRIX.md": "bfa4f6a0bf5364b4f4a40128a32d310f60bad83ab1217a89f8b4a70de8f91f11",
   ".github/specs/00_SPEC_INDEX.md": "c8c404f34ca556673b9718dfb567eb9c7d580763ee580b591957085e0fb5c534",
   "scripts/gen_integration_matrix.py": "629740944935b08e3079d70dde8c86ee193ca33ea8161ea5eef6809241bb5dd3",
   "docs/ID_COLLISION_MAP.md": "44b8be2c56e87cb768bc4d67b1fd76c39358f2d59752982f05839dd58390a136",
-  "AGENTS.md": "9cef9be5c63b0413d30fb050adb4a3b8ac856297eda7053ea3179f5e5f2f4b15"
+  "AGENTS.md": "bfa7bfb152962ca3189b569e6a9fb5920e219f2c532b2f0aa60cc36aff22124f"
 }

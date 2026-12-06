@@ -3,13 +3,9 @@
   "datum": "2026-12-05",
   "seed": 42,
   "klassen": {
-    "compression_artifacts": {
+    "wow": {
       "paare": 0,
-      "ziel": "study_stimuli/hoerproben/witness_kopf/compression_artifacts"
-    },
-    "hum": {
-      "paare": 0,
-      "ziel": "study_stimuli/hoerproben/witness_kopf/hum"
+      "ziel": "study_stimuli/hoerproben/witness_kopf/wow"
     }
   }
 }

@@ -1,0 +1,15 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.1
+# ignores vulnerabilities until expiry date; change duration by modifying expiry date
+ignore:
+  SNYK-JS-PICOMATCH-23050693:
+    - markdownlint-cli@0.50.1 > tinyglobby@0.2.17 > picomatch@4.0.7:
+        reason: >-
+          Temporary metadata-only suppression: package.json pins upstream
+          picomatch fix commit 838c9d791cbd0e7c92e858f71ae38f6597416c09; newline
+          globstar behavior verified. npm has no Snyk-recognized fixed release
+          yet. Remove this ignore when a fixed release is published; expires
+          2027-01-05.
+        expires: 2027-01-05T00:00:00.000Z
+        created: 2026-12-06T03:18:55.840Z
+patch: {}

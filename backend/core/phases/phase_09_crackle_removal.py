@@ -1336,7 +1336,7 @@ class CrackleRemovalPhase(PhaseInterface):
 
         # §2.71 Strength-Envelope: Chirurgische Crackle-Entfernung
         _strength_env = kwargs.get("strength_envelope")
-        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13 (copilot-instructions.md) (copilot-instructions.md))
+        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13 (copilot-instructions.md))
         _smr_db = kwargs.get("smr_db")
         _schutz = kwargs.get("schutz")
         if _strength_env is not None and _smr_db is not None and _schutz is not None:

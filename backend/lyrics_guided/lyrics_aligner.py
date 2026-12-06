@@ -319,7 +319,7 @@ class LyricsAligner:
         """Transcribe audio with Whisper (SOTA: faster-whisper oder openai-whisper)."""
         if self._whisper_available and self._whisper_model_obj is not None:
             try:
-                # Normalize to float32 [-1, 1] → PCM16 for Whisper (Intermediate-Format, kein Audio-Dither nötig §V5 (copilot-instructions.md))
+                # v5-exempt: analyse — PCM16-Eingabe für Whisper (ASR-Analyse), nie hörbar, kein Rückfluss
                 pcm16 = (audio * 32767.0).astype(np.int16)
 
                 if "faster_whisper" in str(type(self._whisper_model_obj)):
