@@ -1,6 +1,6 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `main`, Stand: 2026-12-06 01:34 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `origin/main`, Stand: 2026-12-06 03:19 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
@@ -19,6 +19,7 @@
 | M | `AGENTS.md` | modifiziert |
 | M | `Aurik10/ui/ml_refinement_thread.py` | modifiziert |
 | M | `Aurik10/ui/modern_window.py` | modifiziert |
+| M | `TASK_CHANGES.md` | modifiziert |
 | M | `audit/code_weakness_scanner.py` | modifiziert |
 | M | `backend/core/audio_exporter.py` | modifiziert |
 | M | `backend/core/consonant_enhancement.py` | modifiziert |
@@ -55,7 +56,18 @@
 | M | `denker/reparatur_denker.py` | modifiziert |
 | M | `docs/INDEX.md` | modifiziert |
 | M | `docs/SOTA_HANDOVER.md` | modifiziert |
+| A | `docs/guides/HOERBATCH_WITNESS_13_DECLIP.md` | neu |
+| A | `docs/guides/WOHLKLANG_DURCHBRUCHS_STRATEGIE.md` | neu |
+| A | `docs/reports/current/2026-12-05_clipping_analyse.json` | neu |
+| M | `docs/reports/current/2026-12-05_hoerproben_witness_kopf.json` | modifiziert |
 | A | `docs/reports/current/2026-12-05_norm_n1_n12_umsetzung.md` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e2.json` | neu |
+| A | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_frisch.json` | neu |
+| M | `docs/reports/current/hoer_verdikt_clicks.json` | modifiziert |
+| M | `docs/reports/current/hoer_verdikt_groove_echo.json` | modifiziert |
 | A | `docs/reports/current/hoer_verdikt_sticky_shed_residue.json` | neu |
 | A | `docs/reports/current/wohlklang_sweep_vergleichslaeufe.txt` | neu |
 | A | `docs/reports/spec_evidence/2026-12-05_norm_n1_n12.md` | neu |
@@ -78,6 +90,7 @@
 | A | `scripts/commit_msg_contract.py` | neu |
 | M | `scripts/compliance_check.py` | modifiziert |
 | M | `scripts/dither_abnahme_messung.py` | modifiziert |
+| M | `scripts/erstelle_sinnbeweis_hoerpaare.py` | modifiziert |
 | M | `scripts/gate_roots.py` | modifiziert |
 | M | `scripts/pre_commit_calibration_guard.py` | modifiziert |
 | A | `scripts/ratchet_baselines.py` | neu |
@@ -103,6 +116,7 @@
 | M | `tests/unit/test_exporter_dither.py` | modifiziert |
 | M | `tests/unit/test_gate_root_coverage.py` | modifiziert |
 | A | `tests/unit/test_ratchet_baselines.py` | neu |
+| M | `tests/unit/test_silence_mask.py` | modifiziert |
 | A | `tests/unit/test_spec_drift_update.py` | neu |
 
 ## Entscheidungen
