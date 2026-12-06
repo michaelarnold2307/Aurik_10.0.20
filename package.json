@@ -1,5 +1,9 @@
 {
   "devDependencies": {
-    "markdownlint-cli": "^0.39.0"
+    "markdownlint-cli": "^0.50.1"
+  },
+  "overrides": {
+    "katex": "^0.18.2",
+    "picomatch": "https://github.com/micromatch/picomatch/archive/838c9d791cbd0e7c92e858f71ae38f6597416c09.tar.gz"
   }
 }

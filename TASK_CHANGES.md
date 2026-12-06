@@ -1,6 +1,6 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `origin/main`, Stand: 2026-12-06 03:19 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `origin/main`, Stand: 2026-12-06 03:48 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
@@ -17,14 +17,17 @@
 | M | `.github/workflows/nightly-quality.yml` | modifiziert |
 | M | `.pre-commit-config.yaml` | modifiziert |
 | M | `AGENTS.md` | modifiziert |
+| M | `Aurik10/__init__.py` | modifiziert |
 | M | `Aurik10/ui/ml_refinement_thread.py` | modifiziert |
 | M | `Aurik10/ui/modern_window.py` | modifiziert |
+| M | `CHANGELOG.md` | modifiziert |
 | M | `TASK_CHANGES.md` | modifiziert |
 | M | `audit/code_weakness_scanner.py` | modifiziert |
 | M | `backend/core/audio_exporter.py` | modifiziert |
 | M | `backend/core/consonant_enhancement.py` | modifiziert |
 | M | `backend/core/defect_scanner.py` | modifiziert |
 | M | `backend/core/dsp/audibility_budget.py` | modifiziert |
+| M | `backend/core/dsp/aurik_deesser_pro/requirements.txt` | modifiziert |
 | M | `backend/core/dsp/musik_declip_kopf.py` | modifiziert |
 | M | `backend/core/dsp/powr_dither.py` | modifiziert |
 | M | `backend/core/dsp/silence_mask.py` | modifiziert |
@@ -50,9 +53,12 @@
 | M | `backend/core/song_strategy_cache.py` | modifiziert |
 | M | `backend/core/spectrogram_snapshot.py` | modifiziert |
 | M | `backend/core/unified_restorer_v3.py` | modifiziert |
+| M | `backend/core/version.py` | modifiziert |
 | M | `backend/exporter.py` | modifiziert |
 | M | `backend/lyrics_guided/lyrics_aligner.py` | modifiziert |
 | M | `batch_processor.py` | modifiziert |
+| M | `configs/package-lock.json` | modifiziert |
+| M | `configs/package.json` | modifiziert |
 | M | `denker/reparatur_denker.py` | modifiziert |
 | M | `docs/INDEX.md` | modifiziert |
 | M | `docs/SOTA_HANDOVER.md` | modifiziert |
@@ -75,6 +81,8 @@
 | M | `models/de_crackle/train.py` | modifiziert |
 | M | `models/de_crackle/train_detector.py` | modifiziert |
 | M | `models/symphonia/symphonia_model.py` | modifiziert |
+| M | `package-lock.json` | modifiziert |
+| M | `package.json` | modifiziert |
 | M | `plugins/aspade_declipper_plugin.py` | modifiziert |
 | M | `plugins/bs_roformer_plugin.py` | modifiziert |
 | M | `plugins/resemble_enhance_plugin.py` | modifiziert |
@@ -94,6 +102,7 @@
 | M | `scripts/gate_roots.py` | modifiziert |
 | M | `scripts/pre_commit_calibration_guard.py` | modifiziert |
 | A | `scripts/ratchet_baselines.py` | neu |
+| M | `scripts/snyk_guard.py` | modifiziert |
 | M | `scripts/spec_drift_check.py` | modifiziert |
 | M | `scripts/train_witness_detektor.py` | modifiziert |
 | M | `scripts/train_witness_kopf.py` | modifiziert |
@@ -118,6 +127,7 @@
 | A | `tests/unit/test_ratchet_baselines.py` | neu |
 | M | `tests/unit/test_silence_mask.py` | modifiziert |
 | A | `tests/unit/test_spec_drift_update.py` | neu |
+| ?? | `tests/unit/test_snyk_guard.py` | ungetrackt |
 
 ## Entscheidungen
 
