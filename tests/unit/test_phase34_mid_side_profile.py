@@ -1,5 +1,3 @@
-import pytest
-
 """Unit-Tests: MidSideProcessing._compute_mid_side_profile() (§2.56)
 
 Verifiziert dass der adaptive transient_preserve-Parameter
@@ -7,6 +5,7 @@ korrekt aus Material, Quality-Mode und Restorability berechnet wird.
 """
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_34_mid_side_processing import MidSideProcessing
 

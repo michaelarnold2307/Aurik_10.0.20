@@ -1,15 +1,14 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für core/goal_priority_protocol.py — Spec §2.34.
 
 ≥ 25 Unit-Tests: Prioritätsregeln, Konfliktlösung, Iterations-Abbruch,
 Singleton-Thread-Safety, alle 15 Goals abgedeckt.
 """
 
+from __future__ import annotations
 
 import threading
+
+import pytest
 
 from backend.core.goal_priority_protocol import (
     ConflictResolutionResult,

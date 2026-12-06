@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für GENERATION_LOSS-Priors in CausalDefectReasoner.
 
 Prüft, dass die aktualisierten Prior-Werte für vinyl, mp3_low, mp3_high,
@@ -11,6 +7,9 @@ Normativ: §2.47 Adaptive-Intelligence – Bayesianische Priors müssen reale
 Häufigkeitsverteilung von Multi-Generationen-Ketten abbilden.
 """
 
+from __future__ import annotations
+
+import pytest
 
 # ---------------------------------------------------------------------------
 # Helper

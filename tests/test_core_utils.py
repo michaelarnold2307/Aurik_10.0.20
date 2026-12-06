@@ -1,5 +1,3 @@
-import pytest
-
 """
 Test suite for core/core_utils.py
 Tests basic utility functions: compute_rms, compute_loudness, audio_stats
@@ -10,6 +8,7 @@ import sys
 import tempfile
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 

@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Regression tests for PMGG content-integrity guard.
 
 Guard objective:
@@ -9,8 +5,10 @@ Guard objective:
 - Stay inactive for mild, legitimate processing changes.
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 
 def _scores(m):

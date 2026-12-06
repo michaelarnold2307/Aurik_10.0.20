@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 Tests for completeness audit items — ISO 532-1 Zwicker, DeepFilterNet Tier-1,
 SNR > 35 dB bypass, RestorabilityEstimator tier alias.
@@ -14,8 +10,10 @@ Covers:
     §4.1b  UV3 Zwicker guard integration path
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 # ── §4.1b: ISO 532-1 Zwicker Loudness ──────────────────────────────────
 

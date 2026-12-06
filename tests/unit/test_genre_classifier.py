@@ -1,13 +1,10 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für core/genre_classifier.py — GermanSchlagerClassifier.
 
 Spec §2.19: 7-Schicht-Ensemble Zero-Shot-Schlager-Erkennung.
 ≥ 35 Tests (shape, NaN, Bounds, Edge-Cases, Singleton, Profile, Sprachunterscheidung).
 """
 
+from __future__ import annotations
 
 import concurrent.futures
 import math
@@ -15,6 +12,7 @@ import sys
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from backend.core.genre_classifier import (
     GENRE_RESTORATION_PROFILES,

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """
 Batch Processing System for Aurik 10.0.0
 ========================================
@@ -49,7 +50,6 @@ _get_aurik_denker_instance = _bridge.get_aurik_denker_instance
 _get_load_audio_fn = _bridge.get_load_audio_fn
 _normalize_user_mode = _bridge.normalize_user_mode
 _run_pre_analysis = _bridge.run_pre_analysis
-_validate_export_quality = _bridge.validate_export_quality
 
 try:
     _load_audio_file = _get_load_audio_fn()
@@ -129,7 +129,7 @@ def _export_processed_audio(
     restored_audio: object,
     reference_audio: np.ndarray,
     export_metadata: dict[str, object],
-) -> None:
+) -> Path:
     """Exportiert Batch-Audio über export_guard + AudioExporter/Fallback-WAV."""
     write_audio = _export_guard(restored_audio)
     if isinstance(write_audio, np.ndarray) and write_audio.ndim == 2 and write_audio.shape[0] < write_audio.shape[1]:
@@ -138,7 +138,7 @@ def _export_processed_audio(
     audio_exporter_cls = _get_audio_exporter_class()
     if audio_exporter_cls is not None and output_file.suffix.lower() in audio_exporter_cls.FORMATS:
         exporter = audio_exporter_cls()
-        exporter.export(
+        written = exporter.export(
             write_audio,
             _TARGET_SR,
             output_file,
@@ -148,7 +148,7 @@ def _export_processed_audio(
             normalize=False,
             reference_audio=reference_audio,
         )
-        return
+        return Path(written)
 
     if sf is None:
         raise RuntimeError(
@@ -166,6 +166,7 @@ def _export_processed_audio(
                 os.remove(tmp_path)
             except OSError:
                 logger.debug("Temporäre Exportdatei konnte nicht entfernt werden: %s", tmp_path)
+    return output_file
 
 
 class BatchProcessor:
@@ -286,8 +287,8 @@ class BatchProcessor:
                 pre_analysis_result=pre_analysis,
             )
             restorer_result = denker_result
-            eq_passed, eq_warnings = _validate_export_quality(denker_result)
-            eq_payload = _build_export_quality_gate_payload(denker_result)
+            eq_payload = _build_export_quality_gate_payload(denker_result, reference_audio=audio_48k, sr=_TARGET_SR)
+            eq_passed, eq_warnings = eq_payload["passed"], eq_payload["warnings"]
 
             _meta = getattr(denker_result, "metadata", {})
             if not isinstance(_meta, dict):
@@ -328,8 +329,8 @@ class BatchProcessor:
             )
 
             export_metadata: dict[str, object] = {
-                "quality_gate_passed": str(bool(eq_payload.get("passed", eq_passed))),
-                "quality_gate_degradation_status": str(eq_payload.get("degradation_status", "ok")),
+                "quality_gate_passed": str(eq_passed),
+                "quality_gate_degradation_status": str(eq_payload["degradation_status"]),
                 "quality_gate_fail_reason": str(eq_payload.get("fail_reason", "")),
                 "quality_gate_recovery_attempted": str(bool(eq_payload.get("recovery_attempted", False))),
                 "quality_gate_best_possible_reached": str(bool(eq_payload.get("best_possible_reached", False))),
@@ -346,6 +347,13 @@ class BatchProcessor:
                 "quality_gate_threshold_level_drop_db": str(
                     float((eq_payload.get("thresholds", {}) or {}).get("level_drop_db", 0.0) or 0.0)
                 ),
+                "quality_gate_measured_level_drop_db": (
+                    str(float(eq_payload["measured_level_drop_db"]))
+                    if isinstance(eq_payload.get("measured_level_drop_db"), (int, float))
+                    else ""
+                ),
+                "defect_residual_audibility": eq_payload.get("defect_residual_audibility"),
+                "audibility_evidence_status": str(eq_payload.get("audibility_evidence_status", "not_provided")),
                 "quality_gate_thresholds_source": str(eq_payload.get("thresholds_source", "")),
                 "quality_gate_worldclass_score": str(float(_wcs_gate.get("wcs", 0.0) or 0.0)),
                 "quality_gate_worldclass_threshold": str(float(_wcs_payload.get("threshold", 0.0) or 0.0)),
@@ -375,8 +383,12 @@ class BatchProcessor:
             }
             if eq_warnings:
                 export_metadata["quality_gate_warnings"] = json.dumps(list(eq_warnings), ensure_ascii=True)
+            if eq_payload.get("fail_reasons"):
+                export_metadata["quality_gate_fail_reasons"] = json.dumps(
+                    eq_payload["fail_reasons"], ensure_ascii=False
+                )
 
-            _export_processed_audio(output_file, denker_result.audio, audio_48k, export_metadata)
+            output_file = _export_processed_audio(output_file, denker_result.audio, audio_48k, export_metadata)
 
             elapsed = time.time() - start_time
 

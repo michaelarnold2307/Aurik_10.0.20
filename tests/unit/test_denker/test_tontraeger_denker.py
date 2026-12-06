@@ -1,3 +1,8 @@
+"""tests/unit/test_denker/test_tontraeger_denker.py
+
+Tests für TontraegerDenker — Trägermaterial-Erkennung.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -5,11 +10,6 @@ import logging
 import pytest
 
 logger = logging.getLogger(__name__)
-
-"""tests/unit/test_denker/test_tontraeger_denker.py
-
-Tests für TontraegerDenker — Trägermaterial-Erkennung.
-"""
 
 
 import dataclasses

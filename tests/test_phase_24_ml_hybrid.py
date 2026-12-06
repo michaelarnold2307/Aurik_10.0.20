@@ -1,5 +1,3 @@
-import pytest
-
 """
 Test Phase 24 Dropout Repair ML-Hybrid Integration
 
@@ -7,6 +5,8 @@ Quick test to verify AudioSR length-based routing for dropout repair.
 """
 
 import sys
+
+import pytest
 
 sys.path.insert(0, "/mnt/1846D15B46D139E8/Aurik_Standalone")
 

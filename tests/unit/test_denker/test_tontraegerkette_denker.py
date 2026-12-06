@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import logging
-
 """
 tests/unit/test_denker/test_tontraegerkette_denker.py
 ====================================================
@@ -18,7 +14,9 @@ KettenErgebnis-Felder:
 SR-Konstante: 48 000 Hz.
 """
 
+from __future__ import annotations
 
+import logging
 import math
 import threading
 from unittest.mock import MagicMock, patch

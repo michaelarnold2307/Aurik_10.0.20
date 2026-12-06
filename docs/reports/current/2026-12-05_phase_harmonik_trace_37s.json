@@ -1,0 +1,186 @@
+{
+  "schema": "aurik.phase_harmonik_trace/1",
+  "datum": "2026-12-05",
+  "zweck": "D-K3-141 Schritt 3: Per-Phasen-Ursache der h5/h1-Erhöhung",
+  "datei": "md_rock_kompression_37s.wav",
+  "eingang": {
+    "h3h1": 0.5688,
+    "h5h1": 0.16,
+    "hnr_db": 9.994,
+    "signatur": "clip",
+    "conf": 0.171,
+    "voiced_frames": 1727
+  },
+  "phasen": [
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_03_denoise",
+      "h3h1": 1.0,
+      "h5h1": 0.4272,
+      "hnr_db": -1.519,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_06_frequency_restoration",
+      "h3h1": 1.0,
+      "h5h1": 0.5356,
+      "hnr_db": -1.52,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_14_phase_correction",
+      "h3h1": 1.0,
+      "h5h1": 0.7387,
+      "hnr_db": -1.72,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_15_stereo_balance",
+      "h3h1": 0.4648,
+      "h5h1": 0.1327,
+      "hnr_db": 9.146,
+      "signatur": "tape_tube",
+      "voiced_frames": 1727,
+      "dh5h1": -0.0015,
+      "dh3h1": -0.0093,
+      "dhnr_db": 0.006
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_22_tape_saturation",
+      "h3h1": 1.0,
+      "h5h1": 0.4272,
+      "hnr_db": -1.519,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_30_dc_offset_removal",
+      "h3h1": 1.0,
+      "h5h1": 0.4351,
+      "hnr_db": -1.519,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_34_mid_side_processing",
+      "h3h1": 0.4647,
+      "h5h1": 0.1327,
+      "hnr_db": 9.301,
+      "signatur": "tape_tube",
+      "voiced_frames": 1727,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_40_loudness_normalization",
+      "h3h1": 0.4651,
+      "h5h1": 0.1328,
+      "hnr_db": 9.308,
+      "signatur": "tape_tube",
+      "voiced_frames": 1727,
+      "dh5h1": 0.0001,
+      "dh3h1": 0.0004,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_68_vinylnet_decrackle",
+      "h3h1": 1.0,
+      "h5h1": 0.5102,
+      "hnr_db": -1.519,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0006,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    }
+  ],
+  "top_dh5h1": [
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_68_vinylnet_decrackle",
+      "h3h1": 1.0,
+      "h5h1": 0.5102,
+      "hnr_db": -1.519,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0006,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_40_loudness_normalization",
+      "h3h1": 0.4651,
+      "h5h1": 0.1328,
+      "hnr_db": 9.308,
+      "signatur": "tape_tube",
+      "voiced_frames": 1727,
+      "dh5h1": 0.0001,
+      "dh3h1": 0.0004,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_03_denoise",
+      "h3h1": 1.0,
+      "h5h1": 0.4272,
+      "hnr_db": -1.519,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_06_frequency_restoration",
+      "h3h1": 1.0,
+      "h5h1": 0.5356,
+      "hnr_db": -1.52,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    },
+    {
+      "quelle": "witness_debug",
+      "phase": "phase_14_phase_correction",
+      "h3h1": 1.0,
+      "h5h1": 0.7387,
+      "hnr_db": -1.72,
+      "signatur": "tape_tube",
+      "voiced_frames": 465,
+      "dh5h1": 0.0,
+      "dh3h1": 0.0,
+      "dhnr_db": 0.0
+    }
+  ]
+}

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Unit-Tests für backend/core/unified_restorer_v3.py.
 
 Spec §2.1/§2.2: UnifiedRestorerV3 — Defect-First Restoration Engine.
@@ -9,6 +7,7 @@ NaN/Inf-Invariante, Shape-Korrektheit, Bounds und Edge-Cases.
 ≥ 35 Tests.
 """
 
+from __future__ import annotations
 
 import inspect
 import math
@@ -3016,6 +3015,19 @@ class TestReferenceAnchorArbitration:
 
 class TestStereoSafetyGuardBranching:
     """Targeted branch tests for §2.51a stereo safety guard."""
+
+    def test_channel_loss_is_hard_fail_even_with_identical_payload_bytes(self):
+        stereo = np.random.default_rng(42).normal(0, 0.1, (2, 4800)).astype(np.float32)
+        mono = stereo.reshape(1, -1)
+        same = _uv3_mod._evaluate_stereo_safety_guard(mono, mono.copy(), SR)
+        assert not same["hard_fail"] and not same["enabled"]
+        lost = _uv3_mod._evaluate_stereo_safety_guard(stereo, mono, SR)
+        assert lost["enabled"] and lost["hard_fail"]
+        assert "stereo_collapse" in lost["hard_fail_reasons"]
+        recovered, source = _uv3_mod._stereo_rollback_target(stereo, mono, mono.copy(), channel_loss=True)
+        np.testing.assert_array_equal(recovered, stereo)
+        assert source == "original"
+        assert not _uv3_mod._evaluate_stereo_safety_guard(stereo, recovered, SR)["hard_fail"]
 
     @staticmethod
     def _delayed_right(stereo_sc: np.ndarray, delay_samples: int) -> np.ndarray:

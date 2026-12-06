@@ -1,5 +1,3 @@
-import pytest
-
 """
 Phase 31 ML-Hybrid Integration Test
 ====================================
@@ -22,6 +20,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent))

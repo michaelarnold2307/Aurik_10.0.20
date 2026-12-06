@@ -1,8 +1,7 @@
-import pytest
-
 """Unit-Tests: DiffusionInpaintingPhase._compute_inpainting_profile() (§2.56)."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_55_diffusion_inpainting import DiffusionInpaintingPhase
 

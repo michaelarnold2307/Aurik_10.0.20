@@ -140,13 +140,39 @@ def _watch_http(basis: str, tmp: Path, intervall_s: float = 5.0) -> int:
     import urllib.parse
     import urllib.request
 
+    # Der HTTP-Modus ist ausschließlich für den QEMU-Host-Endpunkt vorgesehen.
+    # Nicht nur das Schema, sondern auch Host, Port und URL-Pfad festlegen, damit
+    # CLI-Eingaben nicht zu beliebigen internen oder externen Requests führen.
+    try:
+        parsed_basis = urllib.parse.urlsplit(basis)
+        port = parsed_basis.port
+    except ValueError as exc:
+        raise SystemExit(f"Ungültige HTTP-Basis-URL: {exc}") from exc
+    if (
+        parsed_basis.scheme != "http"
+        or parsed_basis.hostname != "10.0.2.2"
+        or port != 8090
+        or parsed_basis.username is not None
+        or parsed_basis.password is not None
+        or parsed_basis.path not in ("", "/")
+        or parsed_basis.query
+        or parsed_basis.fragment
+    ):
+        raise SystemExit("HTTP-Basis-URL muss http://10.0.2.2:8090 sein.")
+    basis = "http://10.0.2.2:8090"
+
+    class _KeineWeiterleitungen(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = urllib.request.build_opener(_KeineWeiterleitungen())
     rx = _rxconnect_import()
     presets = _lade_presets()
     tmp.mkdir(parents=True, exist_ok=True)
     logger.info("RX-Autopilot-HTTP gestartet: %s", basis)
     while True:
         try:
-            with urllib.request.urlopen(basis + "/queue/next", timeout=10) as ant:
+            with opener.open(basis + "/queue/next", timeout=10) as ant:
                 auftrag = json.loads(ant.read().decode("utf-8"))
             if not auftrag:
                 time.sleep(intervall_s)
@@ -177,13 +203,14 @@ def _watch_http(basis: str, tmp: Path, intervall_s: float = 5.0) -> int:
                 logger.error("Pfad außerhalb des Temp-Ordners abgelehnt: %r", name)
                 time.sleep(intervall_s)
                 continue
-            urllib.request.urlretrieve(basis + "/files/" + urllib.parse.quote(name), eingabe)
+            with opener.open(basis + "/files/" + urllib.parse.quote(name), timeout=60) as quelle:
+                eingabe.write_bytes(quelle.read())
             logger.info("Verarbeite %s (Klasse %s, %d Schritte) …", name, klasse, len(kette))
             _verarbeite(rx, eingabe, ausgabe, kette)
             with ausgabe.open("rb") as f:
                 daten = f.read()
             req = urllib.request.Request(basis + "/result/" + ausgabe.name, data=daten, method="PUT")
-            urllib.request.urlopen(req, timeout=60)
+            opener.open(req, timeout=60).close()
             logger.info("Fertig + hochgeladen: %s", ausgabe.name)
         except SystemExit:
             raise

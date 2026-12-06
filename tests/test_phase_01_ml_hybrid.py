@@ -1,12 +1,13 @@
-import pytest
-
-pytest.importorskip("librosa")  # CI-Minimal-Umgebung (cross-platform)
-
 """
 Test Phase 1 Click Removal ML-Hybrid Integration
 
 Quick test to verify DeepFilterNet integration for severe click removal.
 """
+
+import pytest
+
+pytest.importorskip("librosa")  # CI-Minimal-Umgebung (cross-platform)
+
 
 import sys
 

@@ -1,11 +1,10 @@
-import pytest
-
 """Test Quality Metrics Manager Integration."""
 
 import tempfile
 from pathlib import Path
 
 import numpy as np
+import pytest
 import soundfile as sf
 
 from backend.quality_metrics_manager import (

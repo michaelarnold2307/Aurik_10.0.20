@@ -12,9 +12,40 @@ from typing import cast
 
 import numpy as np
 
+from .audio_layout import normalize_channels_first
 from .phases.phase_interface import PhaseResult
 
 logger = logging.getLogger(__name__)
+
+PHASE_LENGTH_TOLERANCE = 64  # Spec 02 §2.61: Resampling-Rundung in Samples
+
+
+class PhaseOutputShapeError(ValueError):
+    """Der Kandidat lässt sich nicht ohne Signalverlust an den Eingang anpassen."""
+
+
+def align_phase_output(output: np.ndarray, reference: np.ndarray) -> np.ndarray:
+    """Erhält Kanalzahl und Zeitachse; fehlende Rundungssamples stammen aus dem Original."""
+    if output.ndim not in (1, 2) or reference.ndim not in (1, 2):
+        raise PhaseOutputShapeError(f"Ungültiges Phasenlayout: {reference.shape} → {output.shape}")
+    if output.shape == reference.shape:
+        return output
+    dry, transposed = normalize_channels_first(reference)
+    wet, _ = normalize_channels_first(output)
+    missing = dry.shape[1] - wet.shape[1]
+    if dry.shape[0] != wet.shape[0] or wet.shape[1] == 0 or missing > PHASE_LENGTH_TOLERANCE:
+        raise PhaseOutputShapeError(f"Kanal- oder Sampleverlust: {reference.shape} → {output.shape}")
+    if missing > 0:
+        wet = np.concatenate((wet, dry[:, wet.shape[1] :]), axis=1)
+    elif missing < 0:
+        if -missing > PHASE_LENGTH_TOLERANCE:
+            if -missing >= 0.01 * dry.shape[1]:  # §2.61: keine blinde Kürzung bei erheblicher Laufzeitänderung
+                raise PhaseOutputShapeError(f"Abweichende Phasenlänge: {reference.shape} → {output.shape}")
+            logger.warning(
+                "Phasenausgabe um %d überzählige Samples gekürzt: %s → %s", -missing, output.shape, reference.shape
+            )
+        wet = wet[:, : dry.shape[1]]
+    return (wet.T if transposed else wet).reshape(reference.shape)
 
 
 def guard_phase_input(audio: np.ndarray, sample_rate: int, phase_id: str) -> np.ndarray:
@@ -64,29 +95,10 @@ def guard_phase_output(result, audio_in: np.ndarray, phase_id: str) -> PhaseResu
             raise TypeError(f"PhaseContract [{phase_id}]: PhaseResult.audio must be ndarray, got {type(result.audio)}")
         if result.audio.ndim not in (1, 2):
             raise ValueError(f"PhaseContract [{phase_id}]: result audio must be 1D or 2D, got {result.audio.ndim}D")
-        # §v10.304: Shape-Normalisierung verhindert P5-Exceptions
-        # (STFT/ISTFT kann Frame-Grenzen verschieben → Kanäle unterschiedlich lang)
-        if audio_in is not None and result.audio.ndim == audio_in.ndim:
-            _in_len = audio_in.shape[-1] if audio_in.ndim == 2 else len(audio_in)
-            _out_len = result.audio.shape[-1] if result.audio.ndim == 2 else len(result.audio)
-            if _out_len != _in_len:
-                _min_len = min(_out_len, _in_len)
-                if result.audio.ndim == 2:
-                    result = PhaseResult(
-                        audio=result.audio[..., :_min_len].copy()
-                        if _out_len > _in_len
-                        else np.pad(result.audio, ((0, 0), (0, _in_len - _out_len))),
-                        modifications=result.modifications,
-                        warnings=[*result.warnings, f"Shape normalized: {_out_len}→{_in_len}"],
-                    )
-                else:
-                    result = PhaseResult(
-                        audio=result.audio[:_min_len].copy()
-                        if _out_len > _in_len
-                        else np.pad(result.audio, (0, _in_len - _out_len)),
-                        modifications=result.modifications,
-                        warnings=[*result.warnings, f"Shape normalized: {_out_len}→{_in_len}"],
-                    )
+        if result.audio.shape != audio_in.shape:
+            original_shape = result.audio.shape
+            result.audio = align_phase_output(result.audio, audio_in)
+            result.warnings.append(f"Shape normalized: {original_shape}→{audio_in.shape}")
 
     return result  # type: ignore[no-any-return]
 

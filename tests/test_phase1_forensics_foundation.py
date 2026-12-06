@@ -1,3 +1,7 @@
+"""
+Quick validation test für Phase 1 Signal Forensics Foundation
+"""
+
 import pytest
 
 # §Fix 2026-09-08: Diese Datei läuft Modul-Level-Code (Script-Stil) —
@@ -5,9 +9,6 @@ import pytest
 # FeatureExtractor fehl und sys.exit(1) brach die Collection ab.
 pytest.importorskip("librosa")
 
-"""
-Quick validation test für Phase 1 Signal Forensics Foundation
-"""
 
 import sys
 from pathlib import Path

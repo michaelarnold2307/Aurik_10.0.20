@@ -1080,6 +1080,8 @@ class RestaurierDenker:
             musical_goals=None,
             warnings=[f"Restaurierung fehlgeschlagen — Original unverändert. Grund: {reason}"],
             material=material,
+            degradation_status="degraded",
+            fail_reason=reason,
         )
 
     @staticmethod

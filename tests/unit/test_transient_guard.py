@@ -1,14 +1,12 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für §PEP (V22) transient_guard.py.
 
 Testet detect_transient_shifts() und TransientShiftResult.
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48000
 _N = 48000  # 1 s

@@ -1,17 +1,16 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_i18n.py — Unit-Tests für das i18n-Framework (§3.5).
 
 Prüft set_language(), get_language(), t() und Thread-Sicherheit.
 """
 
+from __future__ import annotations
 
 import re
 import threading
 from typing import Any
+
+import pytest
 
 from Aurik10.i18n import get_language, set_language, t
 

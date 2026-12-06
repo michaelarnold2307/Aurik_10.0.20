@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit tests — §2.47 Phase_29 SNR > 35 dB Dry-Signal Bypass.
 
 Verifies that TapeHissReductionPhase skips OMLSA processing and returns
@@ -9,8 +5,10 @@ the unmodified audio when the estimated SNR exceeds 35 dB.  This is the
 §2.47 RELEASE_MUST 'clean signal → dry bypass' invariant.
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48_000
 DURATION_S = 3  # seconds of audio in tests

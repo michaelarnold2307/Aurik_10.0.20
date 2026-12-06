@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Stability guard tests for bounded-but-non-edge behavior.
 
 Ensures calibration scalars are pulled away from hard bounds (§2.56a
@@ -11,8 +7,10 @@ measured defect posterior: §7.4e (06_phases_system.md) Punkt 1/5 +
 §G188 (GEBOTE.md, Kategorie XXV) — ohne Zieldefekt-Evidenz Stärke 0.
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.defect_scanner import DefectAnalysisResult, DefectScore, DefectType, MaterialType
 from backend.core.phases.phase_interface import PhaseCategory, PhaseMetadata, create_phase_result

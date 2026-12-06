@@ -52,6 +52,24 @@ def test_restore_mono_keeps_full_length() -> None:
     assert out.shape == (n,), f"Längenfehler mono: {out.shape}"
 
 
+@pytest.mark.parametrize("samples_first", [False, True])
+def test_wrapped_mono_matches_flat_mono_after_phase_reconstruction(samples_first):
+    ref, processed = _make_stereo(24577, 48000)
+    flat = restore_phase_coherence(ref, processed, 48000)
+    assert not np.allclose(flat, processed)
+    wrapped = processed[:, None] if samples_first else processed[None, :]
+    out = restore_phase_coherence(ref[None, :], wrapped, 48000)
+    np.testing.assert_array_equal(out, flat.reshape(wrapped.shape))
+
+
+def test_opposite_stereo_phases_survive_common_attenuation():
+    left, _ = _make_stereo(24577, 48000)
+    ref = np.stack((left, -left))
+    processed = 0.6 * ref
+    out = restore_phase_coherence(ref, processed, 48000)
+    np.testing.assert_allclose(out, processed, atol=2e-7, rtol=1e-5)
+
+
 @pytest.mark.unit
 def test_restore_output_is_finite() -> None:
     sr = 48000
@@ -68,3 +86,8 @@ def test_restore_empty_input_passthrough() -> None:
     tiny = np.zeros((2, 64), dtype=np.float32)
     out = restore_phase_coherence(degraded_reference=tiny, processed_audio=tiny, sample_rate=sr)
     assert out.shape == (2, 64)
+
+
+def test_single_sample_has_no_resolvable_phase():
+    audio = np.array([0.5], dtype=np.float32)
+    np.testing.assert_array_equal(restore_phase_coherence(audio, audio, 48000), audio)

@@ -1,5 +1,3 @@
-import pytest
-
 """Tests for GrooveMetric LF proxy robustness.
 
 Verifies:
@@ -10,6 +8,7 @@ Verifies:
 """
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -13,11 +13,11 @@ nicht harmlos: `_failure_class` las `_qe_threshold <= 1e-4` als Signal und
 stufte jede Degradierung als `technical_failure` ein.
 
 Kontrakte:
-1. Ohne CLI-Metadaten leitet der Export-Payload Profil/Material aus der EINEN
+1. Ohne Audio-Paar und ohne Gate-Metadaten leitet der Payload Profil/Material aus der EINEN
    Regel ab (`profile_source="derived_preserve_signal"`), nie `""`.
 2. Experience- und Export-Payload liefern dasselbe Profil/Material.
 3. Die Ableitung deckt alle drei Zweige ab (fragil / modern / neutral).
-4. Ein vorhandener CLI-Gate-Kontext gewinnt unverändert (bit-identisch,
+4. Ein vorhandener Messkontext gewinnt ohne erneute Messung unverändert (bit-identisch,
    inkl. Risiko-Suffix in der Profilzeichenkette).
 5. Fehlende Schwellen werden als `absent` ausgewiesen — Zahlen werden NICHT
    erfunden (§G8 (copilot-instructions.md)), sie bleiben 0.0.
@@ -87,6 +87,7 @@ def test_gui_pfad_exportiert_abgeleitetes_profil_statt_leerwert() -> None:
     assert payload["material_source"] == "result_material_type"
     # §G8 (copilot-instructions.md): fehlende Schwellen bleiben leer, werden aber als fehlend benannt.
     assert payload["thresholds"] == {"quality_estimate": 0.0, "level_drop_db": 0.0}
+    assert payload["measured_level_drop_db"] is None
     assert payload["thresholds_source"] == "absent"
 
 
@@ -132,6 +133,7 @@ def test_cli_kontext_gewinnt_unveraendert() -> None:
             "export_gate_profile": "fragile_or_transient_risk(risk=0.54)",
             "export_gate_material": "vinyl",
             "export_gate_thresholds": {"quality_estimate": 0.42, "level_drop_db": 4.3},
+            "export_gate_level_drop_db": 3.2,
             "export_gate_preserve_signal": 0.0,
         },
         {"exzellenz_recovery_profile": {"preserve_signal": 0.12}},
@@ -142,6 +144,7 @@ def test_cli_kontext_gewinnt_unveraendert() -> None:
     assert payload["material_source"] == "export_gate_meta"
     assert payload["thresholds"] == {"quality_estimate": 0.42, "level_drop_db": 4.3}
     assert payload["thresholds_source"] == "export_gate_meta"
+    assert payload["measured_level_drop_db"] == 3.2
 
 
 @pytest.mark.timeout(30)
@@ -196,15 +199,42 @@ def test_beide_builder_liefern_denselben_gate_kontext() -> None:
     from backend.api.bridge import build_export_quality_gate_payload as bridge_builder
     from backend.api.bridge_export import build_export_quality_gate_payload as export_builder
 
+    audibility_report = {
+        "coverage_complete": False,
+        "coverage_measured": 63,
+        "coverage_required": 65,
+        "missing_types": ["missing_type_a", "missing_type_b"],
+        "evidence_state": "incomplete",
+        "per_type": {"clicks": {"status": "audible", "residual_db": 2.5}},
+    }
     result = _Result(
-        {"worldclass_composite_gate": dict(_WCS_GATE), "degradation_status": "ok"},
+        {
+            "worldclass_composite_gate": dict(_WCS_GATE),
+            "degradation_status": "ok",
+            "defect_residual_audibility": audibility_report,
+        },
         {"exzellenz_recovery_profile": {"preserve_signal": 0.12}},
     )
     from_bridge = bridge_builder(result)
     from_export = export_builder(result)
 
-    for key in ("profile", "profile_source", "material", "material_source", "thresholds", "thresholds_source"):
+    for key in (
+        "profile",
+        "profile_source",
+        "material",
+        "material_source",
+        "thresholds",
+        "thresholds_source",
+        "defect_residual_audibility",
+        "audibility_evidence_status",
+    ):
         assert from_bridge[key] == from_export[key], f"Builder-Drift bei {key}"
+    assert from_bridge["defect_residual_audibility"] == audibility_report
+    assert from_bridge["audibility_evidence_status"] == "incomplete"
+
+    legacy_result = _payload({"audibility_gate": audibility_report})
+    assert legacy_result["defect_residual_audibility"] == audibility_report
+    assert legacy_result["audibility_evidence_status"] == "incomplete"
 
 
 @pytest.mark.timeout(30)
@@ -221,3 +251,4 @@ def test_genau_eine_definition_und_herkunft_im_export_meta() -> None:
         text = path.read_text(encoding="utf-8")
         assert "quality_gate_profile_source" in text, f"{path.name}: Profil-Herkunft fehlt im Export-Meta"
         assert "quality_gate_thresholds_source" in text, f"{path.name}: Schwellen-Herkunft fehlt im Export-Meta"
+        assert '"defect_residual_audibility"' in text, f"{path.name}: Audibility-Report fehlt im Export-Meta"

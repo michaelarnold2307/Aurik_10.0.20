@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Anti-False-Positive-Tests für DefectScanner (§6.3 — Aurik v10.0.0).
 
 Validates that the three hardened detectors (_detect_clicks,
@@ -9,8 +5,10 @@ _detect_crackle, _detect_compression_artifacts) do NOT produce false
 positives on clean/musical signals while still detecting real defects.
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

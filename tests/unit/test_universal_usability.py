@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests for universal usability improvements (v10.14.x).
 
 Covers:
@@ -14,12 +10,14 @@ Covers:
 7. Vibrato-aware Vocal-Gating
 """
 
+from __future__ import annotations
 
 import types
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+import pytest
 
 
 # ── Stubs to avoid importing heavy modules ──────────────────────────────

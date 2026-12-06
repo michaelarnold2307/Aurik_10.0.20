@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_spectral_flux.py - SOTA-konformes Spectral Flux Modul für Aurik 6.0
 Dieses Modul ist jetzt mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

@@ -1,5 +1,3 @@
-import pytest
-
 """Tests for PDF export in audit.processing_report_generator.
 
 Verifies that ReportExporter.export_pdf() produces a valid PDF file
@@ -10,6 +8,7 @@ ProcessingReportGenerator.
 from datetime import datetime
 
 import numpy as np
+import pytest
 
 from audit.processing_report_generator import (
     ProcessingReport,

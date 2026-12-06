@@ -1,11 +1,10 @@
-import logging
-
 """
 Adaptive CQT DSP-Modul für Aurik 6.0 (SOTA-Maximum)
 Ermöglicht dynamische Anpassung der Parameter und Integration in adaptive Verarbeitungsketten (klassische DSP, SOTA-Maximum).
 Verwendet librosa für die Constant-Q-Transformation.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

@@ -1,17 +1,15 @@
-from __future__ import annotations
-
-import pytest
-
 """tests/unit/test_denker/test_restaurier_denker.py
 
 Tests für RestaurierDenker — Hauptrestaurierung via UnifiedRestorerV3.
 """
 
+from __future__ import annotations
 
 import math
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
 SR = 48_000
 np.random.seed(42)

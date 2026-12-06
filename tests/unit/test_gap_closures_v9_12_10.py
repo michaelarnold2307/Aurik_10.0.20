@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Gap Closure Tests für v10.0.0 — EraVocalProfile, Pre-Echo, RestorationMemory.
 
 Unit-Tests für die geschlossenen Lücken:
@@ -10,11 +6,13 @@ Unit-Tests für die geschlossenen Lücken:
 3. RestorationMemory-Kalibrierung (telemetrie-tracking)
 """
 
+from __future__ import annotations
 
 import unittest
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 
 
 @pytest.mark.unit

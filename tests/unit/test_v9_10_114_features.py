@@ -1,5 +1,3 @@
-import pytest
-
 """Tests für v10.14 — Perceptual Depth & Musical Presence.
 
 Abgedeckte Verbesserungen:
@@ -16,6 +14,7 @@ import inspect
 import re
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # ExcellenceOptimizer — Konstanten und Material-Profile

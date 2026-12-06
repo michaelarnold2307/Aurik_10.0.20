@@ -1,6 +1,6 @@
-import pytest
-
 """Unit tests for phase_05_rumble_filter._compute_rumble_filter_profile (§2.56)."""
+
+import pytest
 
 from backend.core.phases.phase_05_rumble_filter import RumbleFilterPhase
 

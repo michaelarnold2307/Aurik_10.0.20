@@ -84,3 +84,5 @@ def test_gebote_verifier_g13_gruen() -> None:
         f"gebote_verifier --ci fehlgeschlagen (Exit {ergebnis.returncode}):\n"
         f"{ergebnis.stdout[-800:]}{ergebnis.stderr[-800:]}"
     )
+    assert "kein vollständiger Klang-/Release-Nachweis" in ergebnis.stdout
+    assert "ALLE GEBOTE EINGEHALTEN" not in ergebnis.stdout

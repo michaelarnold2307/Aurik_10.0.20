@@ -1,11 +1,11 @@
-from __future__ import annotations
-
 """Referenz-SNR-Tests (§v10.x SNR-Kanonisierung 2026-08-22).
 
 Die Kanonisierung definiert EINEN Referenz-Schätzer (aurik_snr_v1) mit
 benannten Größen: source_snr_db / output_snr_db / bir_snr_proxy.
 Gates vergleichen immer denselben Schätzer auf Quelle UND Ergebnis.
 """
+
+from __future__ import annotations
 
 import numpy as np
 import pytest

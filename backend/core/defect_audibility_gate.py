@@ -77,6 +77,13 @@ DEPTH_OFFSET_PER_LEVEL = 0.01
 # Nachbehandlungsspielraum - als "erfüllt mit Dokumentation" gewertet.
 PHYSICAL_CAP_DEFECT_TYPES: frozenset[str] = frozenset({"bandwidth_loss"})
 
+# §G10 (copilot-instructions.md): legacy DefectTypes use their documented
+# canonical scanner score, with the source retained in the audibility report.
+LEGACY_DEFECT_SCORE_SOURCES: dict[str, str] = {
+    "distortion": "overload_distortion",
+    "dropout": "dropouts",
+}
+
 # Maskierte Events gelten nur bis zu dieser post-Severity als „maskiert“;
 # darüber ist der Restdefekt sicher exponiert (konservativ).
 _MASKED_EVENTS_MAX_POST = 0.35
@@ -394,12 +401,20 @@ def build_defect_reduction_per_type(pre_scan: Any, post_scan: Any) -> dict[str, 
     post_scores = post_scores if isinstance(post_scores, dict) else {}
     reductions: dict[str, dict[str, Any]] = {}
 
-    def score_for(scores: dict[Any, Any], defect_type: Any) -> Any:
-        return scores.get(defect_type, scores.get(defect_type.value))
+    def score_for(scores: dict[Any, Any], defect_type: Any) -> tuple[Any, str | None]:
+        score = scores.get(defect_type, scores.get(defect_type.value))
+        if score is not None:
+            return score, None
+        source_name = LEGACY_DEFECT_SCORE_SOURCES.get(defect_type.value)
+        if source_name is None:
+            return None, None
+        source_type = DefectType(source_name)
+        score = scores.get(source_type, scores.get(source_name))
+        return (score, source_name) if score is not None else (None, None)
 
     for defect_type in DefectType:
-        pre_score = score_for(pre_scores, defect_type)
-        post_score = score_for(post_scores, defect_type)
+        pre_score, pre_source = score_for(pre_scores, defect_type)
+        post_score, post_source = score_for(post_scores, defect_type)
         pre_severity = _sev_or_none(getattr(pre_score, "severity", None)) if pre_score is not None else None
         post_severity = _sev_or_none(getattr(post_score, "severity", None)) if post_score is not None else None
         reduction = (
@@ -407,7 +422,7 @@ def build_defect_reduction_per_type(pre_scan: Any, post_scan: Any) -> dict[str, 
         )
         post_metadata = getattr(post_score, "metadata", {})
         masked_events = post_metadata.get("n_masked_events", 0) if isinstance(post_metadata, dict) else 0
-        reductions[defect_type.value] = {
+        entry: dict[str, Any] = {
             # Zero is only a storage placeholder; the explicit measured flags
             # prevent missing scan rows from being counted as clean evidence.
             "pre": pre_severity if pre_severity is not None else 0.0,
@@ -418,6 +433,12 @@ def build_defect_reduction_per_type(pre_scan: Any, post_scan: Any) -> dict[str, 
             "pre_measured": pre_severity is not None,
             "post_measured": post_severity is not None,
         }
+        measurement_source = {
+            key: source for key, source in (("pre", pre_source), ("post", post_source)) if source is not None
+        }
+        if measurement_source:
+            entry["measurement_source"] = measurement_source
+        reductions[defect_type.value] = entry
     return reductions
 
 
@@ -439,6 +460,9 @@ def evaluate_full_song_audibility(
         for defect_type, score in (post_scores.items() if isinstance(post_scores, dict) else [])
         if getattr(score, "locations", None)
     }
+    for alias, source in LEGACY_DEFECT_SCORE_SOURCES.items():
+        if source in locations:
+            locations.setdefault(alias, locations[source])
     return evaluate_defect_audibility(
         build_defect_reduction_per_type(pre_scan, post_scan),
         material_key=material_key,
@@ -628,6 +652,11 @@ def evaluate_defect_audibility(
             "status": status,
             "evidence": evidence,
         }
+        measurement_source = entry.get("measurement_source")
+        if isinstance(measurement_source, dict):
+            _pt_entry["measurement_source"] = {
+                str(key): str(value) for key, value in measurement_source.items() if isinstance(value, str)
+            }
         if canon is not None:
             _pt_entry["canon_audible"] = bool(canon.get("audible"))
             _pt_entry["canon_checked"] = int(canon.get("checked", 0) or 0)

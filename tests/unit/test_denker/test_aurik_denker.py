@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import logging
-
 """tests/unit/test_denker/test_aurik_denker.py
 
 Tests für AurikDenker — Orchestrator aller Domänen-Denker.
@@ -10,8 +6,10 @@ kein echter Restorer-Aufruf, kein CDPAMPlugin, kein CrepePlugin.
 np.random.seed(42) für Reproduzierbarkeit.
 """
 
+from __future__ import annotations
 
 import ast
+import logging
 import math
 import sys
 from typing import TYPE_CHECKING, Any, cast
@@ -924,7 +922,8 @@ class TestAurikDenkerMaterialMosGate:
 
 
 class TestAurikDenkerDegradationSignals:
-    def test_critical_restoration_failure_is_signaled_and_clamped(self):
+    @pytest.mark.parametrize("safe_original", [False, True])
+    def test_critical_restoration_failure_is_signaled_and_clamped(self, safe_original):
         audio = _sine()
 
         strat_result = MagicMock(quality_mode="quality", max_processing_s=30.0)
@@ -933,7 +932,14 @@ class TestAurikDenkerDegradationSignals:
         strat_m.starte_timer.return_value = None
 
         failing_restaurier = MagicMock()
-        failing_restaurier.restauriere.side_effect = RuntimeError("uv3 failed")
+        if safe_original:
+            from denker.restaurier_denker import RestaurierDenker
+
+            failing_restaurier.restauriere.return_value = RestaurierDenker._fallback(
+                audio, "tape", "Kein Restorer verfügbar"
+            )
+        else:
+            failing_restaurier.restauriere.side_effect = RuntimeError("uv3 failed")
 
         rep_result = MagicMock(
             audio=audio.copy(), warnings=[], clicks_removed=False, hum_removed=False, clipping_repaired=False
@@ -991,6 +997,16 @@ class TestAurikDenkerDegradationSignals:
         assert result.degradation_status == "critical_degraded"
         assert isinstance(result.fail_reason, str)
         assert result.fail_reason.startswith("critical_stage_failure:")
+        if safe_original:
+            from backend.api.bridge import build_export_quality_gate_payload
+
+            payload = build_export_quality_gate_payload(result)
+            assert not payload["passed"]
+            assert payload["degradation_status"] == "critical_degraded"
+            assert any(
+                entry["stage"] == "restaurierung" and entry["exc_msg"] == "Kein Restorer verfügbar"
+                for entry in payload["fail_reasons"]
+            )
 
     def test_non_critical_stage_failure_is_degraded_without_fail_reason(self):
         audio = _sine()

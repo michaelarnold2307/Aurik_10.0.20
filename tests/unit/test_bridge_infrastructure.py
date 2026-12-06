@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Tests für backend/api/bridge_infrastructure.py — Infrastruktur-Bridge (§2.37, §9.7.4).
 
 Prüft:
@@ -14,6 +12,8 @@ Prüft:
 - PresenceEmbedding, EraCompletion, RollbackSanityGuard, PreviewMode, ArtistFingerprintStore
 - PluginRegistry ist verfügbar
 """
+
+from __future__ import annotations
 
 import importlib
 

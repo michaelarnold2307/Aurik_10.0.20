@@ -1,6 +1,6 @@
-import pytest
-
 """Unit tests for phase_10_compression._compute_compression_profile (§2.56)."""
+
+import pytest
 
 from backend.core.phases.phase_10_compression import CompressionPhase
 

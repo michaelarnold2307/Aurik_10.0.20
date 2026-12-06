@@ -1,11 +1,9 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit tests for vocal-focused UAT segment helpers."""
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from tests.test_uat_acceptance_criteria import _estimate_vocal_focus_score, _select_vocal_focus_segments
 

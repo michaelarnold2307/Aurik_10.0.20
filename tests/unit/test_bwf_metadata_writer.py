@@ -1,5 +1,3 @@
-import pytest
-
 """
 Unit-Tests für core/delivery_standards.py — BWFMetadataWriter
 
@@ -13,6 +11,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 np.random.seed(42)  # §5.4 Reproduzierbarkeit
 

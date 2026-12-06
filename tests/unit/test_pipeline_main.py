@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für backend/core/pipeline_main.py.
 
 Spec §2.1: AurikAutonomousPipeline (primär).
@@ -10,12 +6,14 @@ process()-Aufruf über gemockte Engine, Audit-Trail-Schreiben, Edge-Cases
 (Stille, NaN-Audio, Stereo), Singleton-Verhalten und prozess-Ausgabe-Format.
 """
 
+from __future__ import annotations
 
 import json
 import os
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 
 np.random.seed(3)
 

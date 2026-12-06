@@ -266,6 +266,7 @@ class TestBridgeExperienceInsights:
 
         payload = build_export_quality_gate_payload(MockResult())
         assert payload["passed"] is False
+        assert payload["degradation_status"] == "recovered"
         assert payload["recovery_attempted"] is True
         assert payload["best_possible_reached"] is True
         assert isinstance(payload["fallback_quality_floor"], dict)
@@ -373,8 +374,10 @@ class TestBridgeExperienceInsights:
         assert ml["mastering"]["chroma_correlation"] == 0.93
         assert ml["decision_trace"]["all_sota_real"] is False
         assert ml["decision_trace"]["vocal_restoration_capability_status"] == "sota_fallback"
-        assert payload["user_confidence_summary"]["confidence_level"] == "hoch"
-        assert payload["user_confidence_summary"]["export_policy"] == "normal_export"
+        assert not payload["passed"] and payload["degradation_status"] == "degraded"
+        assert "natuerlichkeit" in payload["fail_reason"]
+        assert payload["user_confidence_summary"]["confidence_level"] == "geschuetzt"
+        assert payload["user_confidence_summary"]["export_policy"] == "input_or_best_safe_checkpoint"
 
     def test_build_export_quality_gate_payload_user_confidence_protects_listener(self):
         """Bridge-Payload muss Hoerrisiko als geschuetzten Nutzerstatus formulieren."""

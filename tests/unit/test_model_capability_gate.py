@@ -1,11 +1,11 @@
-import pytest
-
 """Unit tests for §MCG-1 ModelCapabilityGate."""
 
 import types
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
+
+import pytest
 
 from backend.core.dsp.model_capability_gate import CapabilityReport, ModelCapabilityGate
 

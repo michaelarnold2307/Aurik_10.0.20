@@ -1,11 +1,10 @@
-import logging
-
 """
 reel_to_reel_equalizer.py - Tonband-Entzerrer für Aurik 6.0
 
 Dieses Modul entzerrt oder simuliert typische Tonband-Kennlinien (Stub).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

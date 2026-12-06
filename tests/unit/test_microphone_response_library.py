@@ -1,5 +1,3 @@
-import pytest
-
 """
 Tests für MicrophoneResponseLibrary (§6.4a).
 """
@@ -8,6 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 
 @pytest.mark.unit

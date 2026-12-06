@@ -1,11 +1,10 @@
-import logging
-
 """
 Adaptive Histogram-based Noise Estimation DSP-Modul für Aurik 6.0 (SOTA-Maximum)
 Ermöglicht dynamische Anpassung der Parameter und Integration in adaptive Verarbeitungsketten (klassische DSP, SOTA-Maximum).
 Implementiert eine Histogramm-basierte Noise-Schätzung.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """[RELEASE_MUST] §8.5 Globales Parameterregister — automatischer CI-Gate-Test (v10.0.0)
 
 Spec reference:  .github/specs/07_quality_and_tests.md §8.5
@@ -21,7 +17,11 @@ Kategorien:
 Aufruf: pytest tests/normative/test_parameter_register_gate.py -v --timeout=30
 """
 
+from __future__ import annotations
+
 import re
+
+import pytest
 
 # ---------------------------------------------------------------------------
 # Helpers

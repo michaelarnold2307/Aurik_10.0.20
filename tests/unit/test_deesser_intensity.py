@@ -1,14 +1,12 @@
-from __future__ import annotations
-
-import pytest
-
 """Regressionstests fuer gemeinsamen De-Esser-Intensitaetsrechner und Phasen-Integration."""
 
+from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import cast
 
 import numpy as np
+import pytest
 
 from backend.core.defect_scanner import MaterialType
 

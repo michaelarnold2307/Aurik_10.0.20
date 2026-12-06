@@ -77,10 +77,14 @@ def test_cli_export_uses_gui_native_reference_and_export_normalization(monkeypat
 
         def export(self, audio, sr, _path, **kwargs):
             captured.update(audio=audio.copy(), sr=sr, reference=kwargs["reference_audio"].copy())
+            return _path
 
     monkeypatch.setattr(aurik_cli, "get_audio_exporter_class", lambda: FakeExporter)
-    monkeypatch.setattr(aurik_cli, "validate_export_quality", lambda _result: (True, []))
-    monkeypatch.setattr(aurik_cli, "build_export_quality_gate_payload", lambda _result: {})
+    monkeypatch.setattr(
+        aurik_cli,
+        "build_export_quality_gate_payload",
+        lambda _result, **_kwargs: {"passed": True, "warnings": [], "degradation_status": "ok"},
+    )
     aurik_cli._export_audio_frontend_parity(
         SimpleNamespace(metadata={}),
         str(tmp_path / "out.wav"),
@@ -99,18 +103,23 @@ def test_cli_export_uses_gui_native_reference_and_export_normalization(monkeypat
 
 
 @pytest.mark.parametrize(
-    "channels,input_sr,output_sr,risky",
+    "channels,input_sr,output_sr,risky,case",
     [
-        (1, 48000, 48000, False),
-        (2, 44100, 48000, False),
-        (2, 48000, 44100, False),
-        (2, 44100, 44100, False),
-        (2, 44100, 44100, True),
+        (1, 48000, 48000, False, "normal"),
+        (2, 44100, 48000, False, "normal"),
+        (2, 48000, 44100, False, "normal"),
+        (2, 44100, 44100, False, "normal"),
+        (2, 44100, 44100, True, "normal"),
+        (2, 48000, 48000, False, "level_drop"),
+        (1, 48000, 48000, False, "low_goal"),
+        (1, 48000, 48000, False, "perceptual_override"),
+        (1, 48000, 48000, False, "audibility_report"),
     ],
 )
 def test_real_gui_batch_and_cli_export_same_pcm_with_controlled_denker(
-    monkeypatch, tmp_path, channels, input_sr, output_sr, risky
+    monkeypatch, tmp_path, channels, input_sr, output_sr, risky, case
 ):
+    import json
     from types import SimpleNamespace
 
     import numpy as np
@@ -122,6 +131,8 @@ def test_real_gui_batch_and_cli_export_same_pcm_with_controlled_denker(
 
     rng = np.random.default_rng(42)
     audio = rng.uniform(-0.2, 0.2, (input_sr // 10, channels)).astype(np.float32)
+    if case == "level_drop":
+        audio[:, 1] = -audio[:, 0]
     input_path = tmp_path / "input.wav"
     sf.write(input_path, audio, input_sr, subtype="PCM_24")
     scan = SimpleNamespace(scores={})
@@ -132,7 +143,7 @@ def test_real_gui_batch_and_cli_export_same_pcm_with_controlled_denker(
         def denke(self, audio, sr, **kwargs):
             denker_inputs.append(np.asarray(audio).copy())
             return SimpleNamespace(
-                audio=np.asarray(audio).copy(),
+                audio=np.asarray(audio) * (0.1 if case == "level_drop" else 1.0),
                 material="vinyl",
                 quality_estimate=1.0,
                 rt_factor=1.0,
@@ -140,9 +151,39 @@ def test_real_gui_batch_and_cli_export_same_pcm_with_controlled_denker(
                 processing_note="",
                 goals_passed=14,
                 phases_executed=[],
-                musical_goals_scores={},
+                musical_goals={"natuerlichkeit": 0.50} if case in {"low_goal", "perceptual_override"} else {},
+                musical_goals_scores={"natuerlichkeit": 0.50} if case == "perceptual_override" else {},
                 stage_notes={},
-                metadata={},
+                metadata={
+                    **({"hpi": 0.82, "mushra_score": 90.0} if case == "perceptual_override" else {}),
+                    **(
+                        {
+                            "defect_residual_audibility": {
+                                "coverage_complete": False,
+                                "coverage_measured": 63,
+                                "coverage_required": 65,
+                                "missing_types": ["missing_type_a", "missing_type_b"],
+                                "evidence_state": "incomplete",
+                                "per_type": {"clicks": {"status": "audible", "residual_db": 2.5}},
+                            }
+                        }
+                        if case == "audibility_report"
+                        else {}
+                    ),
+                    "vqi": 0.8 if risky else 1.0,
+                    "mono_compatibility_warning": risky,
+                    "temporal_continuity": {"test": {"gain_step_db": 2.0}} if risky else {},
+                    "degradation_status": (
+                        "critical_degraded" if risky else "degraded" if case == "audibility_report" else "ok"
+                    ),
+                    "fail_reasons": (
+                        [{"error_code": "STAGE_RESTAURIERUNG_FAILED"}]
+                        if risky
+                        else [{"error_code": "AUDIBILITY_EVIDENCE_INCOMPLETE"}]
+                        if case == "audibility_report"
+                        else []
+                    ),
+                },
                 defect_scores={},
             )
 
@@ -155,18 +196,6 @@ def test_real_gui_batch_and_cli_export_same_pcm_with_controlled_denker(
     monkeypatch.setattr(modern_window, "get_cached_defect_result", lambda _path: scan)
     monkeypatch.setattr(modern_window, "get_cached_medium_result", lambda _path: SimpleNamespace())
     monkeypatch.setattr(modern_window, "get_cached_era_genre_result", lambda _path: {})
-    monkeypatch.setattr(aurik_cli, "validate_export_quality", lambda _result: (True, []))
-    monkeypatch.setattr(modern_window, "_validate_export_quality", lambda _result: (True, []))
-    payload = {
-        "musiclover": {
-            "vocal_integrity": {"vqi": 0.8 if risky else 1.0},
-            "temporal_risk": {"hotspot_count": int(risky)},
-            "stereo_integrity": {"mono_compatibility_warning": risky},
-        }
-    }
-    monkeypatch.setattr(aurik_cli, "build_export_quality_gate_payload", lambda _result: payload)
-    monkeypatch.setattr(modern_window, "_build_export_quality_gate_payload", lambda _result: payload)
-
     gui_path = tmp_path / "gui.wav"
     cli_path = tmp_path / "cli.wav"
     queue = modern_window.SimpleBatchQueue()
@@ -190,6 +219,30 @@ def test_real_gui_batch_and_cli_export_same_pcm_with_controlled_denker(
     cli_audio, cli_sr = sf.read(cli_path, dtype="int32")
     assert gui_sr == cli_sr == (48000 if risky else output_sr)
     np.testing.assert_array_equal(gui_audio, cli_audio)
+    for path in (gui_path, cli_path):
+        meta = json.loads(Path(str(path) + ".export_metrics.json").read_text())["processing_metadata"]
+        assert np.isfinite(float(meta["quality_gate_measured_level_drop_db"]))
+        expected = (
+            "critical_degraded"
+            if risky
+            else "degraded"
+            if case in {"level_drop", "low_goal", "audibility_report"}
+            else "ok"
+        )
+        assert meta["quality_gate_passed"] == str(expected == "ok")
+        assert meta["quality_gate_degradation_status"] == expected
+        if case == "level_drop":
+            assert "Pegelabfall=20.00dB" in meta["quality_gate_fail_reason"]
+            assert float(meta["quality_gate_measured_level_drop_db"]) == pytest.approx(20.0)
+        if case == "low_goal":
+            assert "natuerlichkeit" in meta["quality_gate_fail_reason"]
+        if case == "audibility_report":
+            assert meta["audibility_evidence_status"] == "incomplete"
+            assert meta["defect_residual_audibility"]["coverage_measured"] == 63
+            assert meta["defect_residual_audibility"]["missing_types"] == ["missing_type_a", "missing_type_b"]
+            assert meta["defect_residual_audibility"]["per_type"]["clicks"]["status"] == "audible"
+        if risky:
+            assert json.loads(meta["quality_gate_fail_reasons"]) == [{"error_code": "STAGE_RESTAURIERUNG_FAILED"}]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

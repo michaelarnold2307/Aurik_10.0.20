@@ -1,5 +1,3 @@
-import pytest
-
 """Tests für v10.0.0-Features: Phase-12-Qualität, UV3-Reihenfolge, Queue-Drag&Drop,
 Phase-06/20/42 DSP-Qualitätsverbesserungen.
 
@@ -17,6 +15,8 @@ Abgedeckt:
 
 import threading
 import uuid
+
+import pytest
 
 # ---------------------------------------------------------------------------
 # Phase 12 — Konstanten-Invarianten

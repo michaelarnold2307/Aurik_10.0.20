@@ -1,0 +1,37 @@
+{
+  "bit_depth": 24,
+  "sample_rate": 48000,
+  "seconds": 20.0,
+  "kernels": {
+    "TPDF (Referenz)": {
+      "error_rms_dbfs": -144.4938030043981,
+      "error_a_weighted_vs_tpdf_db": 0.0,
+      "error_ath_weighted_vs_tpdf_db": 0.0,
+      "small_signal_gain": 1.0005710317969112
+    },
+    "nur Rundung (kein Dither)": {
+      "error_rms_dbfs": -149.26865582294892,
+      "error_a_weighted_vs_tpdf_db": -4.789109881573282,
+      "error_ath_weighted_vs_tpdf_db": -4.811616492890479,
+      "small_signal_gain": 0.0
+    },
+    "AudioExporter: powr_dither.apply_powr_dither": {
+      "error_rms_dbfs": -146.94819974522665,
+      "error_a_weighted_vs_tpdf_db": -3.3411048972695028,
+      "error_ath_weighted_vs_tpdf_db": -4.019861527428674,
+      "small_signal_gain": 0.5713883926226594
+    },
+    "N4-Kern: powr_dither.apply_powr_dither_feedback (research)": {
+      "error_rms_dbfs": -143.24391871133517,
+      "error_a_weighted_vs_tpdf_db": -0.16157147944653616,
+      "error_ath_weighted_vs_tpdf_db": -1.1285841322673065,
+      "small_signal_gain": 0.9978817519390839
+    },
+    "exporter.py: apply_dither (FIR)": {
+      "error_rms_dbfs": -127.88757645299543,
+      "error_a_weighted_vs_tpdf_db": 4.565663457260342,
+      "error_ath_weighted_vs_tpdf_db": 0.05311831417553492,
+      "small_signal_gain": 1.0018286609682365
+    }
+  }
+}

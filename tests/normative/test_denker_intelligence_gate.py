@@ -1,8 +1,9 @@
-import pytest
-
 """§2.60.2: Normative-Gate — Denker-Intelligenz & PhaseEffectCatalog-Korrektheit."""
+
 import sys
 from pathlib import Path
+
+import pytest
 
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO))

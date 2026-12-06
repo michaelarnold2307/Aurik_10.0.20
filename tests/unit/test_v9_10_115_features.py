@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 Tests für v10.0.0 — Klangtreue zum Aufnahmetag (SourceFidelityReconstructor)
 ==============================================================================
@@ -23,6 +21,7 @@ Abgedeckte Änderungen (v10.0.0):
      - restoration_strength-Boost bei ≥ 3 Generationen
 """
 
+from __future__ import annotations
 
 import numpy as np
 import pytest

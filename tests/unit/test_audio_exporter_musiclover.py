@@ -1,10 +1,9 @@
-from __future__ import annotations
-
 """Unit-Tests für musiclover-Exportoptimierung im AudioExporter.
 
 Testet _apply_musiclover_export_optimizations direkt — keine sf.write-Mocks nötig.
 """
 
+from __future__ import annotations
 
 import numpy as np
 import pytest
@@ -95,6 +94,27 @@ def _fade_stereo(n: int = 48000, sr: int = 48000) -> np.ndarray:
             0.02 * np.sin(2 * np.pi * 445 * t) * env,
         ]
     ).astype(np.float32)
+
+
+@pytest.mark.parametrize("archive", [False, True])
+def test_export_layouts_produce_identical_stereo_pcm(tmp_path, archive):
+    import soundfile as sf
+
+    from backend.core.audio_exporter import AudioExporter
+
+    source = _fade_stereo(4096)
+    exporter = AudioExporter()
+    decoded = []
+    for name, data in (("nc", source), ("cn", source.T)):
+        path = tmp_path / (name + ".flac")
+        if archive:
+            exporter.export_bitperfect(data, 48_000, path)
+        else:
+            exporter.export(data, 48_000, path, reference_audio=data, bit_depth=24)
+        samples, sr = sf.read(path, dtype="int32")
+        assert samples.shape == source.shape and sr == 48_000
+        decoded.append(samples)
+    np.testing.assert_array_equal(decoded[0], decoded[1])
 
 
 @pytest.mark.unit

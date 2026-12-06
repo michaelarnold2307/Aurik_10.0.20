@@ -287,6 +287,16 @@ Priorität C→B→A→D→E/F:
 
 ## 3. Zustand & Wiederherstellung nach Abbruch/Reboot
 
+**Stand 2026-12-06 (Runde 4, Auftrag „Vorgaben/Specs 1:1, Blockaden bestehen, maximale Produktionsreife“):**
+- **Gate-Bestandsaufnahme:** compliance_check 0 Fehler/43 Warnungen (R22-Befunde dokumentierter Bestand), SOTA-Defizit-Gate 0 Verstöße, spec_drift 0; Unit-Smoke deckte 3 Rote auf → alle behoben (siehe Blockade 3).
+- **Blockade 1 — Write-Gate:** FILE_REGISTRY-Zeile für `tests/unit/test_powr_dither_feedback.py` nachgetragen (fehlte → Commit-Blockade `aurik-file-lifecycle`).
+- **Blockade 2 — Strategie-Drift (fail-closed):** D-K3-141-Marker „offen“→„geschlossen“ in `docs/guides/WOHLKLANG_DURCHBRUCHS_STRATEGIE.md` (Register ist kanonisch; geschlossen = Instrumentierung/Lokalisierung des Messwertsprungs, Hörabnahme bleibt D-K3-150/Schritte 4–5), Stand-Block Rev. 3. `strategie_drift_check` grün.
+- **Blockade 3 — 3 veraltete Unit-Pins:** (a) `test_dk1_5_a1_gatebeleg…`: D-K1-5 ist seit 2026-12-03 geschlossen (gehärtetes KP7-HF-Gate `2026-12-03_kp7_hf_gate.json`, gate_passed=true, Untergrenze 1,02 + referenzbasierte Plausibilitäts-Obergrenze) — Pin auf den neuen Beleg umgestellt; (b/c) `test_flag_freigabe_witness_kanaele`: die Hör-Verdikte 2026-12-05 (groove_echo 10/0 p=0,002; hum 6/0 p=0,031; sticky_shed_residue 6/0 p=0,031 — Kandidat A, KEIN Flag-Flip) schließen die Träger-Zeilen D-K3-116/117/120 legal; Vertrag fortgeschrieben: jeder Witness-Flag hat genau EINE D-K3-Zeile, die `offen` ODER per Hör-Verdikt entschieden ist — ein späterer Flip-Versuch entschiedener Kanäle bleibt fail-closed blockiert. 24/24 Pins grün.
+- **Blockade 4 — Hook-Kette (1. Commit-Passage):** Sprach-Guard (2 Meldungen mit Token „phase“ — im Guard als englisch geführt → umformuliert: „Winkellage“/„Harmonik-Spuren“), ID-Registry `--strict` (3 nackte §G5/§G9-Zitate in neuen Dateien → qualifiziert), Legacy-Ruff (vorbestehender F841 in `scripts/train_clap_material_classifier.py` → `hasattr`-Prüfung), snyk-Guard (CLI auf dieser Maschine fehlt → SKIP mit Begründung; der fail-closed-Vertrag ist gepinnt, der PR-Job `Snyk Guard` in ci-lite deckt CI ab). **Kompletter Hook-Lauf inkl. `aurik-unit-smoke` (gesamte tests/unit, FORCE_CPU, chunked) GRÜN — die Runde-4-Welle committet mit begründetem SKIP nur für `aurik-wohlklang-system-gate` + `snyk-guard`.**
+- **D-K3-134(b) GEZOGEN — 24-bit-Messung der §III.8-Zusage:** `scripts/dither_abnahme_messung.py` parameterisiert (`--bit-depth 16|24`; Quantisierung kanonisch ×32767/×8388607 — die 16-bit-Zahlen reproduzieren exakt den Registerstand). Beleg `docs/reports/current/2026-12-06_dither_abnahme_24bit.json`: TPDF −144,5 dBFS; N4-Kern −143,2 dBFS, A −0,2 dB, ATH −1,1 dB vs. TPDF, Gain 1,00; Primärpfad −146,9 dBFS/Gain 0,57; FIR +4,6 dB A-gewichtet. **Kein Kern erreicht „≥ 14 dB unter TPDF“** — der N4-Kern liegt auf TPDF-Niveau (bestes verfügbares Verhalten, ~48 dB leiser als 16 bit); die Zusage bleibt ehrlich als NICHT erfüllt gebucht, der Swap bleibt §4/Hör-Gate (menschlich). Pin `test_measurement_tool_24bit_section_iii8`.
+- **D-K4-11:** Balanciertes Paar-Manifest ist gelandet (63 Paare, beide Seiten durchgängig); **Re-Train blockiert auf menschliche Hör-Urteile** über die balancierten Paare (keine Label-Erfindung, §G8/§V6) — Register-Blocker präzisiert mit exaktem Folge-Kommando.
+- **Offen nach Runde 4 (nicht autonom):** (1) §4-Hör-Sign-offs (Witness-Kanäle, Declip, BW-V5, material_crnn, N4-Swap) — menschlich; (2) D-K4-11-Hör-Sitzung über die 63 balancierten Paare — menschlich; (3) N1–N12-Normvorschläge — Maintainer-Freigabe; (4) Ganzsong-/Chunked-Parität (D-K3-150) + Systemnachweis-Sweep (Korpus `data/wohlklang_sweep_volltitel_20261206/` vorbereitet, Kommandos oben im Stand 2026-12-06 dokumentiert) — lange CPU-Läufe.
+
 **Stand 2026-12-04 (Runde 2, Auftrag „weitere Pfade ohne Konflikt mit der parallelen Session“ und die Frage nach
 Norm-Verschärfungen; Bericht `docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md`):**
 - **Befund:** Scanner und Silent-Failure-Audit prüften §V5/§V6 nur auf `backend/` und `denker/`; jetzt gelten sie für
@@ -310,20 +320,192 @@ Norm-Verschärfungen; Bericht `docs/reports/current/2026-12-04_sota_pfad_inventu
 
 **Stand 2026-12-05 (Runde 3, Auftrag „weiter“ — Verzerrungs-Forensik kompression-Material, Fortsetzung
 der parallelen Hör-/Witness-Runde):**
-- **DURCHBRUCH Schritt 3e:** Der intermittierende h5/h1-Ausreißer (0,295→0,856…1,000) ist **lokalisiert**:
-  `phase_63_intermodulation_reduction` erhöht h5/h1 um **+0,48** (0,339→0,820) — aber nur im **Ganzsong-Pfad**.
-  Der Chunked-Pfad (10-s-DAG) führt phase_63 nicht aus; die Pfadwahl ist RAM-abhängig (Ganzsong-Preflight,
-  D-K3-136). Deshalb waren die früheren Per-Phasen-Traces „neutral“ — Pfad-Artefakt, keine echte Neutralität.
-  Belege: `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e.json` + `_10s_3e2.json` (je 43 Phasen,
-  phase_63 dh5=+0,4799). D-K3-141 Schritt 3e GESCHLOSSEN; Verfolger-Zeile **D-K3-150** (offen, B1).
-- **B1 = D-K3-150 (nächste Runde):** (a) phase_63-Maske an den tatsächlichen Bins diagnostizieren (attenuiert sie
-  f1/Harmonische → Verhältnis-Nenner sinkt?); (b) Wurzel-Fix (Harmonik-Schutz der Fundamentale auch in der
-  Masken-Anwendung, analog `is_harmonic`-Ausschluss in `_compute_imd_profile`); (c) Never-worse-Harmonik-Guard nach
-  Muster `backend/core/dsp/hnr_guard.py::apply_hnr_blend` (phases 03/18/20): h5h1-Ausgang darf Eingang nicht
-  überschreiten (Blend-back); (d) Chunked/Ganzsong-Parallelität je Phase (D-K3-136). Wiederverwendbare Messung:
-  `scripts/phase_harmonik_trace.py --datei tmp_repro/.../md_rock_kompression.wav --ausgang 3f` (Ganzsong-Pfad = RAM
-  freihalten; Pfad erkennbar an „AURIK_STUFEN_DUMP … kette_eingang n=480000“ (Ganzsong) vs. AURIK_WITNESS_DEBUG-Dumps
-  (Chunked)).
+- **Schritt 3e, korrigierte Interpretation (D-K3-141/150):** Der Ganzsong-Trace
+  `2026-12-05_phase_harmonik_trace_10s_3e.json` lokalisiert einen **Messwertsprung** bei
+  Phase 63, keinen nachgewiesenen Aufbau einer fünften Harmonischen. Dieselben 480 000
+  Before-/After-Samples liefern bei separat geschätztem F0 173,2942 bzw. 175,5033 Hz.
+  Mit `detect_tube_harmonic_fingerprint(..., f0_estimate_hz=...)` auf *beiden*
+  Dumps sinkt h5/h1 bei Eingangs-F0 von 0,340332 auf 0,334823, bei Ausgangs-F0 von
+  0,830297 auf 0,820217. 9 569 Samples unterscheiden sich tatsächlich. Kein
+  zusätzlicher H5-Schwellwert; die Hörmeldung wird dadurch weder erklärt noch widerlegt.
+- **Belegte Signalfehler:** Die aktive IMD-Phase verkürzte `(1,N)` auf zwei Samples;
+  der nicht vollständige letzte STFT-Hop konnte den Ausklang stummschalten. Regressionen
+  decken beide Mono-/Stereo-Layouts und den letzten Sample ab. Auf einem bekannten
+  Tonpaar (796,875 / 1 242,1875 Hz, Summenprodukt 2 039,0625 Hz) dämpft der korrigierte
+  Pfad das Produkt links/rechts um 1,88/2,13 dB; die beiden Träger ändern sich um
+  weniger als 0,001 dB. Das ist ein synthetischer Richtungsbeleg, **keine**
+  Abnahme der Reparaturquote oder der Hörbarkeit auf Musik. Bei lokaler Reparatur
+  hatte der nachgeschaltete Soft-Clip zuvor alle 9 000 geprüften Samples einer
+  trockenen 0,99-Kontrollregion geändert (max. Δ 0,010614). Die Ortsblende
+  folgt nun dem fertigen Nasspfad; beide Kontrollregionen sind bitidentisch.
+- **Systemprüfung:** Ein CPU-Replay des 10-s-Titels nach der ersten Layoutkorrektur
+  lieferte 480 000 endliche Mono-Samples, 44 Phasenzeugen, keinen Stereo-Kollaps-Befund;
+  Phase 63 bei Eingangs-F0: 0,340325 → 0,340604. Derselbe Lauf meldete *nach* der
+  Phasenkette einen PCS-Rollback „480000 → 2“. Die kanalgetrennte Phasenrekonstruktion
+  und der Ablehnungspfad für verkürzte Kandidaten sind spätere Korrekturen; dieser
+  Zwischenlauf ist dafür kein Abnahmebeleg. Pins: `test_phase_coherent_stft_layout.py`,
+  `test_phase_63_intermodulation_reduction.py`, `test_per_phase_musical_goals_gate.py`.
+- **CLI-Ausfall mit unvollständigem Voranalyse-Cache:** Medium, Ära, Defekte
+  und Restaurierbarkeit vorhanden, Genre fehlt. Im frischen CPU-Prozess trat
+  beim Torch-Erstimport im MuQ-/CLAP-Worker zunächst
+  `KeyError: 'torch.distributed.rpc.internal'` auf. Weitere Importversuche
+  meldeten die doppelte `RpcBackendOptions`-Registrierung, der Prozess endete
+  mit Exit 139. Der teilweise geschriebene Export mit `ok` war **keine**
+  Restaurierung. Der kanonische Voranalysepfad importiert eine vorhandene
+  Torch-Laufzeit vor seinen Workern; Modelle und DSP-Ersatzpfade bleiben
+  erhalten. Bei ausgefallenem Restorer befördert der Denker den konkreten
+  Fehler jetzt bis zum Bridge-Export-Payload statt Erfolg zu melden.
+- **CD-Profil vor Dither:** Auf demselben 10-s-Rock-Ausschnitt lagen alle 100
+  Kontrollfenster (100 ms) über −40 dBFS RMS. Der alte allgemeine Rausch-Floor
+  änderte bei 24 Bit 479 235/480 000 Samples; jetzt bei 16 und 24 Bit jeweils
+  **0/480 000**. Die 500-ms-Cosinusblende liegt *innerhalb* der leisen
+  Passage. Ein lauter gegenphasiger Stereokanal darf nicht durch Auslöschung
+  im Mid wie Stille aussehen. §G56 (GEBOTE.md) zur Kontinuität erlaubt kein
+  Rauschen über den gesamten Song entgegen §V3 (copilot-instructions.md).
+  Der frühere Test einer maximalen Pegeldifferenz zwischen *lauter Musik und
+  Ausklang* verlangte einen Rauschteppich; jetzt werden stattdessen die beiden
+  Blenden im Ausklang, der unveränderte Musikteil, Digital-Null und der Pegel
+  in der leisen Passage geprüft. Dithering bei Integer-Export bleibt Pflicht.
+- **Endexport (06.12., zwei frische CPU-Prozesse mit demselben Teilcache):**
+  Beide Aufrufe endeten mit Exit 0. Beide FLACs: 48 kHz, mono, 24 Bit,
+  480 000 Frames. Beim Dekodieren als int32 unterschieden sich **0/480 000**
+  Samples (SHA-256 des PCM: `4770a1419d7d99b19a92f723e02cc64b2b105ba9578e6ef53c0072c6fa033a83`).
+  Die Ablaufprotokolle sind dagegen **nicht identisch** (20 bzw. 27 gemeldete
+  Einträge in `phases_executed`). In beiden Fällen wurde Phase 63 verschoben.
+  Neun Ordnungsverstöße vor `REWEIGHT`, danach in dieser Prüfung null;
+  `blend_factor=1.0000` ist keine Ganzsong-Hörfreigabe.
+- **Das Exporturteil war zuvor widersprüchlich:** Im ersten Lauf stand im
+  Dateibericht trotz Gate `False` der Status `ok`; stdout blieb leer. Im
+  zweiten lieferten CLI-JSON und beide Dateiberichte übereinstimmend
+  `degraded`, Gate `False`, `MUSICAL_GOALS_VIOLATION`. Artikulation
+  0,4889 bei Ziel 0,61; Ganzsong-Audibility 63/65 gemessen, 29 hörbare
+  Reste. Ein positives Weltklasse-Teilgate ersetzt diesen Nachweis nicht.
+  GUI, CLI und Batch führen den am Restaurierungseingang/-ausgang gemessenen
+  Pegelverlust zusätzlich zur Materialschwelle in ihren Export-Sidecars.
+  Eine fehlende Messung bleibt im Bridge-Payload `null`, nicht ein erfundener
+  Nullwert.
+  Die **späteren** Änderungen an Layout, Versionsmetadaten, Format-Ersatz
+  und gemeinsamem Pegelschutz sind durch reale, kontrollierte Dateitests
+  abgesichert, nicht durch diesen bereits gestarteten Lauf. Vorher wurden
+  `(2,1024)` als 1 024 Kanäle und zwei Frames geschrieben; ein Pegelverlust
+  von 20 dB bei gegenphasigem Stereo blieb am GUI-Gate unbemerkt.
+- **Audibility-Evidenz-Weiterführung (06.12., CPU-Neulauf):** Die zwei
+  fehlenden Zeilen waren die dokumentierten Legacy-DefectTypes `distortion`
+  und `dropout`; der Scanner führt deren Messung unter
+  `overload_distortion` bzw. `dropouts`. Der Audibility-Builder übernimmt diese
+  kanonischen Scores jetzt mit expliziter `measurement_source`-Provenienz.
+  Der echte 10-s-CLI-Neulauf meldete 65/65 gemessene Typen, `missing_types=[]`
+  und 30 hörbare Restdefekte. Der vollständige `defect_residual_audibility`-
+  Bericht mit allen 65 `per_type`-Einträgen und beiden Alias-Quellen steht im
+  FLAC-Export-Metrics-Sidecar; CLI und Sidecar melden weiterhin `degraded`,
+  Gate `False`, `AUDIBILITY_RESIDUAL_ABOVE_THRESHOLD` und
+  `MUSICAL_GOALS_VIOLATION` (Artikulation 0,4938 bei Ziel 0,61). Die
+  Ausführung benötigte mehr als 600 s für 10 s Audio und überschritt damit
+  das 320-s-Planbudget; dieser Lauf ist kein Hör- oder Release-Sign-off.
+- **Export-Metadaten-Nachprüfung (06.12.):** Der generische Export hält den
+  strukturierten Bericht im JSON-Metadaten-Sidecar und serialisiert ihn für
+  den `AudioExporter`-Vertrag (`dict[str, str]`) als JSON-Text in den
+  Export-Metrics. Ein Regressionstest liest beide Ablagen und vergleicht den
+  dekodierten Bericht. 127 fokussierte Tests, Ruff, Format- und Diff-Prüfung
+  sowie Bandit auf dem Audibility-Gate bestanden. Nach Beseitigung des neuen
+  `export_workflow.py`-Befunds blieben zunächst drei bestehende
+  `no-any-return`-Befunde in `powr_dither.py` (in der folgenden
+  Prüfgrundlagen-Runde behoben). Snyk-Code-Scan nicht ausgeführt, da dafür Quellcode an
+  einen externen Dienst übermittelt würde.
+- **Prüfgrundlagen gehärtet (06.12., keine Klangfreigabe):**
+  - Neun lokale `echo "ok"`-Platzhalter und fünf zuvor entfernte
+    Standardprüfungen sind wieder echte Upstream-Hooks. Das YAML-Argument
+    gehört wieder zum YAML-Prüfer; der doppelte, veraltete Versions-Hook ist
+    entfernt. Compliance, MyPy, Hörkalibrierung und RELEASE_MUST reagieren
+    auch auf ihre Regel-/Prüferänderungen; MyPy erfasst die Denker- und
+    Forensik-Änderungen. Neue Gate-Vertragstests laufen lokal im Pre-Commit
+    und explizit in `ci-lite.yml`.
+  - Der Snyk-Wrapper unterscheidet jetzt sauber zwischen Exit 0 (sauber),
+    1 (Befund) und Scanfehlern. Ein fehlendes CLI/fehlgeschlagener Scan
+    blockiert; eine erfolgreiche automatische Reparatur verlangt vor dem
+    nächsten Commit Prüfung und Staging. Abhängigkeitsdateien lösen den
+    Hook ebenfalls aus. Alle Exitpfade wurden ohne Netzaufruf simuliert;
+    ein echter externer Snyk-Scan bleibt **nicht ausgeführt**.
+  - Der Spec-Integrations-Scanner erkennt No-op- und doppelte Hook-Einträge
+    und nimmt beide normativen ML-Domänen-Dokumente auf. Sein Befund und der
+    Gebote-Verifier heißen ausdrücklich **Strukturprüfung**, nicht
+    vollständige Spec-, Klang- oder Release-Abnahme.
+  - Sweep-Belege beginnen mit `aurik.wohlklang-sweep/3`: Auswahl,
+    zugrunde liegende unterschiedliche Songtitel, Eingangs-SHA-256,
+    Aurik-Version, Auswahl-Seed, Fenster sowie Quellen- und Vollständigkeits-
+    Belege aus `aurik.schadensproben/2` sind gebunden.
+    Die Quelle filtert gespeicherte `_restauriert`- und `_original`-Gegenstücke
+    aus und wählt höchstens eine Defektvariante je Songtitel; das System-Gate
+    verlangt mindestens zehn unterschiedliche, vollständig gemessene
+    degradierte Titel. Der alte Samplesatz enthält 45 WAV-Varianten aus
+    nur drei Aufnahmen und ist daher keine gültige Zehn-Titel-Stichprobe.
+    **Materialblockade behoben (06.12.):** Lokal sind zehn bisherige
+    Volltitel-Quellen und 50 MUSDB-Test-Mixturen vorhanden. Der neue,
+    explizite `--sweep-korpus`-Pfad des bestehenden Proben-Generators wählt
+    mit Seed 42 zehn unabhängige Mixturen, keine Stems. Je Song wird ein
+    vorhandenes Defektrezept angewandt; FLOAT-WAVs vermeiden zusätzliche
+    Integer-Quantisierung. SciPy schreibt ohne den zeitabhängigen
+    libsndfile-PEAK-Header; wiederholte Erzeugung ist byte-identisch getestet.
+    Quellen- und PCM-Hashes, vollständige Samplezahlen, Abtastraten, Kanalzahlen,
+    Startposition 0 und Rezept-Seeds sind belegt. Umbenannte Kopien,
+    abgeschnittene Quellen oder nachträglich geänderte Dateien blockieren.
+    Der Sweep erhält Stereo channels-first statt es auf Mono zu reduzieren.
+    **Realer Vorlauf bestanden:** `data/wohlklang_sweep_volltitel_20261206/`
+    enthält zehn Volltitel, zehn Defektrezepte, **2588,522 Sekunden** Audio
+    (neun Mono-Rezepte, ein Stereo-Rezept). Der MUSDB-Testsplit ist Herkunfts-
+    Information, kein behaupteter Leakage-freier Holdout sämtlicher Aurik-Modelle.
+    Reproduzierbare Vorbereitung:
+
+    ```bash
+    .venv_aurik/bin/python -B scripts/erstelle_schadens_proben.py \
+      --verzeichnis data/musdb18hq/test --ausgang data/wohlklang_sweep_volltitel_20261206 \
+      --songs 10 --sekunden 0 --seed 42 --nur-schaden --sweep-korpus \
+      --rezepte vinyl,kassette,clipping,mp3_128,hum,wowflutter,kompression,clicks,dropout,stereo_imbalance
+    .venv_aurik/bin/python -B scripts/wohlklang_ordnungs_sweep.py \
+      --verzeichnis data/wohlklang_sweep_volltitel_20261206 --paare 10 --seed 42 --vorpruefung
+    ```
+
+    Der Generator überschreibt keinen vorhandenen Korpus. `--vorpruefung`
+    prüft echte Quelldateien, erzeugt aber keinen Messbeleg. `--max-titel N`
+    begrenzt nur neue Messungen je Aufruf; der Rest bleibt offen und kann mit
+    unverändertem Manifest fortgesetzt werden. Ein Teillauf wird nie als
+    bestandener Sweep ausgegeben.
+    Fehlende/leere/ungemessene Belege, falsche Zählflags, Doppeltitel,
+    Teilmessungen, Fenster statt ganzer Titel und alte Versionen blockieren.
+    Fehlerhafte Titel bleiben ungemessen und werden beim passenden Resume
+    erneut versucht; vorhandene Verletzungen bleiben gezählt. Die
+    Voranalyse übernimmt das kanonische Resampling, statt 44,1-kHz-Audio
+    fälschlich als 48-kHz-Audio zu übergeben.
+  - **Aktueller Systemnachweis bleibt offen:** Der historische Sweep vom
+    03.12. hat kein Manifest und besteht das verschärfte Gate nicht.
+    Er wurde weder umetikettiert noch mit nachträglich erfundenen
+    Metadaten versehen. Eine neue Ganz-Titel-Messung muss einen neuen
+    Belegpfad verwenden; auch ein bestandener Sweep wäre nur der
+    Ordnungs-/Rollback-Nachweis für seine ausgewählten Titel.
+  - Die drei Dither-Typfehler wurden ausschließlich durch lokale
+    Array-Annotationen behoben. `scripts/check_mypy_real_bugs.py` meldet
+    **0 Fehlercodes**; Vorher-/Nachher-SHA-256 stimmen für Forschungs- und
+    Produktionskern überein (leeres Array, Mono, Stereo; 16/24 bit, Seed 42).
+    Kein Produktions-Swap, kein Flag-/Schwellenwechsel.
+  - **Validiert:** 126 fokussierte Tests bestanden; reale YAML-/JSON-/AST-/
+    Debug-Hooks lehnen absichtlich ungültige temporäre Proben ab.
+    Compliance: 0 Fehler, 43 bestehende Warnungen; RELEASE_MUST 4/4;
+    Hörkalibrierung 21/21; Datei-Registry 0 Fehler nach Entfernung genau
+    einer identischen Doppelzeile; SOTA-Register ohne Registerverstöße.
+    Die Drift-Baseline wurde nach Prüfung der bereits eingecheckten
+    N5/R22-/Wurzellisten-Änderungen und der Datei-Registry aktualisiert
+    (`spec_drift_check.py`: kein Drift). Lokales Bandit: keine neuen
+    Medium-/High-Befunde; der bestehende B108-Hinweis im Pfad-Validator des
+    Spec-Scanners ist gegenüber HEAD unverändert.
+  - Kein vollständiger mutierender `pre-commit run --all-files` auf dem
+    gemeinsam veränderten Worktree. Die Index-Tabelle enthält weiterhin
+    alle 99 Spec-Dokumente; die alten Bestandszahlen in Index-/Einstiegsprosa
+    sind kein Nachweis fehlender Dateien und wurden nicht als
+    freigegebene Spec-Änderung umgeschrieben.
+- **Offen:** kontrollierter Ganzsong-/Chunked-Vergleich (D-K3-136), Hörabnahme,
+  Stabilität der Phasenteilnahme und Wiederholungen über andere Titel/Lastzustände.
+  Zum Vergleich immer denselben
+  Titel, dieselbe Phase, denselben F0 und dieselben Zeitfenster verwenden.
 - **D-K3-149 GESCHLOSSEN:** `silence_mask.apply_silence_preservation` N×N-Allokation (858 GiB bei 10 s) — Fix:
   `_m` im channels-last-Zweig 1-D lassen, mono→2-D-Normalisierung, Blend-Shape-Guard; bit-identisch für alle
   korrekten Fälle; 3 Red-Green-Tests (22/22).

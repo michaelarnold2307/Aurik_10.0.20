@@ -1,8 +1,7 @@
-import pytest
-
 """Test upgraded defect detectors (phase_issues, bias_error, riaa_curve_error, aliasing)."""
 
 import numpy as np
+import pytest
 
 from backend.core.defect_scanner import DefectScanner
 

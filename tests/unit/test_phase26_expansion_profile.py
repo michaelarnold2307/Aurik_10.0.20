@@ -1,8 +1,7 @@
-import pytest
-
 """Unit tests for phase_26_dynamic_range_expansion._compute_expansion_profile (§2.56, §6.2b)."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_26_dynamic_range_expansion import DynamicRangeExpansion
 

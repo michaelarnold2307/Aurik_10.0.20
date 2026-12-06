@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_v99_narrator.py — RestorationNarrator Test-Suite (≥ 35 Tests)
 
@@ -19,11 +15,13 @@ Testet alle Zeige des RestorationNarrators:
   • Convenience-Funktion narrate_restoration()
 """
 
+from __future__ import annotations
 
 import math
 import threading
 
 import numpy as np
+import pytest
 
 from backend.core.restoration_narrator import (
     NarratorResult,

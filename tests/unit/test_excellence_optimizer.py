@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für core/excellence_optimizer.py — ExcellenceOptimizer.
 
 Spec §2.x: Kontext-bewusstes Post-Processing (Spectral Continuity,
@@ -9,10 +5,12 @@ Micro-Dynamic Re-injection, Harmonic Reinforcement, OLA Smoothing).
 ≥ 14 Tests: Shape, NaN, Mono/Stereo, Material-Profile, Context-Analyse.
 """
 
+from __future__ import annotations
 
 import math
 
 import numpy as np
+import pytest
 
 np.random.seed(42)
 

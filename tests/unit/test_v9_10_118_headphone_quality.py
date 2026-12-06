@@ -1,5 +1,3 @@
-import pytest
-
 """
 v10.0.0 — Kopfhörer-Qualitäts-Fixes: 5 audible Defizite behoben.
 
@@ -11,6 +9,7 @@ Fix 5: De-Esser Era-Adaptiv — Ära-abhängige Sibilanz-Schwellwerte
 """
 
 import numpy as np
+import pytest
 
 # ═══════════════════════════════════════════════════════════════════════
 # Fix 1: Phase 42 Wiener-Stereo-Masking

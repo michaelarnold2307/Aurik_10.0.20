@@ -1,11 +1,10 @@
-import logging
-
 """
 automatic_declipper_music.py - SOTA-konformer automatischer Music-Declipper für Aurik 6.0
 
 Dieses Modul entfernt Clipping-Artefakte automatisch aus Musiksignalen (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

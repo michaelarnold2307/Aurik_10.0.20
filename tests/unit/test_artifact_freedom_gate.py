@@ -1,11 +1,10 @@
-import pytest
-
 """
 tests/unit/test_artifact_freedom_gate.py — ArtifactFreedomGate §2.49 Test-Suite (≥ 25 Tests)
 Alle Tests synthetisch, kein ML-Modell erforderlich.
 """
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

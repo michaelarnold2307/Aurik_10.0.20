@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für backend/core/clipping_detection.py — §6.3 CLIPPING vs. SOFT_SATURATION.
 
 ≥ 35 Tests:
@@ -25,12 +21,14 @@ import pytest
   - Performance-Bound (< 2 s bei 5 s Audio)
 """
 
+from __future__ import annotations
 
 import threading
 import time
 from collections.abc import Callable
 
 import numpy as np
+import pytest
 
 from backend.core.clipping_detection import (
     FLAT_TOPS_THRESHOLD_PCT,

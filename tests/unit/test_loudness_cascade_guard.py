@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_loudness_cascade_guard.py — §2.45a Mid-Pipeline-Loudness-Drift-Guard 3-Stage Cascade
 
@@ -11,6 +9,7 @@ Tests:
 """
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

@@ -1,7 +1,3 @@
-from typing import Any
-
-import pytest
-
 """
 Test suite for forensics/analysis_and_modules.py - PolicyManager
 Tests policy escalation, reset, thresholds, and logging
@@ -9,6 +5,9 @@ Tests policy escalation, reset, thresholds, and logging
 
 import os
 import sys
+from typing import Any
+
+import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 

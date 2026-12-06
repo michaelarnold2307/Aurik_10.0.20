@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_v99_genre_schlager.py — GermanSchlagerClassifier Test-Suite (≥ 35 Tests)
 Alle Tests synthetisch, kein ML-Modell-Download erforderlich.
@@ -9,6 +7,7 @@ import concurrent.futures
 import math
 
 import numpy as np
+import pytest
 
 SR = 48_000
 np.random.seed(42)

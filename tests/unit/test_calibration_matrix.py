@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit tests for backend/core/calibration_matrix.py — §09.1/§09.2/§09.7.
 
 Tests cover:
@@ -10,8 +6,10 @@ Tests cover:
 - predict_quality_score: material-ceiling and restorability scaling
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.calibration_matrix import (
     CANONICAL_THRESHOLDS_RESTORATION,

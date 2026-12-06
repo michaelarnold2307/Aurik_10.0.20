@@ -1,7 +1,3 @@
-from typing import Any
-
-import pytest
-
 """
 Musikalische Exzellenz - Validierung aller 42 Phasen
 ====================================================
@@ -22,8 +18,10 @@ Date: 15. Februar 2026
 
 import os
 import sys
+from typing import Any
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

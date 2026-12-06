@@ -1,17 +1,15 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für core/remaster_detector.py — RemasterDetector (§2.14).
 
 ≥ 17 Unit-Tests: alle synthetic, kein Audio-File, np.random.seed(42).
 """
 
+from __future__ import annotations
 
 import math
 import threading
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # Hilfsfunktionen

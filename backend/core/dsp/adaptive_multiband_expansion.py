@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_multiband_expansion.py - SOTA-konformes Multiband-Expansion-Modul für Aurik 6.0
 Dieses Modul implementiert adaptive Multiband-Expansion und ist jetzt mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

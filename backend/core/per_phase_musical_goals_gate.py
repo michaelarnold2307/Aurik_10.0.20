@@ -72,6 +72,7 @@ from backend.core.calibration_matrix import (
     CANONICAL_THRESHOLDS_STUDIO2026 as _CM_STU,
 )
 from backend.core.calibration_matrix import compute_tcci
+from backend.core.phase_contract_guard import PhaseOutputShapeError, align_phase_output
 
 # §09.1 [RELEASE_MUST] Single Source of Truth: backend/core/calibration_matrix.py
 # Werte hier NICHT bearbeiten — Änderungen ausschließlich in calibration_matrix.py.
@@ -3793,6 +3794,7 @@ class PerPhaseMusicalGoalsGate:
         self._best_effort_count: int = 0  # Pro Restaurierungsaufruf
         self._user_warned: bool = False  # Nutzer-Warnung einmalig
         self._last_retry_budget_policy: dict[str, Any] = {}
+        self._last_resolved_defects: dict[str, float] = {}
         self._last_reconstruction_localized_decision: dict[str, Any] = {}
         self._genre_goal_weights: dict[str, float] = {}  # §H: Genre-abhängige Goal-Gewichte
 
@@ -3802,6 +3804,7 @@ class PerPhaseMusicalGoalsGate:
         self._best_effort_count = 0
         self._user_warned = False
         self._last_retry_budget_policy = {}
+        self._last_resolved_defects = {}
         self._last_reconstruction_localized_decision = {}
         self._genre_goal_weights = {}  # §H
 
@@ -4079,23 +4082,31 @@ class PerPhaseMusicalGoalsGate:
 
         # Phase ausführen + Regression prüfen (§2.29: initial_strength statt immer 1.0)
         self._last_retry_budget_policy = {}
-        audio_out, scores_after, action, strength = self._run_with_retry(
-            phase,
-            audio,
-            sr,
-            scores_before,
-            phase_id,
-            phase_kwargs,
-            threshold=threshold,
-            effective_goals=effective_goals,
-            sample_duration_s=_sample_dur,
-            initial_strength=max(0.0, min(1.0, initial_strength)),
-            defect_locations=_defect_locs,
-            is_studio_2026=is_studio_2026,
-            goal_weights=goal_weights,
-            adaptive_goal_thresholds=adaptive_goal_thresholds,
-            restorability_score=restorability_score,
-        )
+        shape_error = None
+        try:
+            audio_out, scores_after, action, strength = self._run_with_retry(
+                phase,
+                audio,
+                sr,
+                scores_before,
+                phase_id,
+                phase_kwargs,
+                threshold=threshold,
+                effective_goals=effective_goals,
+                sample_duration_s=_sample_dur,
+                initial_strength=max(0.0, min(1.0, initial_strength)),
+                defect_locations=_defect_locs,
+                is_studio_2026=is_studio_2026,
+                goal_weights=goal_weights,
+                adaptive_goal_thresholds=adaptive_goal_thresholds,
+                restorability_score=restorability_score,
+            )
+        except PhaseOutputShapeError as exc:
+            shape_error = str(exc)
+            logger.warning("PMGG %s: %s — Kandidat verworfen, Eingang bleibt erhalten", phase_id, shape_error)
+            audio_out, scores_after, action, strength = audio, scores_before, "shape_rejected", 0.0
+            self._rollback_count += 1
+            self._last_resolved_defects = {}
 
         # Best-Effort-Zähler: Phase wurde mit bestmöglicher Stärke angewendet,
         # nicht auf Vor-Phasen-Audio zurückgerollt. Darf daher den echten
@@ -4138,6 +4149,8 @@ class PerPhaseMusicalGoalsGate:
         _decision_class, _decision_reason = self._classify_action_decision(action)
         log_entry.metadata["pmgg_decision_class"] = _decision_class
         log_entry.metadata["pmgg_decision_reason"] = _decision_reason
+        if shape_error is not None:
+            log_entry.metadata["phase_output_shape_error"] = shape_error
         # §v10.18: resolved_defects aus PhaseResult in Log-Entry durchreichen
         _resolved = getattr(self, "_last_resolved_defects", None) or {}
         if _resolved:
@@ -5098,6 +5111,8 @@ class PerPhaseMusicalGoalsGate:
             ):
                 try:
                     audio_t = self._run_phase(phase, audio, _t_strength, phase_kwargs)
+                except PhaseOutputShapeError:
+                    raise
                 except Exception as _t_exc:
                     logger.debug(
                         "PMGG Timing-Re-Ausfuehrung %s @ %.2f fehlgeschlagen: %s",
@@ -5526,11 +5541,10 @@ class PerPhaseMusicalGoalsGate:
             kw = dict(phase_kwargs)
             kw["strength"] = strength
             # CRITICAL: phase.process() statt phase() — PhaseInterface hat kein __call__
+            self._last_resolved_defects = {}
             result = phase.process(audio, **kw)
             # §v10.18: resolved_defects aus PhaseResult extrahieren und
             # über Instanzvariable an _evaluate_and_decide weiterreichen
-            _resolved = getattr(result, "resolved_defects", None) or {}
-            self._last_resolved_defects = _resolved
             if hasattr(result, "audio"):
                 out = result.audio
             elif hasattr(result, "processed_audio"):
@@ -5550,66 +5564,8 @@ class PerPhaseMusicalGoalsGate:
             out = np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
             out = np.clip(out, -1.0, 1.0).astype(np.float32)
 
-            # §2.61 Länge sicherstellen — shape-aware für channels-first Stereo.
-            # BUG-GUARD: Bei channels-first (2, N) ist audio.shape[0]=2 (Kanäle), nicht
-            # Samples. Ein Mono-Ausgabe (N,) würde auf 2 Samples gekürzt werden, was
-            # UV3-Gain-Guards und _active_quality_intervention kaputt bricht.
-            # Korrekt: Samples-Achse bestimmen und darauf abgleichen.
-            _is_ch_first = audio.ndim == 2 and audio.shape[0] <= 2 and audio.shape[1] > audio.shape[0]
-            _target_samples = int(audio.shape[1] if _is_ch_first else audio.shape[0])
-
-            # Keep output layout consistent with input layout for both stereo orientations.
-            # Some phases emit (N, 2) while others emit (2, N); normalize before
-            # length guards so axis-0 is always interpreted correctly.
-            if audio.ndim == 2 and out.ndim == 2:
-                _audio_ch_first = audio.shape[0] <= 2 and audio.shape[1] > audio.shape[0]
-                _out_ch_first = out.shape[0] <= 2 and out.shape[1] > out.shape[0]
-                if _audio_ch_first != _out_ch_first and out.shape[0] != out.shape[1]:
-                    out = out.T
-
-            _out_samples = int(out.shape[-1] if (_is_ch_first and out.ndim == 2) else out.shape[0])
-            if _out_samples != _target_samples:
-                if _is_ch_first and out.ndim == 2:
-                    # channels-first output: trim/pad along axis=1 (samples axis)
-                    if out.shape[1] > _target_samples:
-                        out = out[:, :_target_samples]
-                    else:
-                        out = np.pad(out, ((0, 0), (0, _target_samples - out.shape[1])))
-                elif _is_ch_first and out.ndim == 1:
-                    # mono output from channels-first input — only trim/pad sample dim
-                    if out.shape[0] > _target_samples:
-                        out = out[:_target_samples]
-                    else:
-                        out = np.pad(out, (0, _target_samples - out.shape[0]))
-                else:
-                    # standard: trim/pad along axis=0
-                    if out.shape[0] > _target_samples:
-                        out = out[:_target_samples, ...]
-                    else:
-                        pad_rows = _target_samples - int(out.shape[0])
-                        pad_spec = [(0, pad_rows)] + [(0, 0)] * (max(out.ndim, 1) - 1)
-                        out = np.pad(out, pad_spec)
-
-            # Normalize channel shape before arithmetic blend.
-            # If a phase emits mono from stereo input, upmix by duplication to keep
-            # downstream shape contracts and avoid broadcast exceptions.
-            if audio.ndim == 2:
-                if out.ndim == 1:
-                    if _is_ch_first:
-                        out = np.tile(out[None, :], (audio.shape[0], 1))
-                    else:
-                        out = np.tile(out[:, None], (1, audio.shape[1]))
-                elif out.ndim == 2 and out.shape != audio.shape:
-                    # Last-resort channel alignment: keep available channels, preserve layout.
-                    if _is_ch_first:
-                        _n_ch = min(audio.shape[0], out.shape[0])
-                        _aligned = np.zeros_like(audio, dtype=np.float32)
-                        _aligned[:_n_ch, :] = out[:_n_ch, :]
-                    else:
-                        _n_ch = min(audio.shape[1], out.shape[1])
-                        _aligned = np.zeros_like(audio, dtype=np.float32)
-                        _aligned[:, :_n_ch] = out[:, :_n_ch]
-                    out = _aligned
+            out = align_phase_output(out, audio)
+            self._last_resolved_defects = getattr(result, "resolved_defects", None) or {}
 
             # Wet/Dry-Modulation: strength < 1.0 → blende zwischen Original und Verarbeitet
             # §strength=0.0-Guard: Phasen ohne eigenes Zero-Strength-Skip (z.B.
@@ -5627,6 +5583,8 @@ class PerPhaseMusicalGoalsGate:
                     out = np.clip(out, -1.0, 1.0)
 
             return np.asarray(out)  # type: ignore[no-any-return]
+        except PhaseOutputShapeError:
+            raise
         except Exception as exc:
             logger.debug("PMGG: Verarbeitungsschritt-Ausführung fehlgeschlagen: %s", exc)
             return _safe_audio_fallback(audio)
@@ -5660,26 +5618,16 @@ class PerPhaseMusicalGoalsGate:
             }
         )
         dry = np.asarray(dry, dtype=np.float32)
-        wet = np.asarray(wet, dtype=np.float32)
+        try:
+            wet = align_phase_output(np.asarray(wet, dtype=np.float32), dry)
+        except PhaseOutputShapeError as exc:
+            logger.warning("PMGG-Mischung verworfen: %s — Eingang bleibt erhalten", exc)
+            return dry.copy()
 
         _dry_ch_first = dry.ndim == 2 and dry.shape[0] <= 2 and dry.shape[1] > dry.shape[0]
-        _wet_ch_first = wet.ndim == 2 and wet.shape[0] <= 2 and wet.shape[1] > wet.shape[0]
         if _dry_ch_first:
             dry = dry.T
-        if _wet_ch_first:
             wet = wet.T
-
-        def _match_time_axis(x: np.ndarray, target_len: int) -> np.ndarray:
-            if x.shape[0] == target_len:
-                return x
-            if x.shape[0] > target_len:
-                return x[:target_len, ...]
-            pad_rows = target_len - int(x.shape[0])
-            pad_spec = [(0, pad_rows)] + [(0, 0)] * (max(x.ndim, 1) - 1)
-            return np.pad(x, pad_spec)  # type: ignore[no-any-return]
-
-        # Time axis must always match before blending.
-        wet = _match_time_axis(wet, int(dry.shape[0]))
         if strength >= 1.0:
             out = np.clip(wet, -1.0, 1.0).astype(np.float32)
             return out.T if _dry_ch_first and out.ndim == 2 else out  # type: ignore[no-any-return]
@@ -5699,33 +5647,7 @@ class PerPhaseMusicalGoalsGate:
             return out.T if _dry_ch_first and out.ndim == 2 else out  # type: ignore[no-any-return]
 
         # Stereo-safe handling: never run STFT blend on channel axis.
-        if dry.ndim == 2 or wet.ndim == 2:
-            if dry.ndim != 2 or wet.ndim != 2:
-                logger.debug(
-                    "PMGG Wet/Dry-Blend ndim mismatch dry=%s wet=%s; using linear Ersatzpfad",
-                    dry.shape,
-                    wet.shape,
-                )
-                if dry.ndim == 2 and wet.ndim == 1:
-                    wet = np.tile(wet[:, None], (1, dry.shape[1]))
-                elif dry.ndim == 1 and wet.ndim == 2:
-                    wet = wet.mean(axis=1)
-                out_lin = (dry + strength * (wet - dry)).astype(np.float32)
-                out_lin = np.clip(out_lin, -1.0, 1.0)
-                return np.asarray(out_lin.T if _dry_ch_first and out_lin.ndim == 2 else out_lin)  # type: ignore[no-any-return]
-
-            if dry.shape[1] != wet.shape[1]:
-                logger.debug(
-                    "PMGG Wet/Dry-Blend channel mismatch dry=%s wet=%s; using linear Ersatzpfad",
-                    dry.shape,
-                    wet.shape,
-                )
-                n_ch = min(dry.shape[1], wet.shape[1])
-                out = dry.copy()
-                out[:, :n_ch] = dry[:, :n_ch] + strength * (wet[:, :n_ch] - dry[:, :n_ch])
-                out = np.clip(out.astype(np.float32), -1.0, 1.0)
-                return out.T if _dry_ch_first and out.ndim == 2 else out  # type: ignore[no-any-return]
-
+        if dry.ndim == 2:
             if strength < 0.30 and dry.shape[0] >= 2048:
                 ch_out = []
                 for ch in range(dry.shape[1]):
@@ -5995,6 +5917,8 @@ class PerPhaseMusicalGoalsGate:
         # konflikt-relevant, denn ein abgelehnter Phasen-Output ist ein echtes Guard-Ereignis.
         if a == "lag_rejected":
             return "reject", "stereo_lag_gate_rejected"
+        if a == "shape_rejected":
+            return "reject", "phase_output_shape_invalid"
         if a == "pss_rejected":
             return "reject", "pss_perceptual_similarity_rejected"
 

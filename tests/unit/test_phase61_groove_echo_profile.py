@@ -1,8 +1,7 @@
-import pytest
-
 """Unit-Tests: GrooveEchoCancellationPhase._compute_groove_echo_profile() (§2.56)."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_61_groove_echo_cancellation import GrooveEchoCancellationPhase
 

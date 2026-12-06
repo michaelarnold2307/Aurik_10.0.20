@@ -1,5 +1,3 @@
-import logging
-
 """
 automatic_declipper_stereo.py - KI-gestützter automatischer Stereo-Declipper für Aurik 6.0
 
@@ -7,6 +5,7 @@ automatic_declipper_stereo.py - KI-gestützter automatischer Stereo-Declipper f�
 Dieses Modul entfernt Clipping-Artefakte automatisch aus Stereo-Audiosignalen (KI-Stub, jetzt SOTA-konform mit DSPContract und Auditierbarkeit).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

@@ -1,3 +1,9 @@
+"""
+rumble_filter.py - Rumble-Filter (Vinyl-Tiefbass-Störungsentfernung) für Aurik 6.0
+
+Dieses Modul entfernt tieffrequente Rumpelstörungen (Rumble) aus Audiosignalen .
+"""
+
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -45,11 +51,6 @@ rumble_filter_contract = DSPContract(
     reports={"self_metrics": ["rumble_reduction"], "confidence": 1.0},
     rollback={"strategy": "wet_to_zero|snapshot_restore", "supports_partial": True},
 )
-"""
-rumble_filter.py - Rumble-Filter (Vinyl-Tiefbass-Störungsentfernung) für Aurik 6.0
-
-Dieses Modul entfernt tieffrequente Rumpelstörungen (Rumble) aus Audiosignalen .
-"""
 
 import logging
 

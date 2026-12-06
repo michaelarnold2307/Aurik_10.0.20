@@ -1,5 +1,3 @@
-import pytest
-
 """§2.64 v10.0.0 — Unit-Tests für _fast_goal_snapshot Proxy-Kalibrierung.
 
 Schützt vor Regression der drei systemischen Proxy-Bugs, die zu persistenten
@@ -11,6 +9,7 @@ zu niedrigen Delta-Werten für ALLE Import-Songs führten:
 """
 
 import numpy as np
+import pytest
 
 # Importpfad: _fast_goal_snapshot ist @staticmethod in UnifiedRestorerV3
 # Wir importieren nur die statische Methode, nicht den vollen UV3.

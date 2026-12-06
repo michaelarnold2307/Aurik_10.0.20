@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Pflicht-Tests für TemporalQualityCoherenceMetric (§2.16).
 
 Testkonventionen:
@@ -11,11 +7,13 @@ Testkonventionen:
     - Alle Tests ≤ 30 s Laufzeit
 """
 
+from __future__ import annotations
 
 import math
 import threading
 
 import numpy as np
+import pytest
 
 from backend.core.temporal_quality_coherence import (
     TemporalCoherenceResult,

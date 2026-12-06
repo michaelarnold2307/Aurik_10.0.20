@@ -1,9 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
-pytest.importorskip("hypothesis")  # CI-Minimal-Umgebung (cross-platform)
-
 """
 tests/unit/test_hypothesis_fuzzing.py — Property-Based Tests für Aurik 10.0.0 (§5.1).
 
@@ -12,6 +6,12 @@ Ziel: NaN/Inf-Safety, Bounds-Invarianten und Konsistenz bei beliebigen Eingaben.
 
 Ausführen: pytest tests/unit/test_hypothesis_fuzzing.py -v --timeout=60
 """
+
+from __future__ import annotations
+
+import pytest
+
+pytest.importorskip("hypothesis")  # CI-Minimal-Umgebung (cross-platform)
 
 
 import math

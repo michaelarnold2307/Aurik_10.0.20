@@ -1,7 +1,3 @@
-import logging
-
-import pytest
-
 """
 tests/unit/test_v99_backend_modules_3537.py
 ============================================
@@ -17,9 +13,11 @@ Anforderungen laut Spec §5.1:
   - np.random.seed(42) für Reproduzierbarkeit
 """
 
+import logging
 import math
 
 import numpy as np
+import pytest
 
 logger = logging.getLogger(__name__)
 

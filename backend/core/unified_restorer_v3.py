@@ -64,7 +64,12 @@ from backend.core.musical_goals.adaptive_goal_resolver import (
     resolve_adaptive_goal_thresholds as _resolve_adaptive_goal_thresholds_fn,
 )
 from backend.core.performance_guard import DeploymentMode, PerformanceGuard, QualityMode
-from backend.core.phase_contract_guard import guard_phase_input, guard_phase_output
+from backend.core.phase_contract_guard import (
+    PhaseOutputShapeError,
+    align_phase_output,
+    guard_phase_input,
+    guard_phase_output,
+)
 from backend.core.phase_skipping import PhaseSkipper
 from backend.core.phases.phase_interface import PhaseInterface
 from backend.core.restoration_policy import (
@@ -923,7 +928,7 @@ def _compute_stereo_safety_metrics(audio: np.ndarray, sr: int) -> dict[str, floa
 # Kopie des „after"-Zustands der Phase k → gleicher Inhalt ⇒ exakt derselbe
 # Wert (bit-identisch, keine Näherung). §V8 (copilot-instructions.md)
 # Song-Isolation: reset_stereo_safety_metrics_cache() in der Session-Init.
-_STEREO_METRICS_CACHE: "OrderedDict[tuple[int, str], dict[str, float | bool]]" = OrderedDict()
+_STEREO_METRICS_CACHE: "OrderedDict[tuple[int, tuple[int, ...], str], dict[str, float | bool]]" = OrderedDict()
 _STEREO_METRICS_CACHE_MAX = 8
 _STEREO_METRICS_LOCK = threading.Lock()
 
@@ -931,20 +936,22 @@ _STEREO_METRICS_LOCK = threading.Lock()
 def _cached_stereo_safety_metrics(audio: np.ndarray, sample_rate: int) -> dict[str, float | bool]:
     """Content-Keyed Zugriff; Treffer wird kopiert (Aufrufer-Isolation wie bisher)."""
     try:
+        arr = np.ascontiguousarray(audio, dtype=np.float32)
         _key = (
             int(sample_rate),
-            hashlib.blake2b(np.ascontiguousarray(audio).tobytes(), digest_size=8).hexdigest(),
+            arr.shape,
+            hashlib.blake2b(arr.tobytes(), digest_size=8).hexdigest(),
         )
         with _STEREO_METRICS_LOCK:
             _hit = _STEREO_METRICS_CACHE.get(_key)
         if _hit is not None:
             return dict(_hit)
-        _m = _compute_stereo_safety_metrics(audio, sample_rate)
+        _m = _compute_stereo_safety_metrics(arr, sample_rate)
         with _STEREO_METRICS_LOCK:
             _STEREO_METRICS_CACHE[_key] = _m
             while len(_STEREO_METRICS_CACHE) > _STEREO_METRICS_CACHE_MAX:
                 _STEREO_METRICS_CACHE.popitem(last=False)
-        return _m
+        return dict(_m)
     except Exception as _scm_exc:
         logger.debug("Stereo-Metriken-Zwischenspeicher nicht verfügbar (%s) — direkte Berechnung", _scm_exc)
         return _compute_stereo_safety_metrics(audio, sample_rate)
@@ -954,6 +961,17 @@ def reset_stereo_safety_metrics_cache() -> None:
     """§V8 (copilot-instructions.md) Song-Isolation: leert den Zwischenspeicher."""
     with _STEREO_METRICS_LOCK:
         _STEREO_METRICS_CACHE.clear()
+
+
+def _stereo_rollback_target(
+    original: np.ndarray, restored: np.ndarray, checkpoint: np.ndarray | None, *, channel_loss: bool
+) -> tuple[np.ndarray, str]:
+    if channel_loss:
+        # Nur der Eingang hat hier nachweislich das richtige Stereo-Bild.
+        return original, "original"
+    if checkpoint is not None and checkpoint.shape == restored.shape:
+        return checkpoint, "hpi_best_checkpoint"
+    return original, "original"
 
 
 def _evaluate_stereo_safety_guard(
@@ -975,14 +993,15 @@ def _evaluate_stereo_safety_guard(
     m_out = _cached_stereo_safety_metrics(restored_audio, sample_rate)
 
     if not bool(m_out.get("is_stereo", False)):
+        lost_stereo = bool(m_in["is_stereo"])
         return {
-            "enabled": False,
-            "hard_fail": False,
+            "enabled": lost_stereo,
+            "hard_fail": lost_stereo,
             "warning": False,
-            "reason": "non_stereo_output",
+            "reason": "hard_fail" if lost_stereo else "non_stereo_output",
             "input": m_in,
             "output": m_out,
-            "hard_fail_reasons": [],
+            "hard_fail_reasons": ["stereo_collapse"] if lost_stereo else [],
             "warning_reasons": [],
         }
 
@@ -14998,20 +15017,11 @@ class UnifiedRestorerV3:
                     # §v10.303 Length-Integrity-Guard: Degeneration des Ausgangssignals
                     # (z.B. 2-Sample-Kollaps) abfangen und auf das Pre-PCS-Signal
                     # zurückrollen, statt die Folgekette (STCG/FC/Messungen) zu vergiften.
-                    _pcs_in_len = (
-                        restored_audio.shape[-1] if getattr(restored_audio, "ndim", 0) else len(restored_audio)
-                    )
-                    _pcs_out_len = (
-                        _restored_phase_fixed.shape[-1]
-                        if getattr(_restored_phase_fixed, "ndim", 0)
-                        else len(_restored_phase_fixed)
-                    )
-                    if _pcs_out_len <= 2 or (_pcs_in_len > 0 and _pcs_out_len < _pcs_in_len // 2):
+                    if _restored_phase_fixed.shape != restored_audio.shape:
                         logger.critical(
-                            "§v10.303 PhaseCoherentSTFT: Längen-Kollaps %d → %d Samples — "
-                            "Rollback auf Pre-PCS-Signal (Ursache beheben, kein Symptom-Workaround)",
-                            _pcs_in_len,
-                            _pcs_out_len,
+                            "§v10.303 PhaseCoherentSTFT: Audiolayout %s → %s — Pre-PCS-Signal bleibt erhalten",
+                            restored_audio.shape,
+                            _restored_phase_fixed.shape,
                         )
                     else:
                         restored_audio = _restored_phase_fixed
@@ -21610,25 +21620,22 @@ class UnifiedRestorerV3:
                     "detail": _stereo_safety_guard,
                 }
             )
-            _stereo_rollback_target = getattr(self, "_hpi_best_rollback_audio", None)
-            if _stereo_rollback_target is None:
-                _stereo_rollback_target = original_audio_for_goals
-            _shape_ok = (
-                _stereo_rollback_target is not None
-                and hasattr(_stereo_rollback_target, "shape")
-                and _stereo_rollback_target.shape == restored_audio.shape
+            _channel_loss = "stereo_collapse" in _stereo_safety_guard["hard_fail_reasons"]
+            _stereo_target, _target_name = _stereo_rollback_target(
+                original_audio_for_goals,
+                restored_audio,
+                getattr(self, "_hpi_best_rollback_audio", None),
+                channel_loss=_channel_loss,
             )
-            if _shape_ok:
+            if _channel_loss or _stereo_target.shape == restored_audio.shape:
                 restored_audio = np.clip(
-                    np.nan_to_num(_stereo_rollback_target, nan=0.0, posinf=0.0, neginf=0.0),
+                    np.nan_to_num(_stereo_target, nan=0.0, posinf=0.0, neginf=0.0),
                     -1.0,
                     1.0,
                 )
                 logger.warning(
                     "§2.51a Stereo-Hard-Fail → Rollback auf sicheren Checkpoint (%s)",
-                    "hpi_best_checkpoint"
-                    if getattr(self, "_hpi_best_rollback_audio", None) is not None
-                    else "original",
+                    _target_name,
                 )
             else:
                 logger.warning("§2.51a Stereo-Hard-Fail, aber kein kompatibler Rollback-Checkpoint verfügbar")
@@ -39669,6 +39676,17 @@ class UnifiedRestorerV3:
             sie im _resolved_defects_accumulator, damit auch Fallback/Direkt-Pfade
             von der Defekt-Auflösung profitieren.
             """
+            normalized = _unpack_phase_result(_r)
+            if not normalized.success:
+                return normalized
+            try:
+                normalized.audio = align_phase_output(normalized.audio, current_audio)
+            except PhaseOutputShapeError as exc:
+                logger.warning("Phasenergebnis %s verworfen: %s", phase_id, exc)
+                self._metadata.setdefault("length_corrections", []).append(phase_id)
+                return SimpleNamespace(
+                    success=False, audio=current_audio, warnings=[str(exc)], execution_time_seconds=0.0
+                )
             _resolved = getattr(_r, "resolved_defects", None)
             if _resolved:
                 acc = getattr(self, "_resolved_defects_accumulator", {})
@@ -39706,6 +39724,9 @@ class UnifiedRestorerV3:
                 # P10→P26: Per-Band-Gain-Reduction für Expansion-Adaption
                 if isinstance(_mods.get("per_band_gain_db"), dict):
                     _ctx["p10_per_band_gain_db"] = dict(_mods["per_band_gain_db"])
+            return normalized
+
+        def _unpack_phase_result(_r):
             if hasattr(_r, "success"):
                 # §v10.31c: Auch bei PhaseResult mit .success das .audio
                 # auf Tuple prüfen — manche Phasen setzen .audio versehentlich
@@ -42336,10 +42357,6 @@ class UnifiedRestorerV3:
                     _step_tag[1],
                 )
                 _record_oom_probe("phase_start", phase_id, estimated_time_s=round(float(estimated_time), 3))
-                # §2.61 Input-Länge für Output-Length-Guard festhalten
-                # Verwende .size (Gesamt-Samples) statt len() — len() liefert
-                # shape[0], was bei channels-first (2,N) falsch 2 ergibt.
-                _phase_input_len_2_61: int = int(current_audio.size)
                 # Pre-phase snapshot für katastrophale Rollbacks (§2.61 catastrophic)
                 _pre_phase_audio_2_61 = current_audio.copy()
                 _coalition_name = _phase_to_coalition.get(phase_id)
@@ -43236,6 +43253,13 @@ class UnifiedRestorerV3:
                                 )
 
                             _pmgg_log_entries.append(_pmgg_entry)
+                            if _pmgg_entry.action == "shape_rejected":
+                                current_audio = _pre_phase_audio_2_61
+                                _pmgg_scores_curr = _pmgg_scores_before_phase
+                                skipped.append(phase_id)
+                                self._metadata.setdefault("length_corrections", []).append(phase_id)
+                                _record_oom_probe("phase_shape_rejected", phase_id)
+                                continue
                             # §v10.98 PMGG Tuple→ndarray-Guard: wrap_phase kann in seltenen
                             # Fällen tuple statt ndarray zurückgeben (phase_18/29/49/50).
                             if not isinstance(_pmgg_audio_out, np.ndarray):
@@ -44510,58 +44534,18 @@ class UnifiedRestorerV3:
                         except Exception as _stg_exc:
                             logger.debug("§2.51a Mid-pipeline stereo guard fehlgeschlagen: %s", _stg_exc)
 
-                    # §2.61 Output-Length-Guard — sample-accurate; erkennt Längen-
-                    # Abweichungen unabhängig von channels-first vs channels-last.
-                    # Bei erheblicher Diskrepanz: Phase als fehlgeschlagen markieren
-                    # und pre-phase Audio wiederherstellen (kein blinder Crop!).
-                    if hasattr(current_audio, "shape"):
-                        _post_size = int(current_audio.size)
-                        _delta = _post_size - _phase_input_len_2_61
-                        if abs(_delta) > 64:
-                            # Nur loggen wenn die Abweichung moderat ist (< 1% des Originals)
-                            _pct = abs(_delta) / max(_phase_input_len_2_61, 1)
-                            if _pct < 0.01:
-                                logger.warning(
-                                    "§2.61 length_mismatch Verarbeitungsschritt=%s delta=%d samples (%.3f%%) — "
-                                    "minor discrepancy, trimming to match Eingabe length",
-                                    phase_id,
-                                    _delta,
-                                    _pct * 100,
-                                )
-                                # Trim sample axis (letzte Achse = samples bei channels-first)
-                                _sample_axis = 1 if current_audio.ndim == 2 and current_audio.shape[0] == 2 else 0
-                                _target = _phase_input_len_2_61 // (
-                                    current_audio.shape[0] if current_audio.ndim == 2 else 1
-                                )
-                                if _sample_axis == 0:
-                                    current_audio = current_audio[:_target]
-                                else:
-                                    current_audio = current_audio[:, :_target]
-                            else:
-                                logger.error(
-                                    "§2.61 CATASTROPHIC length_mismatch Verarbeitungsschritt=%s delta=%d "
-                                    "samples (%.1f%% of Originalsignal) — restoring pre-Verarbeitungsschritt audio "
-                                    "and marking Verarbeitungsschritt as fehlgeschlagen",
-                                    phase_id,
-                                    _delta,
-                                    _pct * 100,
-                                )
-                                # Restore pre-phase audio from snapshot (captured before phase started)
-                                try:
-                                    _snap = locals().get("_pre_phase_audio_2_61")
-                                    if _snap is not None and isinstance(_snap, __import__("numpy").ndarray):
-                                        current_audio = _snap
-                                    else:
-                                        logger.error(
-                                            "§2.61 no pre-Verarbeitungsschritt snapshot verfuegbar — cannot wiederherstellen"
-                                        )
-                                except Exception:
-                                    logger.error("§2.61 snapshot wiederherstellen fehlgeschlagen")
-                                if phase_id not in skipped:
-                                    skipped.append(phase_id)
-                            if "length_corrections" not in self._metadata:
-                                self._metadata["length_corrections"] = []
-                            self._metadata["length_corrections"].append(phase_id)
+                    # §2.61: Auch nach nachgeschalteten Eingriffen Kanalzahl und Zeitachse sichern.
+                    if current_audio.shape != _pre_phase_audio_2_61.shape:
+                        self._metadata.setdefault("length_corrections", []).append(phase_id)
+                        try:
+                            current_audio = align_phase_output(current_audio, _pre_phase_audio_2_61)
+                        except PhaseOutputShapeError as exc:
+                            logger.error("§2.61 %s: %s — Phaseneingang wiederhergestellt", phase_id, exc)
+                            current_audio = _pre_phase_audio_2_61
+                            if phase_id in executed:
+                                executed.remove(phase_id)
+                            if phase_id not in skipped:
+                                skipped.append(phase_id)
 
                     # 👂 Reinhör-Witness (2026-09-11): deterministisches Hineinhören
                     # ins Phase-Delta — meldet hörbare Regressionen (Pitch-Drift,

@@ -1,11 +1,10 @@
-from __future__ import annotations
-
 """[RELEASE_MUST] Canonical Contract Drift Gate.
 
 Dieses Gate verhindert Parallelpfade neben dem kanonischen Aurik-Vertrag:
 Import -> Pre-Analysis -> AurikDenker.denke -> Bridge/Exporter-Export.
 """
 
+from __future__ import annotations
 
 import ast
 from pathlib import Path
@@ -21,7 +20,6 @@ _CLI_DEBUG = _ROOT / "cli" / "aurik_debug.py"
 _FRONTEND = _ROOT / "Aurik10" / "ui" / "modern_window.py"
 _BATCH = _ROOT / "batch_processor.py"
 _AUDIO_EXPORTER = _ROOT / "backend" / "core" / "audio_exporter.py"
-_EXPORT_WORKFLOW = _ROOT / "backend" / "core" / "export_workflow.py"
 _AURIK_RESTORE_LEGACY = _ROOT / "backend" / "aurik_restore.py"
 _REST_LEGACY = [
     _ROOT / "backend" / "api" / "rest" / "batch_api.py",
@@ -55,7 +53,6 @@ def test_cli_release_path_uses_full_canonical_contract() -> None:
         "get_aurik_denker_instance": "CLI muss den Denker-Singleton nutzen.",
         "denker.denke(": "CLI muss den Pflicht-Einstieg AurikDenker.denke() nutzen.",
         "export_guard(": "CLI-Export muss vor Schreiboperationen export_guard() nutzen.",
-        "validate_export_quality(": "CLI muss das Bridge-Export-Quality-Gate nutzen.",
         "build_export_quality_gate_payload(": "CLI muss den strukturierten Export-Gate-Payload erzeugen.",
         "get_audio_exporter_class": "CLI muss den AudioExporter als Primaerpfad nutzen.",
         "os.replace(tmp_path, out_path)": "CLI-Fallback muss atomic WAV schreiben.",
@@ -84,7 +81,6 @@ def test_frontend_release_path_uses_bridge_contract() -> None:
         "_bridge_get_aurik_denker_instance": "Frontend muss den Denker-Singleton nutzen.",
         ".denke(": "Frontend muss AurikDenker.denke() nutzen.",
         "_export_guard(": "Frontend-Export muss export_guard nutzen.",
-        "_validate_export_quality(": "Frontend muss das Export-Quality-Gate nutzen.",
         "_build_export_quality_gate_payload": "Frontend muss strukturierten Gate-Payload erzeugen.",
         "_bridge_get_audio_exporter_class": "Frontend muss den Bridge-AudioExporter nutzen.",
     }
@@ -126,7 +122,6 @@ def test_batch_release_path_uses_bridge_contract() -> None:
         "_get_aurik_denker_instance": "Batch muss den Denker-Singleton verwenden.",
         "denker.denke(": "Batch muss den Pflicht-Einstieg AurikDenker.denke() verwenden.",
         "_export_guard(": "Batch-Export muss export_guard() nutzen.",
-        "_validate_export_quality(": "Batch muss das Bridge-Export-Quality-Gate nutzen.",
         "_build_export_quality_gate_payload(": "Batch muss den strukturierten Export-Gate-Payload erzeugen.",
         "_get_audio_exporter_class": "Batch muss den Bridge-AudioExporter einbinden.",
         "os.replace(tmp_path, output_file)": "Batch-Fallback muss atomic WAV schreiben.",
@@ -157,7 +152,11 @@ def test_release_surfaces_share_same_bridge_contract_symbols() -> None:
         "pre_analysis": ("run_pre_analysis", "_bridge_run_pre_analysis", "_run_pre_analysis"),
         "denker": ("get_aurik_denker_instance", "_bridge_get_aurik_denker_instance", "_get_aurik_denker_instance"),
         "export_guard": ("export_guard", "_export_guard", "_export_guard"),
-        "validate_export_quality": ("validate_export_quality", "_validate_export_quality", "_validate_export_quality"),
+        "export_quality": (
+            "build_export_quality_gate_payload",
+            "_build_export_quality_gate_payload",
+            "_build_export_quality_gate_payload",
+        ),
         "audio_exporter": ("get_audio_exporter_class", "_bridge_get_audio_exporter_class", "_get_audio_exporter_class"),
     }
     for contract_name, tokens in canonical_tokens.items():
@@ -165,6 +164,24 @@ def test_release_surfaces_share_same_bridge_contract_symbols() -> None:
             assert token in surfaces[surface_name], (
                 f"{surface_name} fehlt Canonical-Contract-Symbol {contract_name}: {token}"
             )
+
+
+@pytest.mark.normative
+def test_export_payload_includes_acoustic_validation_once(monkeypatch) -> None:
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from backend.api import bridge
+
+    result = SimpleNamespace(metadata={"degradation_status": "ok"})
+    validate = Mock(return_value=(False, ["Hörschutz-Veto"]))
+    monkeypatch.setattr(bridge, "validate_export_quality", validate)
+    gate = bridge.build_export_quality_gate_payload(result)
+    validate.assert_called_once_with(result)
+    assert not gate["passed"]
+    assert gate["degradation_status"] == result.metadata["degradation_status"] == "degraded"
+    assert gate["fail_reason"] == "Hörschutz-Veto"
+    assert gate["user_confidence_summary"]["export_policy"] == "input_or_best_safe_checkpoint"
 
 
 @pytest.mark.normative
@@ -246,16 +263,30 @@ def test_aurik6_restore_legacy_path_is_marked_and_atomic() -> None:
 
 @pytest.mark.normative
 @pytest.mark.timeout(20)
-def test_core_export_workflow_sanitizes_and_writes_atomically() -> None:
-    """Core-Exportworkflow muss final numerisch guard-railed und atomic schreiben."""
-    src = _EXPORT_WORKFLOW.read_text(encoding="utf-8")
+def test_core_export_workflow_sanitizes_and_writes_atomically(tmp_path, monkeypatch) -> None:
+    """Ein Fehler beim Schreiben darf einen vorhandenen Export nicht überschreiben."""
+    import numpy as np
+    import soundfile as sf
 
-    fn_idx = src.index("def export_audio(")
-    guard_idx = src.index("np.nan_to_num", fn_idx)
-    write_idx = src.index("sf.write(tmp_export_path", guard_idx)
-    replace_idx = src.index("os.replace(tmp_export_path, export_path)", write_idx)
+    from backend.core.export_workflow import export_audio
 
-    assert fn_idx < guard_idx < write_idx < replace_idx
+    target = tmp_path / "kontrolle.wav"
+    original = b"vorheriger Export"
+    target.write_bytes(original)
+
+    def interrupted_write(path, data, *args, **kwargs):
+        assert Path(path) != target
+        assert np.isfinite(data).all()
+        Path(path).write_bytes(b"unvollstaendig")
+        raise OSError("simulierter Schreibfehler")
+
+    monkeypatch.setattr(sf, "write", interrupted_write)
+    with pytest.raises(RuntimeError, match="simulierter Schreibfehler"):
+        export_audio(
+            np.array([0.0, float("nan"), 0.1] * 512), 48000, target.stem, format="wav", output_dir=str(tmp_path)
+        )
+    assert list(tmp_path.iterdir()) == [target]
+    assert target.read_bytes() == original
 
 
 @pytest.mark.normative

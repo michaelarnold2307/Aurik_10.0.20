@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_harmonic_context_analyzer.py — §HCA-1 Unit-Tests
 
@@ -9,6 +7,7 @@ Tests for backend/core/harmonic_context_analyzer.py
 import warnings
 
 import numpy as np
+import pytest
 
 
 def _make_sine(freq_hz: float, sr: int = 44100, duration_s: float = 3.0) -> np.ndarray:

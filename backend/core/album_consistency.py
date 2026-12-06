@@ -22,19 +22,19 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _LUFS_MAX_CORRECTION_DB: float = 6.0
-"""Maximale LUFS-Korrektur in dB (positiv/negativ)."""
+# Maximale LUFS-Korrektur in dB (positiv/negativ).
 
 _LUFS_OUTLIER_THRESHOLD_LU: float = 2.0
-"""Schwellwert in LU: Songs außerhalb des Median ± Threshold werden korrigiert."""
+# Schwellwert in LU: Songs außerhalb des Median ± Threshold werden korrigiert.
 
 _MIN_SONGS: int = 3
-"""Mindestanzahl Songs für Album-Analyse."""
+# Mindestanzahl Songs für Album-Analyse.
 
 _TILT_MAX_CORRECTION_DB: float = 3.0
-"""Maximale Tilt-Korrektur in dB."""
+# Maximale Tilt-Korrektur in dB.
 
 _PEAK_SAFETY: float = 0.98
-"""Peak-Safety-Ceiling nach Gain-Korrektur."""
+# Peak-Safety-Ceiling nach Gain-Korrektur.
 
 # ---------------------------------------------------------------------------
 # Dataclasses

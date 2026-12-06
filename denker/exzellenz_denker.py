@@ -117,11 +117,11 @@ _GOAL_THRESHOLDS: dict[str, float] = {
     "balance": 0.65,
     "stimmung": 0.60,  # emotional mood
 }
-"""Zentrale Bestehensgrenzen für alle 15 Musical Goals.
-
-Ein Goal gilt als bestanden wenn sein Score ≥ diesem Wert liegt.
-Ein Goal gilt als risikobehaftet (repair-würdig) wenn sein Score < Wert × 0.85.
-"""
+# Zentrale Bestehensgrenzen für alle 15 Musical Goals.
+#
+# Ein Goal gilt als bestanden wenn sein Score ≥ diesem Wert liegt.
+# Ein Goal gilt als risikobehaftet (repair-würdig) wenn sein Score < Wert × 0.85.
+#
 
 
 @dataclass

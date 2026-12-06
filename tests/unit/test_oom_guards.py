@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit tests for OOM guard hardening paths.
 
 Covers:
@@ -14,10 +10,12 @@ Covers:
 - EnsembleProcessor skip guard for long files
 """
 
+from __future__ import annotations
 
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from backend.core import ml_memory_budget as budget
 from backend.core.adaptive_resource_manager import AdaptiveResourceManager

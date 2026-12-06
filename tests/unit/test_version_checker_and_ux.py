@@ -1,5 +1,3 @@
-import pytest
-
 """Tests for Aurik10/core/version_checker.py — update check logic."""
 
 import json
@@ -7,6 +5,8 @@ import sys
 import threading
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 import scripts.check_version_consistency as vc
 from Aurik10.core.version_checker import (

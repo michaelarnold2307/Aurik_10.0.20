@@ -1,15 +1,13 @@
-from __future__ import annotations
-
-import logging
-
 """tests/unit/test_denker/test_exzellenz_denker.py
 
 Tests für ExzellenzDenker — Excellence-Optimierung + Musical-Goals-Messung.
 Schwerpunkt: Vokal-KI-Zweig (material="vocal") und Nicht-Vokal-Pfad.
 """
 
+from __future__ import annotations
 
 import dataclasses
+import logging
 import math
 import sys
 from unittest.mock import MagicMock, patch

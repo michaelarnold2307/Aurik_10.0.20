@@ -1,8 +1,7 @@
-import pytest
-
 """Unit-Tests: CrosstalkCancellationPhase._compute_crosstalk_profile() (§2.56)."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_62_crosstalk_cancellation import CrosstalkCancellationPhase
 

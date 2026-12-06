@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_noise_profile_learning.py - SOTA-konformes adaptives Noise-Profile-Learning für Aurik 6.0
 Dieses Modul lernt adaptiv ein Noise-Profil für Denoising (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

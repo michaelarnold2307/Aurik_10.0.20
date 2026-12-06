@@ -1,6 +1,6 @@
-import pytest
-
 """Unit tests for phase_33_stereo_width_limiter._compute_width_limiter_profile (§2.56)."""
+
+import pytest
 
 from backend.core.phases.phase_33_stereo_width_limiter import StereoWidthLimiterPhaseV2
 

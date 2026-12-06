@@ -50,9 +50,21 @@ class TestPreAnalysisProgress:
 class TestRunPreAnalysisFlow:
     """End-to-end flow tests with mocked components."""
 
-    def test_sequential_clap_steps(self, monkeypatch):
-        """Era und Genre MÜSSEN sequentiell laufen (shared LAION-CLAP)."""
+    @pytest.mark.parametrize("torch_available", [True, False])
+    def test_sequential_clap_steps(self, monkeypatch, torch_available):
+        """Nativer Erstimport vor den Workern; Era und Genre teilen LAION-CLAP."""
+        import threading
+
         call_order: list[str] = []
+        caller = threading.current_thread()
+
+        def import_runtime(name):
+            assert name == "torch" and threading.current_thread() is caller
+            call_order.append("torch")
+            if not torch_available:
+                raise ModuleNotFoundError("No module named 'torch'", name="torch")
+
+        monkeypatch.setattr("backend.core.pre_analysis.import_module", import_runtime)
 
         class MockEraClassifier:
             def classify(self, audio, sr, transfer_chain=None):
@@ -73,6 +85,9 @@ class TestRunPreAnalysisFlow:
                 return MagicMock(scores={})
 
         def mock_load_symbol(module, name):
+            if module == "plugins.muq_mulan_plugin":
+                call_order.append("muq_mulan")
+                return lambda *args, **kw: None
             if "era_classifier" in module or ("bridge" in module and name == "get_era_classifier_fn"):
                 return lambda: lambda a, s, **kw: MockEraClassifier().classify(a, s)
             if "genre_classifier" in module or ("bridge" in module and name == "get_genre_classifier_fn"):
@@ -109,6 +124,7 @@ class TestRunPreAnalysisFlow:
         )
 
         # Era must come before Genre (sequential CLAP steps)
+        assert call_order[0] == "torch" and "muq_mulan" in call_order
         assert "era" in call_order, f"Era not called. Order: {call_order}"
         assert "genre" in call_order, f"Genre not called. Order: {call_order}"
         era_idx = call_order.index("era")

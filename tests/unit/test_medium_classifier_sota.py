@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """tests/unit/test_medium_classifier_sota.py
 Unit tests for three SOTA improvements to MediumClassifier (Aurik 10.0.0):
 
@@ -10,6 +8,7 @@ Unit tests for three SOTA improvements to MediumClassifier (Aurik 10.0.0):
 All tests use synthetic signals — no real audio files required.
 """
 
+from __future__ import annotations
 
 import math
 

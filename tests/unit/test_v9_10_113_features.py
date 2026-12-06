@@ -1,5 +1,3 @@
-import pytest
-
 """Tests für v10.0.0-Features: Phase-40 Studio-2026-LUFS, Phase-09-Severity-Blend,
 Phase-29-HF-G-Floor, Phase-55-AR-Order.
 
@@ -16,6 +14,8 @@ Abgedeckt:
 """
 
 import inspect
+
+import pytest
 
 # ---------------------------------------------------------------------------
 # Phase 40 — Studio 2026: -14 LUFS unconditional

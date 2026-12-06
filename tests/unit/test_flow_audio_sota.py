@@ -1,5 +1,3 @@
-import pytest
-
 """
 Tests for FlowAudio SOTA Plugin — Conditional Flow Matching Inpainting
 ======================================================================
@@ -26,6 +24,7 @@ Invariants tested:
 import threading
 
 import numpy as np
+import pytest
 
 from plugins.flow_audio_sota import (
     _HOP,

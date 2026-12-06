@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_goosebumps_quality_checker.py — §8.3 GoosebumpsQualityChecker Tests
 ====================================================================================
@@ -13,8 +9,10 @@ artifact penalty, musical goals blending, singleton pattern.
 Minimum: ≥ 35 unit tests (§Checkliste)
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.goosebumps_quality_checker import (
     GoosebumpsQualityChecker,

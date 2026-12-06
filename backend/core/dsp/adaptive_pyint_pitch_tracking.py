@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_pyint_pitch_tracking.py - SOTA-konformes Pitch-Tracking-Modul für Aurik 6.0
 Dieses Modul implementiert adaptives pYIN Pitch Tracking und ist jetzt mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

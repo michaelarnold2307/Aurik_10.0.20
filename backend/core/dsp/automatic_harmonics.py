@@ -1,11 +1,10 @@
-import logging
-
 """
 automatic_harmonics.py - SOTA-konforme automatische Harmonischen-Erzeugung für Aurik 6.0
 
 Dieses Modul erzeugt und optimiert Obertöne/Harmonische (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

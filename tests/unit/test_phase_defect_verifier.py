@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_phase_defect_verifier.py
 PhaseDefectVerifier §7 (Ursache 7: Post-Phase Defekt-Verifikation) Test-Suite
@@ -22,8 +18,10 @@ Tests verify:
   - Edge cases: 0-length audio, 1-sample audio, unknown phase_id
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

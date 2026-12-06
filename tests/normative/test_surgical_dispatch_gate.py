@@ -1,8 +1,9 @@
-import pytest
-
 """§2.59.14 A1-Test: PhaseInterface.surgical_dispatch() — Zeitfenster-Phasenausführung."""
+
 import sys
 from pathlib import Path
+
+import pytest
 
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO))

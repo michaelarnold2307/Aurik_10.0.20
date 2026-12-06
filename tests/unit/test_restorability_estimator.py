@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_restorability_estimator.py — RestorabilityEstimator Test-Suite (≥ 20 Tests)
 Alle Tests synthetisch, kein ML-Modell-Download erforderlich.
@@ -8,6 +6,7 @@ Alle Tests synthetisch, kein ML-Modell-Download erforderlich.
 import math
 
 import numpy as np
+import pytest
 
 SR = 48_000
 np.random.seed(42)

@@ -1,5 +1,3 @@
-from typing import Any
-
 """
 Phase 12: Professional Wow & Flutter Correction v2.0
 =====================================================
@@ -70,11 +68,12 @@ Author: Aurik Professional Team
 Version: 2.0.0 (Professional)
 Date: February 2026
 """
-# pylint: disable=import-outside-toplevel
 
+# pylint: disable=import-outside-toplevel
 import logging
 import os
 import time
+from typing import Any
 
 import numpy as np
 from scipy import signal

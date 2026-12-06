@@ -1,11 +1,9 @@
-from __future__ import annotations
-
-import pytest
-
 """Regression-Tests fuer Phase-12 C3-Notfallpfad."""
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_12_wow_flutter_fix import WowFlutterFix
 

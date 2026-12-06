@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_gp_memory_migration.py — Unit-Tests für das GP-Memory-Migrations-Modul (§6.4).
 
@@ -14,11 +10,14 @@ Prüft:
 - Thread-Sicherheit des Singletons
 """
 
+from __future__ import annotations
 
 import json
 import math
 import pathlib
 import threading
+
+import pytest
 
 from backend.core.gp_memory_migration import (
     GP_MEMORY_SCHEMA_VERSION,

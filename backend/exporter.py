@@ -425,6 +425,10 @@ def validate_export_quality(result: Any) -> tuple[bool, list[str]]:
 
     goals_meta = meta.get("musical_goals", {})
     goal_scores: dict = goals_meta.get("scores", {})
+    if not goal_scores:
+        direct = getattr(result, "musical_goals", None) or getattr(result, "musical_goals_scores", None)
+        if isinstance(direct, dict):
+            goal_scores = direct
     # §09.2 PMGG-Blend-Invariante: adaptive_thresholds aus UV3 _effective_goal_thresholds
     # nutzen (material/era/restorability-adaptiv). Fallback nur wenn nicht vorhanden.
     _adaptive_thresholds: dict = goals_meta.get("thresholds", {}) or {}
@@ -439,7 +443,8 @@ def validate_export_quality(result: Any) -> tuple[bool, list[str]]:
     # Abgeleitet aus Spec §09.2b Material-Bias + §0a Physical-Ceiling — physikalisch erreichbar.
     # Basiert auf: canonical_floor + material_bias, geclippt auf physikalisches Minimum.
     # Getrennt nach material_type (aus Metadaten, Fallback: "unknown" = konservativ).
-    _mat_key = str(meta.get("material_type") or meta.get("primary_material") or "unknown").lower()
+    material = meta.get("material_type") or meta.get("primary_material") or getattr(result, "material", "unknown")
+    _mat_key = str(getattr(material, "value", material)).lower()
     # Ultra-Analog: Shellac, Wax, Wire — physikalisch stark limitiert (§0a, §09.2b)
     _MATERIAL_P1P2_FALLBACK: dict[str, dict[str, float]] = {
         "shellac": {

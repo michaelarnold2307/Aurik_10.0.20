@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 Tests für RecordingProductionKB und Singer-School-Klassifikation (v10.14.x)
 
@@ -13,10 +9,12 @@ Abdeckung:
   - VocalFocusAnalyzer._classify_singer_school: alle Schulen + Fallback
 """
 
+from __future__ import annotations
 
 import gc
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # RecordingProductionKB

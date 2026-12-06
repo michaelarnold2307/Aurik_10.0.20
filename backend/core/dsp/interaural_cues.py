@@ -38,7 +38,7 @@ from typing import cast
 
 import numpy as np
 
-from backend.core.audio_layout import mono_mix, to_channels_first
+from backend.core.audio_layout import mono_mix, normalize_channels_first
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +147,7 @@ def _itd_from_cross_correlation(x: np.ndarray, y: np.ndarray, max_lag: int) -> t
     return lag_f, float(peak)
 
 
-_INTERAURAL_PROFILE_CACHE: dict[tuple[int, str], InterauralCueProfile] = {}
+_INTERAURAL_PROFILE_CACHE: dict[tuple[int, tuple[int, ...], str], InterauralCueProfile] = {}
 _INTERAURAL_PROFILE_CACHE_MAX = 4
 
 
@@ -166,11 +166,13 @@ def compute_interaural_profile(audio: np.ndarray, sr: int) -> InterauralCueProfi
         if arr.ndim == 1:
             return InterauralCueProfile(False, 0.0, 0.0, 1.0, 0.0, 1.0)
         return InterauralCueProfile(False, 0.0, 0.0, 1.0, 0.0, 1.0)
-    _key = (int(sr), hashlib.blake2b(np.ascontiguousarray(arr).tobytes(), digest_size=8).hexdigest())
+    if not arr.size:
+        raise ValueError("Leeres Audio hat kein messbares Interaural-Profil")
+    ch, _ = normalize_channels_first(arr)
+    _key = (int(sr), ch.shape, hashlib.blake2b(ch.tobytes(), digest_size=8).hexdigest())
     _cached = _INTERAURAL_PROFILE_CACHE.get(_key)
     if _cached is not None:
         return _cached
-    ch = to_channels_first(arr)
     if ch.shape[0] < 2:
         mono = mono_mix(ch)
         _prof_mono = InterauralCueProfile(False, 0.0, 0.0, 1.0, 0.0, _corr_coef(mono, mono))
@@ -185,7 +187,7 @@ def compute_interaural_profile(audio: np.ndarray, sr: int) -> InterauralCueProfi
     iacc = abs(iacc)
 
     # ── ITD über Fenster-Median (robust gegen einzelne fehlgetriggerte Fenster) ──
-    win = max(int(round(0.05 * sr)), 256)  # 50 ms Fenster
+    win = min(len(left), max(int(round(0.05 * sr)), 256))  # 50 ms, bei kurzen Ausschnitten das ganze Signal
     hop = max(win // 2, 1)
     # §PERF-R12: Fenster-Preprocessing batched (std-Gate, mean-Subtraktion,
     # Denom-Dots) — je Fenster dieselben Werte wie der alte Loop; der
@@ -248,7 +250,7 @@ def compute_interaural_profile(audio: np.ndarray, sr: int) -> InterauralCueProfi
     return _prof
 
 
-def _store_interaural_profile(key: tuple[int, str], prof: InterauralCueProfile) -> None:
+def _store_interaural_profile(key: tuple[int, tuple[int, ...], str], prof: InterauralCueProfile) -> None:
     """Deckel 4 Einträge (Speicher-Schutz, Content-Adressierung)."""
     if len(_INTERAURAL_PROFILE_CACHE) >= _INTERAURAL_PROFILE_CACHE_MAX:
         del _INTERAURAL_PROFILE_CACHE[next(iter(_INTERAURAL_PROFILE_CACHE))]
@@ -323,7 +325,7 @@ def interaural_cue_integrity(original: np.ndarray, restored: np.ndarray, sr: int
     prof_orig = compute_interaural_profile(original, sr)
     prof_rest = compute_interaural_profile(restored, sr)
 
-    if not prof_rest.is_stereo:
+    if prof_orig.is_stereo and not prof_rest.is_stereo:
         # Mono-Kollaps: alle Cues verloren → maximaler Befund.
         return InterauralIntegrityResult(
             original=prof_orig,

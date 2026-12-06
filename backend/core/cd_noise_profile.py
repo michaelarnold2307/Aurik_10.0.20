@@ -1,11 +1,9 @@
 """
 SOTA CD-Rauschprofil-Generator (§G8 (GEBOTE.md), §G15–§G19, §G30–§G45)
 
-Nicht von einer echten CD-Produktion (1982–2000) unterscheidbar.
-
 Wissenschaftliche Basis:
   Simultaneous masking (Zwicker & Fastl, 1999)
-  Temporal masking (forward 100ms, backward 20ms)
+  Zeitlich lokal begrenzte Cosinus-Blenden
   CD converter noise model (POW-r Type 3 + clock artifacts + 1/f flicker)
 
 Pipeline: NACH allen Phasen, VOR Dithering (§G40).
@@ -17,9 +15,11 @@ Date: 2026-07-13
 
 import hashlib
 import logging
-from typing import Tuple, cast
+from typing import cast
 
 import numpy as np
+
+from backend.core.audio_layout import normalize_channels_first
 
 logger = logging.getLogger(__name__)
 
@@ -29,21 +29,17 @@ _CD_NOISE_MAX_DBFS: float = -85.0
 
 # Masking: scientifically grounded thresholds
 _MASKING_ASSUMED_DB_SPL: float = 100.0  # 0 dBFS = 100 dB SPL
-_MASKING_THRESHOLD_DBFS: float = -45.0  # Global gate: only block very loud signals; ERB gain does per-band masking
+_MASKING_THRESHOLD_DBFS: float = -70.0  # §G44 (GEBOTE.md): 50-ms-RMS
 _SILENCE_THRESHOLD_DBFS: float = -140.0  # true digital black only
 
-# Temporal masking windows
-_FORWARD_MASKING_MS: float = 100.0
-_BACKWARD_MASKING_MS: float = 20.0
-_MIN_CROSSFADE_MS: float = 50.0
-_MAX_CROSSFADE_MS: float = 500.0
+_CROSSFADE_S: float = 0.5
 
 # RMS window
 _RMS_WINDOW_S: float = 0.050
 
 
 def _compute_deterministic_seed(audio: np.ndarray) -> int:
-    flat = np.asarray(audio, dtype=np.float32).ravel()[:4096]
+    flat = np.asarray(audio, dtype=np.float32).flat[:4096]
     digest = hashlib.sha256(flat.tobytes()).digest()
     return int.from_bytes(digest[:8], byteorder="big") % (2**31)
 
@@ -233,76 +229,32 @@ def _generate_sota_cd_noise(
     return cast(np.ndarray, shaped.astype(np.float32))
 
 
-def _compute_masking_envelope(audio_mono: np.ndarray, sr: int) -> np.ndarray:
-    """Berechnet zeitabhängige Maskierungshüllkurve mit adaptivem Crossfade.
+def _compute_masking_envelope(channels: np.ndarray, sr: int) -> np.ndarray:
+    """500-ms-Cosinus nur *innerhalb* leiser Bereiche; laute Kanäle haben Vorrang."""
+    n = channels.shape[-1]
+    window = max(1, round(_RMS_WINDOW_S * sr))
+    hop = max(1, window // 2)
+    eligible = np.zeros((n + hop - 1) // hop, dtype=bool)
+    for i, start in enumerate(range(0, n, hop)):
+        frame = channels[..., start : start + window].astype(np.float64)
+        power = float(np.max(np.mean(frame**2, axis=-1)))
+        db = 10.0 * np.log10(max(power, 1e-30))
+        eligible[i] = _SILENCE_THRESHOLD_DBFS <= db < _MASKING_THRESHOLD_DBFS
 
-    Signal-adaptiver Crossfade (§G41):
-    - Leise → lauter Übergang: kürzerer Fade (Forward-Masking schützt)
-    - Laut → leise Übergang: längerer Fade (Nachhall-Empfindlichkeit)
-    """
-    win_s = int(_RMS_WINDOW_S * sr)
-    hop_s = win_s // 2
-    n_frames = max(1, (len(audio_mono) - win_s) // hop_s + 1)
-
-    rms_db = np.zeros(n_frames, dtype=np.float64)
-    for i in range(n_frames):
-        start = i * hop_s
-        rms = float(np.sqrt(np.mean(audio_mono[start : start + win_s].astype(np.float64) ** 2)))
-        rms_db[i] = 20.0 * np.log10(max(rms, 1e-15))
-
-    # Binary mask: 1 = inject noise (signal below threshold)
-    mask = (rms_db < _MASKING_THRESHOLD_DBFS).astype(np.float64)
-    silence = rms_db < _SILENCE_THRESHOLD_DBFS
-    mask[silence] = 0.0
-
-    # Adaptive crossfade
-    fwd_frames = max(1, int(_FORWARD_MASKING_MS * sr / 1000.0 / hop_s))
-    bwd_frames = max(1, int(_BACKWARD_MASKING_MS * sr / 1000.0 / hop_s))
-    min_fade = max(1, int(_MIN_CROSSFADE_MS * sr / 1000.0 / hop_s))
-    max_fade = max(min_fade + 1, int(_MAX_CROSSFADE_MS * sr / 1000.0 / hop_s))
-
-    if np.any(mask > 0):
-        smoothed = mask.copy()
-        diff = np.diff(np.concatenate([[0.0], smoothed, [0.0]]))
-        starts = np.where(diff > 0.5)[0]
-        ends = np.where(diff < -0.5)[0] - 1
-        for s, e in zip(starts, ends):
-            # Fade-in: adapt to pre-signal energy
-            pre = float(np.mean(rms_db[max(0, s - 8) : s])) if s > 0 else -100.0
-            fade_len = min_fade if pre < -80 else max(min_fade, min(fwd_frames, max_fade))
-            s_fade = max(0, s - fade_len)
-            if s_fade < s:
-                n = s - s_fade
-                curve = 0.5 * (1.0 - np.cos(np.pi * np.arange(n) / n))
-                for j in range(s_fade, s):
-                    if not silence[j]:
-                        smoothed[j] = max(smoothed[j], curve[j - s_fade])
-
-            # Fade-out: adapt to post-signal energy
-            post = float(np.mean(rms_db[e + 1 : min(n_frames, e + 9)])) if e + 1 < n_frames else -100.0
-            fade_len = min_fade if post < -80 else max(min_fade, min(bwd_frames, max_fade))
-            e_fade = min(n_frames - 1, e + fade_len)
-            if e < e_fade:
-                n = e_fade - e
-                curve = 0.5 * (1.0 + np.cos(np.pi * np.arange(n) / n))
-                for j in range(e + 1, e_fade + 1):
-                    if not silence[j]:
-                        smoothed[j] = max(smoothed[j], curve[j - (e + 1)])
-        mask = smoothed
-
-    mask[silence] = 0.0
-
-    # Sample-level envelope
-    envelope = np.zeros(len(audio_mono), dtype=np.float64)
-    for i in range(n_frames):
-        start = i * hop_s
-        end = min(start + hop_s, len(audio_mono))
-        envelope[start:end] = mask[i]
-
-    # §G17 final: zero samples stay zero
-    envelope[np.abs(audio_mono) < 1e-12] = 0.0
-
-    return cast(np.ndarray, envelope)
+    edges = np.flatnonzero(np.diff(eligible, prepend=False, append=False)) * hop
+    envelope: np.ndarray = np.zeros(n, dtype=np.float64)
+    fade_n = max(1, round(_CROSSFADE_S * sr))
+    ramp = 0.5 * (1.0 - np.cos(np.pi * np.arange(min(fade_n, n)) / fade_n))
+    for start, stop in edges.reshape(-1, 2):
+        stop = min(stop, n)
+        region = envelope[start:stop]
+        region[:] = 1.0
+        k = min(fade_n, len(region))
+        if start > 0:
+            region[:k] = ramp[:k]
+        if stop < n:
+            region[-k:] = np.minimum(region[-k:], ramp[:k][::-1])
+    return envelope
 
 
 def _compute_onset_strength(audio: np.ndarray, sr: int) -> float:
@@ -340,114 +292,49 @@ def inject_cd_noise_profile(
 
     Das Rauschprofil wird NUR dort appliziert, wo das menschliche Ohr
     es wahrnimmt — d.h. in leisen Passagen unterhalb -70 dBFS (§G44).
-    Adaptive Crossfades verhindern hörbare Übergänge (§G41).
+    Cosinus-Blenden liegen innerhalb der leisen Passagen (§G41 (GEBOTE.md)).
     Position: NACH Pipeline, VOR Dithering (§G40).
     """
     arr = np.asarray(audio, dtype=np.float32)
-    if arr.ndim > 2:
-        return audio
-
-    peak = float(np.max(np.abs(arr)))
-    if peak < 1e-10:
+    channels, transposed = normalize_channels_first(arr)
+    if sr <= 0 or channels.ndim != 2 or channels.shape[0] not in (1, 2):
+        raise ValueError(f"CD-Rauschprofil erwartet Mono/Stereo und positive Abtastrate: {arr.shape}, {sr}")
+    if not np.isfinite(channels).all():
+        raise ValueError("CD-Rauschprofil: nicht endliches Eingangssignal")
+    if channels.shape[-1] == 0:
         return audio
 
     if seed is None:
-        seed = _compute_deterministic_seed(arr)
-    rng = np.random.default_rng(seed)
+        seed = _compute_deterministic_seed(channels.T)
+    n = channels.shape[-1]
+    envelope = _compute_masking_envelope(channels, sr)
+    if not np.any(envelope):
+        logger.info("CD-Noise [%s/%d-bit]: active: 0/%d (0.0%%) — keine freigegebene Passage", mode, bit_depth, n)
+        return audio
 
-    is_stereo = arr.ndim == 2 and arr.shape[1] == 2
-    orig_shape = arr.shape
-
-    if is_stereo:
-        left, right = arr[:, 0].copy(), arr[:, 1].copy()
-        mono = (left.astype(np.float64) + right.astype(np.float64)) * 0.5
-    else:
-        mono = arr.ravel().astype(np.float64)
-        left = arr.ravel()
-
-    # Step 1: Time-domain masking envelope (§G44)
-    envelope = _compute_masking_envelope(mono, sr)
-    # §G56: Noise floor continuity — enforce minimum floor even in loud sections.
-    # Without this, the noise floor jumps 20 dB between loud and quiet sections,
-    # creating audible "noise gate" artifacts. A -6 dB residual prevents this
-    # (was -20 dB = 20 dB modulation; -6 dB = only 6 dB modulation, below JND).
-    _NOISE_FLOOR_FLOOR_DB = 6.0  # -6 dB below CD noise → -102 dBFS, unhörbare Modulation
-    _min_env = 10.0 ** (-_NOISE_FLOOR_FLOOR_DB / 20.0)  # ~0.5 at -6 dB
-    envelope = np.maximum(envelope, _min_env)
-    # §G17: Re-apply digital black enforcement after minimum floor
-    envelope[np.abs(mono) < 1e-12] = 0.0
-    active_samples = int(np.sum(envelope > 0.01))
-
-    # Step 2: ERB band gain — per-frequency masking (§G15 (copilot-instructions.md), §G44)
-    # §G43: 24-bit noise (-114 dBFS) is below human hearing threshold.
-    # ERB masking would suppress it entirely. Instead, apply uniform
-    # converter noise floor (authentic 24-bit ADC behavior).
     noise_db = _CD_NOISE_FLOOR_DBFS_16BIT if bit_depth <= 16 else _CD_NOISE_FLOOR_DBFS_24BIT
-    try:
+    result = channels.copy()
+    for i, channel in enumerate(channels):
+        channel_seed = seed if i == 0 else seed ^ 0x5A5A5A5A5A5A5A5A
+        noise = _generate_sota_cd_noise(n, sr, bit_depth, np.random.default_rng(channel_seed))
         if bit_depth <= 16:
-            erb_gain = _compute_sliding_erb_gain(mono, sr, noise_db)  # §G57
-        else:
-            # 24-bit: uniform noise floor — authentic converter behavior
-            erb_gain = np.ones(1025, dtype=np.float64)
-    except Exception:
-        erb_gain = np.ones(1025, dtype=np.float64)
+            noise = _apply_erb_gain_to_noise(noise, _compute_sliding_erb_gain(channel, sr, noise_db))
+        active = (envelope > 0.0) & (np.abs(channel) >= 1e-12)
+        result[i, active] = np.clip(channel[active] + noise[active] * envelope[active], -1.0, 1.0)
 
-    # Step 3: Generate CD noise + apply ERB gain (§G30: L/R uncorrelated)
-    if is_stereo:
-        sl, sr_seed = seed, seed ^ 0x5A5A5A5A5A5A5A5A
-        nl = _generate_sota_cd_noise(len(mono), sr, bit_depth, np.random.default_rng(sl))
-        nr = _generate_sota_cd_noise(len(mono), sr, bit_depth, np.random.default_rng(sr_seed))
-        nl = _apply_erb_gain_to_noise(nl, erb_gain)
-        nr = _apply_erb_gain_to_noise(nr, erb_gain)
-        rl = left.astype(np.float64) + nl.astype(np.float64) * envelope
-        rr = right.astype(np.float64) + nr.astype(np.float64) * envelope
-        result = np.stack([rl, rr], axis=1)
-    else:
-        noise = _generate_sota_cd_noise(len(mono), sr, bit_depth, rng)
-        noise = _apply_erb_gain_to_noise(noise, erb_gain)
-        rm = left.astype(np.float64) + noise.astype(np.float64) * envelope
-        result = rm.reshape(orig_shape)
-
-    result = np.clip(result, -1.0, 1.0)
-
-    # §G41: Onset verification — auto-correct if needed
-    onset = _compute_onset_strength(result.ravel(), sr)
+    residual = result - channels
+    active_samples = int(np.count_nonzero(np.any(residual != 0.0, axis=0)))
+    onset = max(_compute_onset_strength(delta, sr) for delta in residual)
     if onset > 0.1:
-        logger.info(
-            "CD-Rauschprofil SOTA: Onset=%.3f überschreitet 0.1 — widening crossfade (§G41, §V26).",
+        logger.warning(
+            "CD-Rauschprofil: Onset des hinzugefügten Profils %.3f > 0.1 trotz 500-ms-Blende (§G41 (GEBOTE.md))",
             onset,
         )
-        # Widen crossfade and recompute with longer fades
-        global _FORWARD_MASKING_MS, _BACKWARD_MASKING_MS
-        _orig_fwd, _orig_bwd = _FORWARD_MASKING_MS, _BACKWARD_MASKING_MS
-        try:
-            _FORWARD_MASKING_MS *= 2.0
-            _BACKWARD_MASKING_MS *= 2.0
-            envelope = _compute_masking_envelope(mono, sr)
-            envelope = np.maximum(envelope, _min_env)  # §G56
-            envelope[np.abs(mono) < 1e-12] = 0.0  # §G17
-            active_samples = int(np.sum(envelope > 0.01))
-            # Re-apply noise with wider envelope
-            if is_stereo:
-                rl = left.astype(np.float64) + nl.astype(np.float64) * envelope
-                rr = right.astype(np.float64) + nr.astype(np.float64) * envelope
-                result = np.stack([rl, rr], axis=1)
-            else:
-                rm = left.astype(np.float64) + noise.astype(np.float64) * envelope
-                result = rm.reshape(orig_shape)
-            result = np.clip(result, -1.0, 1.0)
-            onset = _compute_onset_strength(result.ravel(), sr)
-            logger.info(
-                "CD-Rauschprofil SOTA: korrigierter Onset=%.3f (target <0.1).",
-                onset,
-            )
-        finally:
-            _FORWARD_MASKING_MS, _BACKWARD_MASKING_MS = _orig_fwd, _orig_bwd
 
     # §G39: Monitoring
     snr_before = _compute_snr_db(arr)
     snr_after = _compute_snr_db(result)
-    diff_max = float(np.max(np.abs(result.ravel()[: len(arr.ravel())] - arr.ravel())))
+    diff_max = float(np.max(np.abs(residual)))
     noise_peak_db = 20.0 * np.log10(max(diff_max, 1e-15))
 
     logger.info(
@@ -458,14 +345,14 @@ def inject_cd_noise_profile(
         snr_before,
         snr_after,
         active_samples,
-        len(mono),
-        100.0 * active_samples / max(len(mono), 1),
+        n,
+        100.0 * active_samples / n,
         noise_peak_db,
         onset,
         seed,
     )
 
-    return result.astype(np.float32)  # type: ignore[no-any-return]
+    return (result.T if transposed else result).reshape(arr.shape)
 
 
 def _compute_snr_db(audio: np.ndarray) -> float:

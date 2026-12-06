@@ -1,18 +1,20 @@
 """Dither-Messung (report-only) — §V5 / §III.8 (copilot-instructions.md), D-K3-134.
 
-Misst die im Repo vorhandenen Dither-Kerne bei 16 bit gegen TPDF und gegen nacktes Runden:
+Misst die im Repo vorhandenen Dither-Kerne bei 16 bit (und optional 24 bit) gegen TPDF und gegen nacktes Runden:
 
 * Gesamtfehler (Ausgang − Eingang nach Rundung): RMS in dBFS sowie A-bewertet und ATH-gewichtet
   (Terhardt-Näherung der Ruhehörschwelle), jeweils relativ zu „TPDF + Rundung“.
 * Kleinsignal-Gain eines 0,3-LSB-Sinus (1,0 = linear, nacktes Runden = 0): ob der Dither Sub-LSB-Anteile
   (Ausklänge, Hallfahnen) linearisiert.
 
-Die Schwellen des Norm-Vorschlags N4 (Gain ≥ 0,9; ATH-gewichtet ≤ TPDF) werden hier NICHT erzwungen —
-das Skript belegt nur die Zahlen (Beleg-Bericht `docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md`).
+Die 24-bit-Messung ist die offene §III.8-Zusage („24-bit: ≥ 14 dB unter TPDF“) — die Zahlen werden hier
+belegt, nicht erzwungen (Beleg-Bericht `docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md`).
+Die Schwellen des Norm-Vorschlags N4 (Gain ≥ 0,9; ATH-gewichtet ≤ TPDF) werden ebenfalls NICHT erzwungen.
 
 Nutzung:
-  python scripts/dither_abnahme_messung.py            # Tabelle
-  python scripts/dither_abnahme_messung.py --json     # Maschinen-Ausgabe
+  python scripts/dither_abnahme_messung.py                     # Tabelle (16 bit)
+  python scripts/dither_abnahme_messung.py --bit-depth 24      # §III.8-Messung
+  python scripts/dither_abnahme_messung.py --json              # Maschinen-Ausgabe
 """
 
 from __future__ import annotations
@@ -30,8 +32,7 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
-BIT_DEPTH = 16
-LSB = 2.0 / 2**BIT_DEPTH
+DEFAULT_BIT_DEPTH = 16
 SMALL_SIGNAL_LSB = 0.3
 # §G5 (copilot-instructions.md): feste Seeds, lokale Generatoren
 _SIGNAL_SEED = 3
@@ -41,28 +42,49 @@ _KERNEL_SEED = 7
 Kernel = Callable[[np.ndarray, int], np.ndarray]
 
 
-def _tpdf(x: np.ndarray, sample_rate: int) -> np.ndarray:
-    rng = np.random.default_rng(_TPDF_SEED)
-    noise = (rng.random(len(x)) + rng.random(len(x)) - 1.0) * LSB
-    return x + noise.astype(np.float32)
+def _lsb(bit_depth: int) -> float:
+    return 2.0 / 2**bit_depth
 
 
-def _kernels() -> dict[str, Kernel]:
-    kernels: dict[str, Kernel] = {"TPDF (Referenz)": _tpdf, "nur Rundung (kein Dither)": lambda x, sr: x}
+def _tpdf_factory(bit_depth: int) -> Kernel:
+    def _tpdf(x: np.ndarray, sample_rate: int) -> np.ndarray:
+        rng = np.random.default_rng(_TPDF_SEED)
+        noise = (rng.random(len(x)) + rng.random(len(x)) - 1.0) * _lsb(bit_depth)
+        return x + noise.astype(np.float32)
+
+    return _tpdf
+
+
+def _kernels(bit_depth: int) -> dict[str, Kernel]:
+    kernels: dict[str, Kernel] = {
+        "TPDF (Referenz)": _tpdf_factory(bit_depth),
+        "nur Rundung (kein Dither)": lambda x, sr: x,
+    }
     try:
         from backend.core.dsp.powr_dither import apply_powr_dither
 
         def _powr(x: np.ndarray, sample_rate: int) -> np.ndarray:
-            return np.asarray(apply_powr_dither(x, sample_rate, bit_depth=BIT_DEPTH, seed=_KERNEL_SEED))
+            return np.asarray(apply_powr_dither(x, sample_rate, bit_depth=bit_depth, seed=_KERNEL_SEED))
 
         kernels["AudioExporter: powr_dither.apply_powr_dither"] = _powr
     except Exception as exc:
         logger.warning("§V6 (copilot-instructions.md) powr_dither nicht importierbar (%s) — Kern nicht gemessen", exc)
     try:
+        from backend.core.dsp.powr_dither import apply_powr_dither_feedback
+
+        def _powr_fb(x: np.ndarray, sample_rate: int) -> np.ndarray:
+            return np.asarray(apply_powr_dither_feedback(x, sample_rate, bit_depth=bit_depth, seed=_KERNEL_SEED))
+
+        kernels["N4-Kern: powr_dither.apply_powr_dither_feedback (research)"] = _powr_fb
+    except Exception as exc:
+        logger.warning(
+            "§V6 (copilot-instructions.md) powr_dither_feedback nicht importierbar (%s) — Kern nicht gemessen", exc
+        )
+    try:
         from backend.exporter import apply_dither
 
         def _fir(x: np.ndarray, sample_rate: int) -> np.ndarray:
-            return np.asarray(apply_dither(x, bit_depth=BIT_DEPTH, seed=_KERNEL_SEED))
+            return np.asarray(apply_dither(x, bit_depth=bit_depth, seed=_KERNEL_SEED))
 
         kernels["exporter.py: apply_dither (FIR)"] = _fir
     except Exception as exc:
@@ -72,9 +94,14 @@ def _kernels() -> dict[str, Kernel]:
     return kernels
 
 
-def _quantize(y: np.ndarray) -> np.ndarray:
-    """16 bit wie libsndfile (×32767, gerundet), zurück auf ±1.0."""
-    return np.rint(np.clip(y.astype(np.float64) * 32767.0, -32768.0, 32767.0)) / 32767.0
+def _quantize(y: np.ndarray, bit_depth: int) -> np.ndarray:
+    """Integer-Quantisierung wie libsndfile (×max, gerundet), zurück auf ±1.0.
+
+    16 bit = ×32767 (kanonische Skala der registrierten 16-bit-Messung,
+    `2026-12-04_sota_pfad_inventur_runde2.md`), 24 bit = ×8388607.
+    """
+    full_scale = float(2 ** (bit_depth - 1) - 1)
+    return np.rint(np.clip(y.astype(np.float64) * full_scale, -full_scale, full_scale)) / full_scale
 
 
 def _ath_db_spl(freq_hz: np.ndarray) -> np.ndarray:
@@ -111,19 +138,20 @@ def _music_surrogate(n: int, sample_rate: int) -> np.ndarray:
     return sig.astype(np.float32)
 
 
-def _small_signal_gain(kernel: Kernel, sample_rate: int, seconds: float) -> float:
+def _small_signal_gain(kernel: Kernel, sample_rate: int, seconds: float, bit_depth: int) -> float:
+    full_scale = float(2 ** (bit_depth - 1) - 1)
     n = np.arange(int(sample_rate * max(seconds, 1.0)))
     ref = np.sin(2 * np.pi * 1000.0 * n / sample_rate)
-    sig = (SMALL_SIGNAL_LSB / 32767.0 * ref).astype(np.float32)
-    out_lsb = _quantize(kernel(sig, sample_rate)) * 32767.0
+    sig = (SMALL_SIGNAL_LSB / full_scale * ref).astype(np.float32)
+    out_lsb = _quantize(kernel(sig, sample_rate), bit_depth) * full_scale
     return float(np.dot(out_lsb - out_lsb.mean(), ref) / np.dot(ref, ref) / SMALL_SIGNAL_LSB)
 
 
-def measure(seconds: float = 20.0, sample_rate: int = 48000) -> dict[str, Any]:
+def measure(seconds: float = 20.0, sample_rate: int = 48000, bit_depth: int = DEFAULT_BIT_DEPTH) -> dict[str, Any]:
     """Misst alle verfügbaren Kerne; Rückgabe ist JSON-serialisierbar."""
     x = _music_surrogate(int(seconds * sample_rate), sample_rate)
-    kernels = _kernels()
-    errors = {name: _quantize(k(x, sample_rate)) - x.astype(np.float64) for name, k in kernels.items()}
+    kernels = _kernels(bit_depth)
+    errors = {name: _quantize(k(x, sample_rate), bit_depth) - x.astype(np.float64) for name, k in kernels.items()}
     ref_a = _weighted_level_db(errors["TPDF (Referenz)"], sample_rate, "a")
     ref_ath = _weighted_level_db(errors["TPDF (Referenz)"], sample_rate, "ath")
     rows: dict[str, dict[str, float]] = {}
@@ -132,9 +160,9 @@ def measure(seconds: float = 20.0, sample_rate: int = 48000) -> dict[str, Any]:
             "error_rms_dbfs": float(20.0 * np.log10(max(float(err.std()), 1e-12))),
             "error_a_weighted_vs_tpdf_db": _weighted_level_db(err, sample_rate, "a") - ref_a,
             "error_ath_weighted_vs_tpdf_db": _weighted_level_db(err, sample_rate, "ath") - ref_ath,
-            "small_signal_gain": _small_signal_gain(kernels[name], sample_rate, seconds),
+            "small_signal_gain": _small_signal_gain(kernels[name], sample_rate, seconds, bit_depth),
         }
-    return {"bit_depth": BIT_DEPTH, "sample_rate": sample_rate, "seconds": seconds, "kernels": rows}
+    return {"bit_depth": bit_depth, "sample_rate": sample_rate, "seconds": seconds, "kernels": rows}
 
 
 def _format_table(result: dict[str, Any]) -> str:
@@ -151,10 +179,13 @@ def _format_table(result: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Dither-Kerne gegen TPDF messen (report-only, D-K3-134)")
     parser.add_argument("--seconds", type=float, default=20.0, help="Länge des Messsignals in Sekunden")
+    parser.add_argument(
+        "--bit-depth", type=int, default=DEFAULT_BIT_DEPTH, choices=(16, 24), help="Bit-Tiefe (16 oder 24)"
+    )
     parser.add_argument("--json", action="store_true", help="Maschinen-Ausgabe")
     args = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT))
-    result = measure(seconds=args.seconds)
+    result = measure(seconds=args.seconds, bit_depth=args.bit_depth)
     sys.stdout.write((json.dumps(result, indent=2, ensure_ascii=False) if args.json else _format_table(result)) + "\n")
     return 0
 

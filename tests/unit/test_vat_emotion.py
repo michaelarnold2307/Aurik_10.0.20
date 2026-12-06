@@ -1,5 +1,3 @@
-import pytest
-
 """Tests für _VATEmotionEstimator — Valence-Arousal-Tension-Modell (§V45).
 
 Abdeckung:
@@ -12,6 +10,7 @@ Abdeckung:
 """
 
 import numpy as np
+import pytest
 
 SR = 48000
 

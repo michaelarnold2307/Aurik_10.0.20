@@ -1,5 +1,3 @@
-import pytest
-
 """Phase 24 short-context STFT safety tests.
 
 Ensures tonal/atonal repair paths stay stable for short before/after windows
@@ -7,6 +5,7 @@ and do not hit scipy noverlap/nperseg errors.
 """
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_24_dropout_repair import DropoutRepairPhase
 

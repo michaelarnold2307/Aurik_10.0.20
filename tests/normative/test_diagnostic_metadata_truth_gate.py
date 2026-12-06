@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """[RELEASE_MUST] Diagnose-Metadaten-Wahrheit (Spec 07 §8.7, Spec 02 §2.2.3a).
 
 Zwei maschinell prüfbare Regeln:
@@ -16,6 +14,8 @@ Zwei maschinell prüfbare Regeln:
 Der Wächter hat einen Selbsttest (er MUSS an einem synthetischen Verstoß
 auslösen), damit er nicht stillschweigend wirkungslos wird.
 """
+
+from __future__ import annotations
 
 import ast
 from pathlib import Path

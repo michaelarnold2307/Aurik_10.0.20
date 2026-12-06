@@ -1,5 +1,3 @@
-import pytest
-
 """
 §Spec04 Wall-Time-Budget: Non-Exempt-Only Tracking — Regressions-Test
 
@@ -19,6 +17,7 @@ Non-Exempt-Phasen → exempt Phasen verbrauchen das Budget nicht.
 import time
 
 import numpy as np
+import pytest
 
 # ── Minimal-Stub Klassen damit UV3 importierbar ist ────────────────────────
 

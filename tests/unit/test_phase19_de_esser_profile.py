@@ -1,8 +1,7 @@
-import pytest
-
 """Unit tests for phase_19_de_esser._compute_de_esser_profile (§2.56)."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_19_de_esser import DeEsserPhase
 

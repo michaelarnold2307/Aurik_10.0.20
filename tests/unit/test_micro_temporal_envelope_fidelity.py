@@ -1,15 +1,13 @@
-import logging
-
-import pytest
-
 """Tests for Micro-Temporal Envelope Fidelity (MTEF) module.
 
 Tests: ≥ 35 — Abdeckung: measure, morph, envelope, scales, edge-cases, mono, stereo, singleton
 """
 
+import logging
 import threading
 
 import numpy as np
+import pytest
 
 from backend.core.micro_temporal_envelope_fidelity import (
     MTEFResult,

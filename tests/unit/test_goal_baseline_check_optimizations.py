@@ -1,5 +1,3 @@
-import pytest
-
 """Tests für §GOAL_BASELINE_CHECK Optimierungen v10.14.
 
 Prio 1: FC-SECONDARY — Sekundärphasen-Injection für below-floor Goals in FeedbackChain
@@ -9,6 +7,7 @@ Prio 4: Kurzaudio-Guard — _fast_goal_snapshot nutzt bei N < 4×fft_n nur 1 Seg
 """
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # Prio 3: Trigger-Margin 0.95 → 0.97

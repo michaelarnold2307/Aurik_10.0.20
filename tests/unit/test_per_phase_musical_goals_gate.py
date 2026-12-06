@@ -286,36 +286,22 @@ class TestPMGGAudioQuality:
         assert out.shape == audio_sf.shape
         assert np.isfinite(out).all()
 
-    def test_18c_run_phase_upmixes_mono_output_for_stereo_input(self):
-        """_run_phase must avoid broadcast failures when phase emits mono from stereo input."""
-        from backend.core.per_phase_musical_goals_gate import PerPhaseMusicalGoalsGate
+    @pytest.mark.parametrize("channel_loss", [True, False])
+    def test_shape_loss_rejected_without_repair_claim(self, gate, audio_1s, channel_loss):
+        from backend.core.phases.phase_interface import PhaseResult
 
-        n = SR
-        t = np.linspace(0.0, 1.0, n, endpoint=False, dtype=np.float32)
-        audio_cf = np.stack(
-            [
-                0.35 * np.sin(2 * np.pi * 260 * t),
-                0.33 * np.sin(2 * np.pi * 390 * t),
-            ],
-            axis=0,
-        ).astype(np.float32)  # (2, N)
+        audio = np.stack((audio_1s, -audio_1s)) if channel_loss else audio_1s
 
-        class _MockProcessPhaseMono:
-            def process(self, audio, **kwargs):
-                # Simulate a phase that collapses to mono.
-                x = np.asarray(audio, dtype=np.float32)
-                return np.mean(x, axis=0)
+        class CollapsingPhase:
+            def process(self, x, **kwargs):
+                return PhaseResult(audio=x[0] if channel_loss else x[:2], resolved_defects={"imd": 0.0})
 
-            def get_metadata(self):
-                import types
-
-                m = types.SimpleNamespace()
-                m.phase_id = "phase_29_tape_hiss_reduction"
-                return m
-
-        out = PerPhaseMusicalGoalsGate()._run_phase(_MockProcessPhaseMono(), audio_cf, 0.5)
-        assert out.shape == audio_cf.shape
-        assert np.isfinite(out).all()
+        gate.reset()
+        out, _, entry = gate.wrap_phase(CollapsingPhase(), audio, SR, phase_id="phase_63_intermodulation_reduction")
+        np.testing.assert_array_equal(out, audio)
+        assert entry.metadata["pmgg_decision_class"] == "reject"
+        assert entry.strength_used == 0.0 and not entry.metadata.get("resolved_defects")
+        assert gate._rollback_count == 1
 
     def test_18d_run_phase_safe_fallback_on_exception(self):
         """Bei Phase-Exception muss _run_phase NaN-safe/clip-safe fallbacken."""

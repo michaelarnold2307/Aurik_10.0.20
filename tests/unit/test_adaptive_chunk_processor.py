@@ -1,14 +1,12 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für backend/core/adaptive_chunk_processor.py — §7.6 Severity-adaptive Chunks.
 
 ≥ 20 Tests: Chunk-Größen, Crossfade, Stereo, NaN-Guard, Silence, Edge-Cases.
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.adaptive_chunk_processor import (
     CHUNK_HIGH_SEV_S,

@@ -1,18 +1,16 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für core/goal_applicability_filter.py — Spec §2.32.
 
 ≥ 25 Unit-Tests: Shape/Bounds, NaN-Safety, Edge-Cases, Invarianten.
 """
 
+from __future__ import annotations
 
 import math
 import threading
 from typing import Any
 
 import numpy as np
+import pytest
 
 np.random.seed(42)  # §5.4 Reproduzierbarkeit
 

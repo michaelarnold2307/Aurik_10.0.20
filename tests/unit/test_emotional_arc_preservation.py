@@ -1,19 +1,16 @@
-from __future__ import annotations
-
-import logging
-
-import pytest
-
 """Unit-Tests für core/emotional_arc_preservation.py — EmotionalArcPreservationMetric.
 
 Spec §8.2 Punkt 12: Emotionaler Dynamik-Bogen, Arousal/Valence Pearson, Klimax-Erhalt.
 ≥ 20 Tests.
 """
 
+from __future__ import annotations
 
+import logging
 import math
 
 import numpy as np
+import pytest
 
 from backend.core.emotional_arc_preservation import (
     EmotionalArcPreservationMetric,

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Tests für literaturbasierte DSP-Algorithmen in Aurik 10.0.0.
 
 Bedeckt:
@@ -9,6 +7,7 @@ Bedeckt:
     (Siedenburg & Dörfler 2013, JASA)
 """
 
+from __future__ import annotations
 
 import numpy as np
 import pytest

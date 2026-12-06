@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Tests für backend/api/bridge_pipeline.py — Pipeline Health State + Trace (§v10).
 
 Prüft:
@@ -12,6 +10,8 @@ Prüft:
 - Restoration Bericht (§v10.996): get_restoration_bericht gibt Dict zurück
 - Repair Plan Consent (§v10.992): get_repair_plan_consent gibt Dict zurück
 """
+
+from __future__ import annotations
 
 import importlib
 

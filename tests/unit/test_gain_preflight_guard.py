@@ -1,5 +1,3 @@
-import pytest
-
 """Tests for preventive Pegelexplosion protection.
 
 §2.45a-II v10 — soft-knee sigmoid gate in apply_musical_gain_envelope.
@@ -8,6 +6,7 @@ UV3._musical_gain_envelope delegation to canonical function.
 """
 
 import numpy as np
+import pytest
 
 from backend.core.audio_utils import apply_musical_gain_envelope, check_gain_safety
 

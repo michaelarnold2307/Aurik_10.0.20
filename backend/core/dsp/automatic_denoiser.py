@@ -1,10 +1,9 @@
-import logging
-
 """
 automatic_denoiser.py - SOTA-konformer automatischer Denoiser für Aurik 6.0
 Dieses Modul entfernt Rauschen automatisch aus Audiosignalen (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 
 import numpy as np

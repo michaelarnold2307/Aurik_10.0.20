@@ -7,8 +7,10 @@ Pinnt die Register-Entscheidungen in `.github/SOTA_DEFICIT_REGISTER.md` samt Bel
   nur mit existierendem Beleg-Pfad (Register-Kriterium WP-0).
 - D-K0-8: echter Daten-Blocker mit benanntem Beschaffungs-/Trainingspfad — kein
   Schein-Abschluss (§V7 (copilot-instructions.md): kein Rollout ohne A/B).
-- D-K1-5: der zitierte A1-Gate-Beleg trägt `gate_passed: true`; die verbleibende
-  Schranke ist menschlich (Hör-Sign-off), nicht technisch.
+- D-K1-5: seit 2026-12-03 **geschlossen** — das gehärtete Retrain besteht das
+  KP7-HF-Gate (`2026-12-03_kp7_hf_gate.json`, `gate_passed: true`, Untergrenze
+  1,02 + referenzbasierte Plausibilitäts-Obergrenze); die verbleibende
+  Schranke ist menschlich (Hör-Sign-off, +17-dB-HF-Boost-Risiko), nicht technisch.
 - D-K1-3: Verdrahtung hinter `use_material_crnn` dokumentiert (Commit 28f2947d),
   Aktivierung menschlich-gated über §4-Verfahren (`scripts/flag_freigabe.py`).
 
@@ -25,7 +27,7 @@ from scripts.sota_deficit_gate import REGISTER, audit, parse_register
 
 _ROOT = Path(__file__).resolve().parents[2]
 _K0_C_REPORT = _ROOT / "docs" / "reports" / "current" / "2026-10-30_k0_signoff_paket.md"
-_KP7_GATE_JSON = _ROOT / "docs" / "reports" / "current" / "2026-10-27_kp7_hf_gate_v2.json"
+_KP7_GATE_JSON = _ROOT / "docs" / "reports" / "current" / "2026-12-03_kp7_hf_gate.json"
 _WOHLKLANG = _ROOT / ".github" / "WOHLKLANG_CLAIMS.md"
 
 
@@ -69,10 +71,10 @@ def test_dk0_8_bleibt_datenblocker_mit_beschaffungs_und_trainingspfad() -> None:
 
 
 def test_dk1_5_a1_gatebeleg_im_json_ist_gepint() -> None:
-    """D-K1-5: der zitierte Gate-Beleg trägt gate_passed=true und die Kalibrierung (0,73-Reproduktion)."""
+    """D-K1-5: der zitierte Gate-Beleg (2026-12-03) trägt gate_passed=true und die Kalibrierung (0,73-Reproduktion)."""
     entry = _entries()["D-K1-5"]
-    assert entry.status == "in-arbeit"
-    assert "2026-10-27_kp7_hf_gate_v2.json" in entry.beleg
+    assert entry.status == "geschlossen"
+    assert "2026-12-03" in entry.beleg
     data = json.loads(_KP7_GATE_JSON.read_text(encoding="utf-8"))
     assert data["summary"]["gate_passed"] is True
     assert data["summary"]["gate_threshold_linear"] == 1.02

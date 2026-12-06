@@ -38,6 +38,145 @@ def _coerce_list_any(raw: Any) -> list[Any]:
     return list(raw) if isinstance(raw, list) else []
 
 
+def _defect_audibility_evidence(meta: dict[str, Any]) -> dict[str, Any] | None:
+    report = meta.get("defect_residual_audibility")
+    if not isinstance(report, dict):
+        report = meta.get("audibility_gate")
+    return dict(report) if isinstance(report, dict) else None
+
+
+def _export_level_dbfs(audio: np.ndarray) -> float:
+    """§2.45a: Über laute Frames mitteln, ohne gegenphasige Kanäle auszulöschen."""
+    from backend.core.audio_layout import to_samples_first
+
+    frames = to_samples_first(np.asarray(audio))
+    if not frames.size:
+        return float("nan")
+    gated_power = total_power = 0.0
+    gated_samples = 0
+    for start in range(0, len(frames), 2048):
+        block = frames[start : start + 2048].astype(np.float64, copy=False)
+        power = float(np.sum(block * block))
+        if not np.isfinite(power):
+            return float("nan")
+        total_power += power
+        if power / block.size + 1e-12 > 1e-5:  # −50 dBFS
+            gated_power += power
+            gated_samples += block.size
+    mean_power = gated_power / gated_samples if gated_samples else total_power / frames.size
+    return float(10.0 * np.log10(mean_power + 1e-12))
+
+
+def _compute_export_signal_signature(audio: np.ndarray, sr: int) -> dict[str, float]:
+    """Berechnet die Signalmerkmale des materialadaptiven Exportprofils."""
+    from backend.core.audio_layout import to_samples_first
+
+    arr = np.nan_to_num(np.asarray(audio, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+    arr = to_samples_first(arr)
+    if len(arr) < 128:
+        return {"crest_db": 0.0, "hf_ratio": 0.0, "transient_ratio": 0.0, "micro_dynamic_db": 0.0}
+
+    arr64 = arr.reshape(len(arr), -1).astype(np.float64, copy=False)
+    peak = float(np.max(np.abs(arr64)) + 1e-12)
+    rms = float(np.sqrt(np.mean(arr64 * arr64) + 1e-12))
+    crest_db = float(20.0 * np.log10(max(peak / max(rms, 1e-8), 1e-8)))
+    n_fft = min(16384, len(arr64))
+    hf_ratio = 0.0
+    if n_fft >= 512:
+        spectrum = np.abs(np.fft.rfft(arr64[:n_fft] * np.hanning(n_fft)[:, None], axis=0)) ** 2
+        freqs = np.fft.rfftfreq(n_fft, d=1.0 / max(sr, 1))
+        hf_ratio = float(np.clip(np.sum(spectrum[freqs >= 6000.0]) / (np.sum(spectrum) + 1e-12), 0.0, 1.0))
+
+    delta = np.diff(arr64, axis=0, prepend=arr64[:1])
+    diff = np.sqrt(np.mean(delta * delta, axis=1))
+    transient_thr = max(float(np.percentile(diff, 99.0)), 1e-6)
+    frame_rms_db = []
+    for start in range(0, len(arr64) - 2048 + 1, 2048):
+        chunk = arr64[start : start + 2048]
+        frame_rms_db.append(10.0 * np.log10(np.mean(chunk * chunk) + 1e-12))
+    micro_dynamic_db = np.percentile(frame_rms_db, 95) - np.percentile(frame_rms_db, 5) if frame_rms_db else 0.0
+    return {
+        "crest_db": float(np.clip(crest_db, 0.0, 40.0)),
+        "hf_ratio": hf_ratio,
+        "transient_ratio": float(np.mean(diff > transient_thr)),
+        "micro_dynamic_db": float(np.clip(micro_dynamic_db, 0.0, 60.0)),
+    }
+
+
+def _compute_export_gate_adjustment(
+    material_key: str, signal_signature: dict[str, float], result_obj: object
+) -> tuple[float, float, str]:
+    historical = {"wax_cylinder", "shellac", "wire_recording", "lacquer_disc", "vinyl", "tape", "reel_tape", "cassette"}
+    modern = {"cd_digital", "dat", "lossless", "aac", "mp3_high", "streaming"}
+    risk = 0.24 if material_key in historical else 0.0
+    if signal_signature["crest_db"] >= 18.0:
+        risk += 0.12
+    if signal_signature["transient_ratio"] >= 0.01:
+        risk += 0.12
+    if signal_signature["micro_dynamic_db"] >= 14.0:
+        risk += 0.08
+    if signal_signature["hf_ratio"] <= 0.02 and material_key in historical:
+        risk += 0.06
+    notes = _coerce_dict_str_any(getattr(result_obj, "stage_notes", None))
+    profile = _coerce_dict_str_any(notes.get("exzellenz_recovery_profile"))
+    risk = float(np.clip(risk + float(profile.get("preserve_signal") or 0.0) * 0.20, 0.0, 1.0))
+    if material_key in modern and risk <= 0.15:
+        return 0.02, -0.4, f"modern_stable(risk={risk:.2f})"
+    if risk >= 0.45:
+        return -0.03, 0.8, f"fragile_or_transient_risk(risk={risk:.2f})"
+    return 0.0, 0.0, f"neutral(risk={risk:.2f})"
+
+
+# §2.54: Diagnostischer QE-Referenzwert und zulässiger Pegelabfall in dB.
+_EXPORT_REFERENCES = {
+    "mp3_low": (0.33, 5.0),
+    "mp3_high": (0.40, 4.0),
+    "aac": (0.38, 4.0),
+    "streaming": (0.38, 4.0),
+    "shellac": (0.35, 5.5),
+    "wax_cylinder": (0.32, 6.0),
+    "wire_recording": (0.34, 6.0),
+    "cassette": (0.38, 4.5),
+    "tape": (0.42, 4.5),
+    "reel_tape": (0.42, 4.0),
+    "vinyl": (0.45, 3.5),
+    "lacquer_disc": (0.42, 4.0),
+    "minidisc": (0.45, 3.5),
+    "cd_digital": (0.55, 2.5),
+    "dat": (0.55, 2.5),
+    "lossless": (0.55, 2.5),
+}
+
+
+def _export_context_with_measurement(result: object, reference_audio: np.ndarray | None, sr: int) -> dict[str, Any]:
+    raw_meta = getattr(result, "metadata", None)
+    meta = _coerce_dict_str_any(raw_meta)
+    if reference_audio is None:
+        return meta
+    restored = np.asarray(getattr(result, "audio", result))
+    material = getattr(result, "material", None) or getattr(result, "material_type", "")
+    key = str(getattr(material, "value", material) or "").lower().rsplit(".", 1)[-1]
+    signature = _compute_export_signal_signature(restored, sr)
+    qe_delta, level_delta, profile = _compute_export_gate_adjustment(key, signature, result)
+    qe, level = _EXPORT_REFERENCES.get(key, (0.45, 4.0))
+    drop = _export_level_dbfs(reference_audio) - _export_level_dbfs(restored)
+    logger.info("Ausgabe-Gate-Profil: %s · Material=%s · Pegelabfall=%.2f dB", profile, key, drop)
+    measured = {
+        "export_gate_profile": profile,
+        "export_gate_material": key,
+        "export_gate_level_drop_db": drop if np.isfinite(drop) else None,
+        "export_gate_signal_signature": signature,
+        "export_gate_thresholds": {
+            "quality_estimate": float(np.clip(qe + qe_delta, 0.25, 0.70)),
+            "level_drop_db": float(np.clip(level + level_delta, 1.5, 8.5)),
+        },
+    }
+    meta.update(measured)
+    if isinstance(raw_meta, dict):
+        raw_meta.update(measured)
+    return meta
+
+
 # ---------------------------------------------------------------------------
 # Export-Guard (PFLICHT vor jedem sf.write / AudioExporter.export)
 # ---------------------------------------------------------------------------
@@ -150,9 +289,8 @@ def validate_export_quality(result: object) -> tuple[bool, list[str]]:
 
         return _veq(result)  # type: ignore[no-any-return]
     except Exception as exc:
-        # §0c: Bridge-Ausfall degradiert statt blockiert — kein Hardstop.
         logger.warning("validieren_Ausgabe_quality nicht verfuegbar -> §0c degraded: %s", exc)
-        return True, ["Bridge-Export-Gate nicht verfügbar — Export erfolgt degraded (§0c)"]
+        return False, ["Bridge-Export-Gate nicht verfügbar — Export erfolgt degraded (§0c)"]
 
 
 # ---------------------------------------------------------------------------
@@ -160,55 +298,80 @@ def validate_export_quality(result: object) -> tuple[bool, list[str]]:
 # ---------------------------------------------------------------------------
 
 
-def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
+def _resolve_export_gate_outcome(
+    result: object,
+    validation: tuple[bool, list[str]],
+    meta: dict[str, Any],
+    fail_reasons: list[Any],
+    fqf: dict[str, Any],
+) -> tuple[bool, list[str], str, str]:
+    """§0c: Ein vorgelagertes OK kann ein späteres Export-Veto nicht aufheben."""
+    passed, warnings = validation
+    status = str(meta.get("degradation_status") or "").strip().lower()
+    reason = str(meta.get("fail_reason") or "")
+    typed_status = getattr(result, "degradation_status", None)
+    if status in {"", "ok"} and isinstance(typed_status, str):
+        status = typed_status.strip().lower()
+    typed_reason = getattr(result, "fail_reason", None)
+    if not reason and isinstance(typed_reason, str):
+        reason = typed_reason
+    drop = meta.get("export_gate_level_drop_db")
+    limit = _coerce_dict_str_any(meta.get("export_gate_thresholds")).get("level_drop_db")
+    if "export_gate_level_drop_db" in meta and (not isinstance(drop, (int, float)) or not np.isfinite(drop)):
+        warnings = [*warnings, "KRITISCH: Pegelprüfung nicht möglich — leeres oder nicht endliches Audio"]
+        passed = False
+    elif isinstance(drop, (int, float)) and isinstance(limit, (int, float)) and drop > limit:
+        warnings = [*warnings, f"KRITISCH: Pegelabfall={drop:.2f}dB>{limit:.1f}dB"]
+        passed = False
+    floor = str(fqf.get("status") or "").strip().lower()
+    floor_failed = bool(fqf.get("triggered")) and floor in {"recovered", "degraded", "failed", "fail"}
+    if not reason and fail_reasons:
+        first = fail_reasons[0]
+        reason = str(first.get("error_code") or "QUALITY_GATE_FAILED") if isinstance(first, dict) else str(first)
+    if not passed and not reason and warnings:
+        reason = next((warning for warning in warnings if warning.startswith("KRITISCH:")), warnings[0])
+    if floor_failed and not reason:
+        reason = str(fqf.get("reason") or "fallback_quality_floor_triggered")
+
+    if status in {"", "ok", "recovered"}:
+        if not passed or (floor_failed and floor != "recovered"):
+            status = "degraded"
+        elif floor_failed or status == "recovered":
+            status = "recovered"
+        elif fail_reasons:
+            status = "degraded"
+        else:
+            status = status or "ok"
+    passed = passed and status == "ok"
+    if not passed and reason and reason not in warnings:
+        warnings = [reason, *warnings]
+    return passed, warnings, status, reason
+
+
+def build_export_quality_gate_payload(
+    result: object, *, reference_audio: np.ndarray | None = None, sr: int = 48000
+) -> dict[str, Any]:
     """Erstellt export_workflow-compatible quality_gate payload from a result object.
 
     This is the canonical bridge-side payload builder used by frontend/CLI callers
     before calling ``backend.core.export_workflow.export_audio``.
     """
-    passed, warnings = validate_export_quality(result)
-    meta_raw = getattr(result, "metadata", None)
-    meta: dict[str, Any] = _coerce_dict_str_any(meta_raw)
+    meta = _export_context_with_measurement(result, reference_audio, sr)
 
     fail_reasons: list[Any] = _coerce_list_any(meta.get("fail_reasons"))
-    primary_fail_reason = str(meta.get("fail_reason", "") or "")
-    degradation_status = str(meta.get("degradation_status", "") or "")
     fqf = _coerce_dict_str_any(meta.get("fallback_quality_floor"))
+    passed, warnings, degradation_status, primary_fail_reason = _resolve_export_gate_outcome(
+        result, validate_export_quality(result), meta, fail_reasons, fqf
+    )
     _export_gate_thresholds_raw = meta.get("export_gate_thresholds")
     export_gate_thresholds = _coerce_dict_str_any(_export_gate_thresholds_raw)
     _export_gate_signal_signature_raw = meta.get("export_gate_signal_signature")
     export_gate_signal_signature = _coerce_dict_str_any(_export_gate_signal_signature_raw)
+    audibility_report = _defect_audibility_evidence(meta)
 
-    _degradation_norm = degradation_status.strip().lower()
-    _has_structured_gate_issue = _degradation_norm not in {"", "ok"} or bool(fail_reasons)
-    if _has_structured_gate_issue:
-        passed = False
-
-    fqf_triggered = bool(fqf.get("triggered", False))
     fqf_status = str(fqf.get("status", "")).strip().lower()
     fqf_attempts_raw = fqf.get("attempts", 0)
     fqf_attempts = int(fqf_attempts_raw) if isinstance(fqf_attempts_raw, (int, float)) else 0
-
-    # Deterministic coupling: if fallback floor indicates recovered/degraded, do not
-    # emit a contradictory passed=True payload.
-    if fqf_triggered and fqf_status in {"recovered", "degraded", "failed", "fail"}:
-        passed = False
-        if not primary_fail_reason:
-            primary_fail_reason = str(
-                fqf.get("reason", "fallback_quality_floor_triggered") or "fallback_quality_floor_triggered"
-            )
-        if not degradation_status:
-            degradation_status = "recovered" if fqf_status == "recovered" else "degraded"
-
-    if not primary_fail_reason and fail_reasons:
-        first = fail_reasons[0]
-        if isinstance(first, dict):
-            primary_fail_reason = str(first.get("error_code", "QUALITY_GATE_FAILED") or "QUALITY_GATE_FAILED")
-    if not passed and not primary_fail_reason and warnings:
-        primary_fail_reason = str(warnings[0])
-
-    if not degradation_status:
-        degradation_status = "ok" if passed else "degraded"
 
     # §D-K3-105: derselbe EINE Ableitungspfad wie der kanonische Builder
     # (`build_export_quality_gate_payload` in bridge.py) — kein zweites Regelwerk
@@ -253,7 +416,7 @@ def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
         go_nogo_verdict = _verdict.as_dict()
         if _verdict.verdict == "NO_GO":
             passed = False
-            degradation_status = "degraded" if degradation_status in {"", "ok"} else degradation_status
+            degradation_status = "degraded" if degradation_status in {"", "ok", "recovered"} else degradation_status
             _first_reason = _verdict.reasons[0] if _verdict.reasons else "go_nogo_no_go"
             if not primary_fail_reason:
                 primary_fail_reason = f"go_nogo:{_first_reason}"
@@ -423,6 +586,14 @@ def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
             "quality_estimate": _qe_threshold,
             "level_drop_db": float(export_gate_thresholds.get("level_drop_db", 0.0) or 0.0),
         },
+        "measured_level_drop_db": (
+            float(meta["export_gate_level_drop_db"])
+            if isinstance(meta.get("export_gate_level_drop_db"), (int, float))
+            and np.isfinite(meta["export_gate_level_drop_db"])
+            else None
+        ),
+        "defect_residual_audibility": audibility_report,
+        "audibility_evidence_status": str((audibility_report or {}).get("evidence_state", "not_provided")),
         "thresholds_source": str(_export_gate_thresholds_source),
         "signal_signature": {
             "crest_db": float(export_gate_signal_signature.get("crest_db", 0.0) or 0.0),
@@ -494,8 +665,8 @@ def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
     try:
         meta_obj = getattr(result, "metadata", None)
         if isinstance(meta_obj, dict):
-            meta_obj.setdefault("fail_reason", primary_fail_reason)
-            meta_obj.setdefault("degradation_status", degradation_status)
+            meta_obj["fail_reason"] = primary_fail_reason
+            meta_obj["degradation_status"] = degradation_status
             if fail_reasons and not isinstance(meta_obj.get("fail_reasons"), list):
                 meta_obj["fail_reasons"] = list(fail_reasons)
             meta_obj["quality_gate_payload"] = payload

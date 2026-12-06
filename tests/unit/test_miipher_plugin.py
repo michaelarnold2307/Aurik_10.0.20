@@ -1,11 +1,10 @@
-import pytest
-
 """Unit tests for the productive MIIPHER vocal SOTA adapter."""
 
 import types
 from typing import Any, cast
 
 import numpy as np
+import pytest
 
 
 def _patch_vocal_guards(monkeypatch) -> None:

@@ -1,5 +1,3 @@
-import logging
-
 """
 automatic_declipper_ultra_low_latency.py - KI-gestützter automatischer Ultra-Low-Latency-Declipper für Aurik 6.0
 
@@ -7,6 +5,7 @@ automatic_declipper_ultra_low_latency.py - KI-gestützter automatischer Ultra-Lo
 Dieses Modul entfernt Clipping-Artefakte automatisch mit extrem niedriger Latenz (KI-Stub, jetzt SOTA-konform mit DSPContract und Auditierbarkeit).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

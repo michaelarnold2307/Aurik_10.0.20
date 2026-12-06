@@ -1,5 +1,3 @@
-import logging
-
 """
 automatic_declipper_streaming.py - KI-gestützter automatischer Streaming-Declipper für Aurik 6.0
 
@@ -7,6 +5,7 @@ automatic_declipper_streaming.py - KI-gestützter automatischer Streaming-Declip
 Dieses Modul entfernt Clipping-Artefakte automatisch im Streaming-Kontext (KI-Stub, jetzt SOTA-konform mit DSPContract und Auditierbarkeit).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

@@ -1,10 +1,9 @@
-import pytest
-
 """
 Test für Shape-Matching zwischen Stereo/Mono Arrays (DeepFilterNet Broadcasting-Fix)
 """
 
 import numpy as np
+import pytest
 
 
 @pytest.mark.unit

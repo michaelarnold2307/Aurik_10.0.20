@@ -1,8 +1,7 @@
-import pytest
-
 """Unit-Tests: SpectralBandGapRepairPhase._compute_band_gap_profile() (§2.56)."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_56_spectral_band_gap_repair import (
     SpectralBandGapRepairPhase,

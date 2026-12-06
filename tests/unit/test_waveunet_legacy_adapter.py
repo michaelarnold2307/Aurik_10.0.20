@@ -1,8 +1,7 @@
-import pytest
-
 """Unit tests for WaveUNet legacy adapter routing."""
 
 import numpy as np
+import pytest
 
 
 def _audio(sr: int = 48000, duration: float = 0.2) -> np.ndarray:

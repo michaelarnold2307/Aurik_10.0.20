@@ -1,5 +1,3 @@
-import logging
-
 """
 automatic_declipper_voice.py - KI-gestützter automatischer Voice-Declipper für Aurik 6.0
 
@@ -7,6 +5,7 @@ automatic_declipper_voice.py - KI-gestützter automatischer Voice-Declipper für
 Dieses Modul entfernt Clipping-Artefakte automatisch aus Sprachsignalen (KI-Stub, jetzt SOTA-konform mit DSPContract und Auditierbarkeit).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

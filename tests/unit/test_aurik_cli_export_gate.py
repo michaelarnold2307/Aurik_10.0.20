@@ -1,16 +1,14 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für adaptive Export-Gate-Profile in cli/aurik_cli.py."""
 
+from __future__ import annotations
 
 import math
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
-from cli.aurik_cli import (
+from backend.api.bridge_export import (
     _compute_export_gate_adjustment,
     _compute_export_signal_signature,
 )
@@ -29,6 +27,14 @@ def test_export_signal_signature_returns_finite_metrics() -> None:
     for key in ("crest_db", "hf_ratio", "transient_ratio", "micro_dynamic_db"):
         assert key in sig
         assert math.isfinite(float(sig[key]))
+
+
+def test_export_signature_preserves_opposite_polarity_stereo():
+    mono = _sine(freq=8500.0)
+    stereo = np.column_stack((mono, -mono))
+    expected = _compute_export_signal_signature(mono, SR)
+    for layout in (stereo, stereo.T):
+        assert _compute_export_signal_signature(layout, SR) == pytest.approx(expected)
 
 
 def test_export_gate_adjustment_relaxes_for_fragile_risk() -> None:
@@ -107,7 +113,7 @@ def test_cli_verbose_does_not_change_audio_before_export(monkeypatch, tmp_path) 
 
     def capture_export(_result, _path, restored, _reference, _logger, **_kwargs):
         exported.append(restored.copy())
-        return True, [], {}
+        return _path, {"passed": True, "warnings": []}
 
     monkeypatch.setattr(aurik_cli, "_export_audio_frontend_parity", capture_export)
     for verbose in (False, True):
@@ -115,6 +121,85 @@ def test_cli_verbose_does_not_change_audio_before_export(monkeypatch, tmp_path) 
 
     np.testing.assert_array_equal(exported[0], exported[1])
     np.testing.assert_array_equal(exported[0], audio)
+
+
+@pytest.mark.parametrize(
+    "case,outcome",
+    [
+        ("normal", "ok"),
+        ("restorer", "critical_degraded"),
+        ("exception", "degraded"),
+        ("level_drop", "degraded"),
+        ("nonfinite", "degraded"),
+    ],
+)
+def test_json_and_written_export_agree(monkeypatch, tmp_path, capsys, case, outcome):
+    import json
+    import sys
+
+    import soundfile as sf
+
+    from cli import aurik_cli
+
+    audio = 0.2 * _sine()
+    source = tmp_path / "input.wav"
+    target = tmp_path / ("safe.caf" if outcome == "ok" else "safe.flac")
+    sf.write(source, audio, SR, subtype="FLOAT")
+    if outcome == "ok":
+        write = sf.write
+
+        def without_caf(*args, **kwargs):
+            if kwargs.get("format") == "CAF":
+                raise RuntimeError("CAF nicht verfügbar")
+            return write(*args, **kwargs)
+
+        monkeypatch.setattr(sf, "write", without_caf)
+    cause = {"stage": "restaurierung", "exc_msg": "Kein Restorer verfügbar"}
+    result = SimpleNamespace(
+        audio=audio * 0.1 if case == "level_drop" else audio,
+        quality_estimate=0.65,
+        phases_executed=[],
+        material="vinyl",
+        metadata={
+            "degradation_status": "critical_degraded",
+            "fail_reason": "critical_stage_failure:restaurierung",
+            "fail_reasons": [cause],
+        }
+        if outcome == "critical_degraded"
+        else {},
+    )
+
+    def restore(*args, **kwargs):
+        if case == "exception":
+            raise RuntimeError("Restaurierung nicht verfügbar")
+        if case == "nonfinite":
+            result.audio = audio.copy()
+            result.audio[123] = np.nan
+        return result
+
+    monkeypatch.setattr(aurik_cli, "run_pre_analysis", lambda **kwargs: object())
+    monkeypatch.setattr(aurik_cli, "get_aurik_denker_instance", lambda: SimpleNamespace(denke=restore))
+    monkeypatch.setattr(sys, "argv", ["aurik_cli", "--input", str(source), "--output", str(target), "-q", "--json"])
+    aurik_cli.main()
+    message = json.loads(capsys.readouterr().out)
+    expected = target.with_suffix(".aiff") if outcome == "ok" else target
+    assert message["output"] == str(expected)
+    stored = json.loads((tmp_path / (expected.name + ".export_metrics.json")).read_text())["processing_metadata"]
+    assert message["status"] == stored["quality_gate_degradation_status"] == outcome
+    assert message["quality_gate_passed"] is (outcome == "ok")
+    assert stored["quality_gate_passed"] == str(message["quality_gate_passed"])
+    assert message["fail_reason"] == stored["quality_gate_fail_reason"]
+    if outcome == "critical_degraded":
+        assert message["fail_reasons"] == json.loads(stored["quality_gate_fail_reasons"]) == [cause]
+    elif case == "exception":
+        assert message["fail_reason"] == "Restaurierung nicht verfügbar"
+    elif case == "level_drop":
+        assert "Pegelabfall=20.00dB" in message["fail_reason"]
+        assert float(stored["quality_gate_measured_level_drop_db"]) == pytest.approx(20.0)
+    elif case == "nonfinite":
+        assert "Pegelprüfung" in message["fail_reason"]
+    exported, sr = sf.read(message["output"])
+    assert sr == SR and exported.shape == audio.shape and np.isfinite(exported).all()
 
 
 @pytest.mark.parametrize("vqi,hotspots,expected_sr", [(0.8, 0, 48000), (1.0, 2, 48000), (1.0, 0, 44100)])
@@ -133,14 +218,19 @@ def test_cli_export_uses_gui_downsampling_guard_and_polyphase(
 
         def export(self, data, sr, _path, **kwargs):
             captured.update(audio=data.copy(), sr=sr, reference=kwargs["reference_audio"])
+            return _path
 
     monkeypatch.setattr(aurik_cli, "get_audio_exporter_class", lambda: FakeExporter)
     monkeypatch.setattr(aurik_cli, "export_guard", lambda x: x.copy())
-    monkeypatch.setattr(aurik_cli, "validate_export_quality", lambda _result: (True, []))
     monkeypatch.setattr(
         aurik_cli,
         "build_export_quality_gate_payload",
-        lambda _result: {"musiclover": {"vocal_integrity": {"vqi": vqi}, "temporal_risk": {"hotspot_count": hotspots}}},
+        lambda _result, **_kwargs: {
+            "passed": True,
+            "warnings": [],
+            "degradation_status": "ok",
+            "musiclover": {"vocal_integrity": {"vqi": vqi}, "temporal_risk": {"hotspot_count": hotspots}},
+        },
     )
     result = SimpleNamespace(audio=audio.copy(), metadata={})
     aurik_cli._export_audio_frontend_parity(
@@ -166,14 +256,19 @@ def test_cli_export_resamples_before_stereo_softening(monkeypatch, tmp_path) -> 
 
         def export(self, data, _sr, _path, **_kwargs):
             captured["audio"] = data.copy()
+            return _path
 
     monkeypatch.setattr(aurik_cli, "get_audio_exporter_class", lambda: FakeExporter)
     monkeypatch.setattr(aurik_cli, "export_guard", lambda x: x.copy())
-    monkeypatch.setattr(aurik_cli, "validate_export_quality", lambda _result: (True, []))
     monkeypatch.setattr(
         aurik_cli,
         "build_export_quality_gate_payload",
-        lambda _result: {"musiclover": {"stereo_integrity": {"mono_compatibility_warning": True}}},
+        lambda _result, **_kwargs: {
+            "passed": True,
+            "warnings": [],
+            "degradation_status": "ok",
+            "musiclover": {"stereo_integrity": {"mono_compatibility_warning": True}},
+        },
     )
     aurik_cli._export_audio_frontend_parity(
         SimpleNamespace(audio=audio.copy(), metadata={}),

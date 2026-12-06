@@ -1,16 +1,16 @@
-import logging
-
 """
 ai_chain_recommendation.py - Adaptive Chain Recommendation (AI) für Aurik 6.0
 
 Dieses Modul schlägt automatisch die optimale DSP-Kette für ein Audiosignal vor (Stub).
 """
 
-"""
-chain_recommendation.py - Adaptive Chain Recommendation (AI) für Aurik 6.0
+import logging
 
-SOTA-konforme DSP-Kettenempfehlung mit DSPContract und Auditierbarkeit.
-"""
+#
+# chain_recommendation.py - Adaptive Chain Recommendation (AI) für Aurik 6.0
+#
+# SOTA-konforme DSP-Kettenempfehlung mit DSPContract und Auditierbarkeit.
+#
 from dataclasses import asdict, dataclass
 from typing import Any
 

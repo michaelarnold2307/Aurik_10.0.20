@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für temporale locations in DefectScanner (§C — Aurik v10.0.0).
 
 ≥ 17 Unit-Tests: synthetische Signale, kein echtes Audio, np.random.seed(42).
@@ -14,11 +10,13 @@ Prüft zeitliche Verortung aller location-fähigen Detektoren:
 sowie Konsistenz zwischen Severity und locations bei global/segmentalen Detektoren.
 """
 
+from __future__ import annotations
 
 import math
 from typing import TYPE_CHECKING
 
 import numpy as np
+import pytest
 
 if TYPE_CHECKING:
     from backend.core.defect_scanner import DefectScanner

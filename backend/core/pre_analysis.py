@@ -465,6 +465,15 @@ def run_pre_analysis(
     _step_fns["muq_mulan"] = _run_muq_mulan
 
     if _step_fns:
+        # MuQ und CLAP dürfen die native RPC-Registrierung nicht während eines
+        # parallelen Torch-Erstimports anstoßen. Keine Modell- oder GPU-Initialisierung.
+        try:
+            import_module("torch")
+        except ModuleNotFoundError as exc:
+            if exc.name != "torch":
+                raise
+            logger.warning("Voranalyse ohne PyTorch: ONNX-/DSP-Ersatzpfade werden verwendet (%s)", exc)
+
         _total_steps = len(_step_fns)
         _done_steps = 0
         # §G5 (copilot-instructions.md): CLAP-Thread und Pool-Thread zählten

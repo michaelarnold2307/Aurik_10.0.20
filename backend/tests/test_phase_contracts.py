@@ -162,6 +162,17 @@ class TestPhaseContractGuard:
         with pytest.raises(TypeError, match="expected PhaseResult"):
             guard_phase_output("not_a_phaseresult", np.zeros(100), "test")
 
+    def test_rounding_repairs_only_missing_tail_and_preserves_metadata(self):
+        from backend.core.phase_contract_guard import guard_phase_output
+        from backend.core.phases.phase_interface import PhaseResult
+
+        dry = np.stack((np.full(512, 0.5, np.float32), np.full(512, -0.25, np.float32)), axis=1)
+        result = PhaseResult(audio=(dry[:-64] * 0.5).T, resolved_defects={"imd": 0.1})
+        aligned = guard_phase_output(result, dry, "phase_test")
+        np.testing.assert_array_equal(aligned.audio[:-64], dry[:-64] * 0.5)
+        np.testing.assert_array_equal(aligned.audio[-64:], dry[-64:])
+        assert aligned.resolved_defects == {"imd": 0.1}
+
 
 # ── OneTakeExport Contract ──────────────────────────────────────
 

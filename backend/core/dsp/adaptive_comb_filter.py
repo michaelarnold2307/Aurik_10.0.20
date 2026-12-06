@@ -1,10 +1,9 @@
-import logging
-
 """
 Adaptive Comb Filter DSP-Modul für Aurik 6.0 (SOTA-Maximum)
 Adaptiver Kammfilter für Brumm-/Tonalstörungen (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

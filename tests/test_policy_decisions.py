@@ -1,5 +1,3 @@
-import pytest
-
 """
 Policy-Engine Decision Logic Test
 ==================================
@@ -13,6 +11,8 @@ This validates the BRAIN of the system - the decision logic.
 import logging
 import sys
 from typing import Any
+
+import pytest
 
 from policy.ml_policy_engine import (
     CANONICAL_INSTRUMENTAL_NR_ROUTE,

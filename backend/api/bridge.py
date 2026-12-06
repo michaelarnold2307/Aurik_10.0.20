@@ -609,7 +609,7 @@ def _export_gate_kontext(
 ) -> dict[str, Any]:
     """Liefert Profil, Material, Signal-Erhalt und deren Herkunft für einen Gate-Payload.
 
-    Reihenfolge ist bewusst: ein vom CLI berechneter Gate-Kontext gewinnt immer
+    Reihenfolge ist bewusst: ein am Export gemessener Gate-Kontext gewinnt immer
     (er trägt die Material-/Signatur-Risikorechnung), sonst gilt die abgeleitete
     Regel. ``*_source`` macht "gemessen" von "abgeleitet" unterscheidbar, und
     ein fehlender Schwellenwert bleibt ``absent`` statt als 0.0 gelesen zu werden.
@@ -1276,58 +1276,38 @@ def validate_export_quality(result: object) -> tuple[bool, list[str]]:
         return False, ["Bridge-Export-Gate nicht verfügbar (fail-closed)"]
 
 
-def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
+def build_export_quality_gate_payload(
+    result: object, *, reference_audio: np.ndarray | None = None, sr: int = 48000
+) -> dict[str, Any]:
     """Erstellt export_workflow-compatible quality_gate payload from a result object.
 
     This is the canonical bridge-side payload builder used by frontend/CLI callers
     before calling ``backend.core.export_workflow.export_audio``.
     """
-    passed, warnings = validate_export_quality(result)
-    meta_raw = getattr(result, "metadata", None)
-    meta: dict[str, Any] = _coerce_dict_str_any(meta_raw)
+    from .bridge_export import (
+        _defect_audibility_evidence,
+        _export_context_with_measurement,
+        _resolve_export_gate_outcome,
+    )
+
+    meta = _export_context_with_measurement(result, reference_audio, sr)
 
     fail_reasons: list[Any] = _coerce_list_any(meta.get("fail_reasons"))
-    primary_fail_reason = str(meta.get("fail_reason", "") or "")
-    degradation_status = str(meta.get("degradation_status", "") or "")
     fqf = _coerce_dict_str_any(meta.get("fallback_quality_floor"))
+    passed, warnings, degradation_status, primary_fail_reason = _resolve_export_gate_outcome(
+        result, validate_export_quality(result), meta, fail_reasons, fqf
+    )
     _export_gate_thresholds_raw = meta.get("export_gate_thresholds")
     export_gate_thresholds = _coerce_dict_str_any(_export_gate_thresholds_raw)
     _export_gate_signal_signature_raw = meta.get("export_gate_signal_signature")
     export_gate_signal_signature = _coerce_dict_str_any(_export_gate_signal_signature_raw)
+    audibility_report = _defect_audibility_evidence(meta)
 
-    _degradation_norm = degradation_status.strip().lower()
-    _has_structured_gate_issue = _degradation_norm not in {"", "ok"} or bool(fail_reasons)
-    if _has_structured_gate_issue:
-        passed = False
-
-    fqf_triggered = bool(fqf.get("triggered", False))
     fqf_status = str(fqf.get("status", "")).strip().lower()
     fqf_attempts_raw = fqf.get("attempts", 0)
     fqf_attempts = int(fqf_attempts_raw) if isinstance(fqf_attempts_raw, (int, float)) else 0
 
-    # Deterministic coupling: if fallback floor indicates recovered/degraded, do not
-    # emit a contradictory passed=True payload.
-    if fqf_triggered and fqf_status in {"recovered", "degraded", "failed", "fail"}:
-        passed = False
-        if not primary_fail_reason:
-            primary_fail_reason = str(
-                fqf.get("reason", "fallback_quality_floor_triggered") or "fallback_quality_floor_triggered"
-            )
-        if not degradation_status:
-            degradation_status = "recovered" if fqf_status == "recovered" else "degraded"
-
-    if not primary_fail_reason and fail_reasons:
-        first = fail_reasons[0]
-        if isinstance(first, dict):
-            primary_fail_reason = str(first.get("error_code", "QUALITY_GATE_FAILED") or "QUALITY_GATE_FAILED")
-    if not passed and not primary_fail_reason and warnings:
-        primary_fail_reason = str(warnings[0])
-
-    if not degradation_status:
-        degradation_status = "ok" if passed else "degraded"
-
-    # §D-K3-105: Profil/Material/Signal-Erhalt aus der EINEN Ableitung — der
-    # CLI-Pfad liefert seinen Gate-Kontext über die Metadaten, GUI/Batch nicht.
+    # D-K3-105: Ohne Audio-Paar bleiben gemessene und abgeleitete Angaben unterscheidbar.
     _stage_notes_export: dict[str, Any] = _coerce_dict_str_any(getattr(result, "stage_notes", None))
     try:
         _gate_degradation = normalize_pipeline_health_state(degradation_status).value
@@ -1461,6 +1441,14 @@ def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
             "quality_estimate": _qe_threshold,
             "level_drop_db": float(export_gate_thresholds.get("level_drop_db", 0.0) or 0.0),
         },
+        "measured_level_drop_db": (
+            float(meta["export_gate_level_drop_db"])
+            if isinstance(meta.get("export_gate_level_drop_db"), (int, float))
+            and np.isfinite(meta["export_gate_level_drop_db"])
+            else None
+        ),
+        "defect_residual_audibility": audibility_report,
+        "audibility_evidence_status": str((audibility_report or {}).get("evidence_state", "not_provided")),
         "thresholds_source": str(_export_gate_thresholds_source),
         "signal_signature": {
             "crest_db": float(export_gate_signal_signature.get("crest_db", 0.0) or 0.0),
@@ -1544,8 +1532,8 @@ def build_export_quality_gate_payload(result: object) -> dict[str, Any]:
     try:
         meta_obj = getattr(result, "metadata", None)
         if isinstance(meta_obj, dict):
-            meta_obj.setdefault("fail_reason", primary_fail_reason)
-            meta_obj.setdefault("degradation_status", degradation_status)
+            meta_obj["fail_reason"] = primary_fail_reason
+            meta_obj["degradation_status"] = degradation_status
             if fail_reasons and not isinstance(meta_obj.get("fail_reasons"), list):
                 meta_obj["fail_reasons"] = list(fail_reasons)
             meta_obj["quality_gate_payload"] = payload

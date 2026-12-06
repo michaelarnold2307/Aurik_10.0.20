@@ -1,5 +1,3 @@
-import logging
-
 """
 
 automatic_declipper_legacy.py - SOTA-konformer Legacy-Declipper für Aurik 6.0
@@ -8,6 +6,7 @@ SOTA-konformer Legacy-Declipper für Aurik 6.0
 Dieses Modul ist mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

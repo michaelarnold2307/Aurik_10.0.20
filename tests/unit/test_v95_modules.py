@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 tests/unit/test_v95_modules.py
 ==============================
@@ -18,6 +16,7 @@ Modul-Level-Imports):
 Aurik 10.0.0 — 2026
 """
 
+from __future__ import annotations
 
 import sys
 import warnings

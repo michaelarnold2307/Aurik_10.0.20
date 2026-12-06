@@ -1,5 +1,3 @@
-import pytest
-
 """Tests für backend/core/dsp/nmr_feedback.py — NMR-Feedback-Modul.
 
 Abdeckung:
@@ -12,6 +10,7 @@ Abdeckung:
 """
 
 import numpy as np
+import pytest
 
 SR = 48000
 N_FFT = 2048

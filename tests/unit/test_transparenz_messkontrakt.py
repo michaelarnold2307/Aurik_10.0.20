@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Fokussierte Tests für den korrigierten transparenz-Messkontrakt (2026-11-04).
 
 Ursachen-Report: docs/reports/current/2026-11-04_transparenz_ursache_fix.md
@@ -18,6 +16,8 @@ Der Alt-Pfad ist über ``short_form_prior=True`` reproduzierbar (B3-Muster:
 Vertrag alt vs. neu auf demselben Audio) — die Alt-Pfad-Tests belegen den
 Defekt, die Neu-Vertrags-Tests den Fix (Prove-It).
 """
+
+from __future__ import annotations
 
 import numpy as np
 

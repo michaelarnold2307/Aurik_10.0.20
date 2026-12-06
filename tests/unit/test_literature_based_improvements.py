@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_literature_based_improvements.py — Literatur-gestützte Verbesserungen
 
@@ -20,8 +16,10 @@ Testet drei wissenschaftlich fundierte Änderungen (April 2026):
    — SNR=0 dB → σ≈0.75; SNR=12 dB → σ=0.55; SNR=20 dB → σ≈0.39
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48000
 

@@ -1,11 +1,11 @@
-from __future__ import annotations
-
 """Verdrahtungstest SongContextMap in UnifiedRestorerV3.restore() (Spec 03 §SCM).
 
 Die Karte muss tatsächlich im Ergebnis ankommen — nicht nur im Phasen-Akkumulator
 (der bestehende Schlüssel ``song_structure`` erreicht das Ergebnis nie; Spec 07 §8.7).
 Zusätzlich: Song-Isolation (§V8 (copilot-instructions.md)) und ehrlicher Scope.
 """
+
+from __future__ import annotations
 
 import ast
 from collections import namedtuple

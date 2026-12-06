@@ -1,10 +1,9 @@
-import logging
-
-import pytest
-
 """Unit tests for the productive DSP phoneme boundary detector."""
 
+import logging
+
 import numpy as np
+import pytest
 
 logger = logging.getLogger(__name__)
 

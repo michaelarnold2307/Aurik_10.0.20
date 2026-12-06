@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für §4.10-VintageVoice Vintage-Stimm-Identitätsschutz in phase_42.
 
 Prüft, dass bei Vintage-Material (shellac/vinyl/reel_tape/tape/cassette etc.)
@@ -11,8 +7,10 @@ breath_preservation-Boden auf mindestens 0.78 gesetzt wird.
 Spec: §4.10-VintageVoice (Spec 04), copilot-instructions.md VERBOTEN-Tabelle
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48_000
 _VINTAGE_MATERIALS = [

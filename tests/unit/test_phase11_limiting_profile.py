@@ -1,6 +1,6 @@
-import pytest
-
 """Unit tests for phase_11_limiting._compute_limiting_profile (§2.56)."""
+
+import pytest
 
 from backend.core.phases.phase_11_limiting import LimitingPhase
 

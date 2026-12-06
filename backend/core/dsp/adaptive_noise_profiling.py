@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_noise_profiling.py - SOTA-konformes adaptives Noise-Profiling für Aurik 6.0
 Dieses Modul erstellt ein adaptives Rauschprofil für Denoising mittels Minimum-Statistik (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass, field
 from typing import Any
 

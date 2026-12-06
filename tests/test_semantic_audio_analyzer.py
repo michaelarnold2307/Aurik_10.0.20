@@ -1,5 +1,3 @@
-import pytest
-
 """
 Tests for Semantic Audio Analyzer (Innovation #3)
 ==================================================
@@ -15,6 +13,7 @@ Date: 8. Februar 2026
 """
 
 import numpy as np
+import pytest
 import scipy.signal as signal
 
 from backend.semantic.semantic_audio_analyzer import (

@@ -75,7 +75,7 @@ class _UnsetType:
 
 
 UNSET: Any = _UnsetType()
-"""Sentinel: Verwende UNSET statt `= 1` für Kalibrierungs-Parameter."""
+# Sentinel: Verwende UNSET statt `= 1` für Kalibrierungs-Parameter.
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

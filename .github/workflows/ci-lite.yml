@@ -187,6 +187,16 @@ jobs:
             --override-ini="addopts=--strict-markers --import-mode=importlib" \
             --timeout=30 --tb=short -q
 
+      - name: Run fail-closed gate contract regressions
+        run: |
+          python -m pytest tests/unit/test_pre_commit_contracts.py \
+            tests/unit/test_spec_integration_scanner.py \
+            tests/unit/test_wohlklang_ordnungs_sweep_loader.py \
+            tests/normative/test_g13_hoerbarkeits_dominanz.py \
+            -p no:xdist \
+            --override-ini="addopts=--strict-markers --import-mode=importlib" \
+            --timeout=240 --tb=short -q
+
       - name: VERBOTEN-Regeln Compliance-Check
         run: |
           python scripts/compliance_check.py --errors-only

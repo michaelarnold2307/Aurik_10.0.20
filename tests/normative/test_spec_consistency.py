@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """[RELEASE_MUST] Automatischer Spec-Konsistenz-Validator (v10.0.0)
 
 CI-Gate das DAUERHAFT und AUTOMATISCH folgende Invarianten prüft:
@@ -39,10 +35,13 @@ Spec-Referenzen:
     .github/specs/06_phases_system.md (kanonische Phase-/Ursachen-Tabelle)
 """
 
+from __future__ import annotations
 
 import re
 import sys
 from pathlib import Path
+
+import pytest
 
 # ---------------------------------------------------------------------------
 # Pfade

@@ -179,8 +179,8 @@ Mess-Befund der Forensik-Kette und nach jedem Register-Statuswechsel.
 
 ---
 
-**Stand-Block (letzter Review):** 2026-12-05, Revision 2 — Grundlage:
-D-K3-141 (offen), D-K3-110 (in-arbeit), D-K4-11 (offen),
+**Stand-Block (letzter Review):** 2026-12-06, Revision 3 — Grundlage:
+D-K3-141 (geschlossen), D-K3-110 (in-arbeit), D-K4-11 (offen),
 D-K4-12 (geschlossen), D-K3-134 (offen), D-K3-149 (geschlossen),
 D-K4-1 (in-arbeit), D-K1-4 (in-arbeit) — die Status-Marker werden von
 `scripts/strategie_drift_check.py` gegen das Register geprüft (fail-closed).

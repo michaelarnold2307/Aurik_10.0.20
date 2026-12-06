@@ -1,18 +1,16 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für core/era_authentic_perceptual_completion.py — Spec §2.35.
 
 ≥ 25 Unit-Tests: Aktivierungsbedingungen, Bandbreiten-Erkennung, era-Ceiling,
 NaN-Safety, Singleton-Thread-Safety.
 """
 
+from __future__ import annotations
 
 import math
 import threading
 
 import numpy as np
+import pytest
 
 np.random.seed(42)  # §5.4 Reproduzierbarkeit
 

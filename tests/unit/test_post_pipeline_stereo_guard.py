@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_post_pipeline_stereo_guard.py — §2.49b Post-Pipeline Cumulative Stereo-Collapse Guard
 
@@ -11,6 +9,7 @@ Tests the UV3 stereo-collapse detection logic:
 """
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

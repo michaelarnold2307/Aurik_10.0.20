@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Pflicht-Tests für StereoAuthenticitiyInvariant (§2.18).
 
 Testkonventionen:
@@ -13,12 +9,14 @@ Testkonventionen:
       der absichtlich beibehalten wird)
 """
 
+from __future__ import annotations
 
 import math
 import threading
 import types
 
 import numpy as np
+import pytest
 
 from backend.core.stereo_authenticity_invariant import (
     StereoAuthenticitiyInvariant,

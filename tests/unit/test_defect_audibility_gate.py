@@ -191,6 +191,46 @@ class TestEvaluateAudibility:
         assert report.gate_verified is False
         assert "crackle" in report.missing_types
 
+    def test_legacy_defect_types_use_canonical_scores_with_provenance(self) -> None:
+        from types import SimpleNamespace
+
+        from backend.core.defect_scanner import DefectType
+
+        def score(severity: float) -> SimpleNamespace:
+            return SimpleNamespace(severity=severity, metadata={}, locations=[])
+
+        pre = SimpleNamespace(
+            scores={
+                DefectType.OVERLOAD_DISTORTION: score(0.0),
+                DefectType.DROPOUTS: score(0.0),
+            }
+        )
+        post = SimpleNamespace(
+            scores={
+                DefectType.OVERLOAD_DISTORTION: score(0.0),
+                DefectType.DROPOUTS: score(0.0),
+            }
+        )
+
+        reductions = build_defect_reduction_per_type(pre, post)
+        report = evaluate_defect_audibility(
+            reductions,
+            expected_types=["distortion", "dropout"],
+            post_scan_ran=True,
+            scan_scope="whole_song",
+        )
+
+        assert report.coverage_complete is True
+        assert report.missing_types == []
+        assert report.per_type["distortion"]["measurement_source"] == {
+            "pre": "overload_distortion",
+            "post": "overload_distortion",
+        }
+        assert report.per_type["dropout"]["measurement_source"] == {
+            "pre": "dropouts",
+            "post": "dropouts",
+        }
+
     def test_chunk_local_scan_is_not_verified_as_whole_song(self) -> None:
         rep = evaluate_defect_audibility(
             {"clicks": _entry(0.0, 0.0)},

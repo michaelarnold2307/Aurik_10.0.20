@@ -1,11 +1,11 @@
-from __future__ import annotations
-
 """Unit-Tests für backend/core/song_context_map.py (Spec 03 §SCM).
 
 Die Eingaben werden von den ECHTEN Produzenten erzeugt (VFAResult.to_dict,
 HarmonicContextResult.to_dict, SongSegment) — so bricht der Test, wenn sich
 deren Schlüsselnamen ändern, statt gegen erfundene Namen zu laufen.
 """
+
+from __future__ import annotations
 
 import copy
 import json

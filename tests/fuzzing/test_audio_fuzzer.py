@@ -1,13 +1,13 @@
 """tests/fuzzing/__init__.py — §v10.700 J2: Audio-Fuzzing-Framework."""
 
-"""tests/fuzzing/test_audio_fuzzer.py — §v10.700 J2.
-
-AudioFuzzer mit 6 Mutations-Strategien.
-Testet Auriks Robustheit gegen bösartige/extreme Inputs.
-
-Nutzung:
-  pytest tests/fuzzing/ -v -m fuzzing
-"""
+# tests/fuzzing/test_audio_fuzzer.py — §v10.700 J2.
+#
+# AudioFuzzer mit 6 Mutations-Strategien.
+# Testet Auriks Robustheit gegen bösartige/extreme Inputs.
+#
+# Nutzung:
+#   pytest tests/fuzzing/ -v -m fuzzing
+#
 
 import numpy as np
 import pytest

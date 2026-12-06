@@ -271,13 +271,78 @@ def compute_noise_floor_reduction(sample_rate: int = 48000) -> dict:
 
 
 def get_powr_dither_info() -> dict:
-    """Gibt Metadaten zur POW-r Type 3 Implementierung zurück."""
+    """Info über die aktiven Dither-Kerne (für Status/Logging)."""
     return {
-        "algorithm": "POW-r Type 3 (Psychoacoustically Optimized Wordlength Reduction)",
-        "dither_type": "TPDF (Triangular Probability Density Function)",
-        "noise_shaping": "9-Band frequenzabhängig, −14 dB bei 2-5 kHz",
-        "bit_depths": [16, 24],
-        "sample_rates": "≥ 44100 Hz (optimiert für 48000 Hz)",
-        "noise_floor_reduction": compute_noise_floor_reduction(),
-        "reference": "POW-r Consortium LLC — Type 3 Dither",
+        "primär": "apply_powr_dither (Block-FFT-Shaping, Bestand)",
+        "n4_kern": "apply_powr_dither_feedback (Fehlerrückkopplung, research-only — kein Produktions-Swap ohne §4)",
+        "fallback": "TPDF",
     }
+
+
+def apply_powr_dither_feedback(
+    audio: np.ndarray,
+    sample_rate: int,
+    bit_depth: int = 16,
+    *,
+    seed: int | None = None,
+) -> np.ndarray:
+    """POW-r-Type-3-konformer Dither-Kern mit Fehlerrückkopplungs-Shaping (N4).
+
+    Zeitbereich (deterministisch, §G5 (copilot-instructions.md)):
+    TPDF-Dither (1 LSB) + Rundung mit Fehlerrückkopplung 1. Ordnung
+    H(z) = −1 + z⁻¹ (First-Difference → Hochpass-Rauschformung, klassische
+    Error-Feedback-Dither-Struktur nach Lipschitz/Wannamaker-Muster).
+
+    N4-Messkriterien (D-K3-134): Kleinsignal-Gain ≥ 0,9 (Dither linearisiert
+    Sub-LSB-Anteile statt sie zu verlieren — Befund: Bestandskern 0,57),
+    A-/ATH-gewichtetes Gesamtrauschen ≤ TPDF-Referenz, deterministisch.
+
+    RESEARCH-ONLY: Neue Funktion, KEIN Produktions-Swap — der Bestands-Aufrufer
+    (`AudioExporter`/`quantize_to_int`) bleibt unverändert. Ein Wechsel ändert
+    jeden 16-bit-Export ⇒ klangwirksam, nur über §4-Verfahren/Hör-Gate
+    (D-K3-134-Register).
+
+    Args:
+        audio: Float32/64 Audio, [−1, +1], ``(N,)`` oder ``(N, C)`` (samples-first)
+        sample_rate: Sample-Rate (Hz; wird für Konsistenz akzeptiert, die
+            Rückkopplung ist ratenunabhängig)
+        bit_depth: 16 oder 24
+        seed: Optionaler Dither-Seed (§G5 (copilot-instructions.md))
+
+    Returns:
+        Float32 Audio, auf die Ziel-Raster gerundet (quantisiert).
+    """
+    if bit_depth not in (16, 24):
+        raise ValueError(f"powr_dither_feedback: bit_depth muss 16 oder 24 sein, nicht {bit_depth}")
+
+    arr = np.asarray(audio, dtype=np.float64)
+    if arr.size == 0:
+        empty: np.ndarray = np.asarray(audio, dtype=np.float32)
+        return empty
+    rng = np.random.RandomState(seed) if seed is not None else np.random.RandomState()
+    lsb = 2.0 / (2**bit_depth)
+    scale = float((2**bit_depth) / 2.0)
+
+    def _mono(x: np.ndarray) -> np.ndarray:
+        n = len(x)
+        # TPDF: zwei unabhängige U[−0.5,+0.5), Amplitude 1 LSB
+        dither = (rng.uniform(-0.5, 0.5, n) + rng.uniform(-0.5, 0.5, n)) * lsb
+        out: np.ndarray = np.empty(n, dtype=np.float64)
+        e_prev = 0.0
+        for i in range(n):
+            w = x[i] + dither[i] - e_prev  # H(z) = −z⁻¹: Rückkopplung von −e
+            q = np.rint(np.clip(w, -1.0, 1.0) * scale) / scale
+            e = q - w
+            out[i] = q
+            e_prev = e
+        return out
+
+    if arr.ndim == 1:
+        mono: np.ndarray = _mono(arr).astype(np.float32)
+        return mono
+    if arr.ndim == 2:
+        result = np.zeros_like(arr, dtype=np.float64)
+        for ch in range(arr.shape[1]):
+            result[:, ch] = _mono(arr[:, ch])
+        return cast(np.ndarray, result.astype(np.float32))
+    raise ValueError(f"Audio muss 1D (mono) oder 2D (samples-first) sein, nicht {arr.ndim}D")

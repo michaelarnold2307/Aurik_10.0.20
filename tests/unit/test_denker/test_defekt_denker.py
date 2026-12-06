@@ -1,9 +1,3 @@
-from __future__ import annotations
-
-import logging
-
-import pytest
-
 """tests/unit/test_denker/test_defekt_denker.py
 
 Tests für DefektDenker — Defekterkennung & -klassifikation. ECHTE Verträge,
@@ -11,10 +5,13 @@ keine `try/except: pass`-Hüllen (Lehre D-K3-20): fällt `analysiere()` aus,
 fällt der Test aus.
 """
 
+from __future__ import annotations
 
+import logging
 import math
 
 import numpy as np
+import pytest
 
 logger = logging.getLogger(__name__)
 

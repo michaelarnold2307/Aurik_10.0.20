@@ -1,13 +1,13 @@
+"""tests/unit/test_denker/test_strategie_denker.py
+
+Tests für StrategieDenker — Restaurierungsplanung & Phasenauswahl.
+"""
+
 from __future__ import annotations
 
 import logging
 
 logger = logging.getLogger(__name__)
-
-"""tests/unit/test_denker/test_strategie_denker.py
-
-Tests für StrategieDenker — Restaurierungsplanung & Phasenauswahl.
-"""
 
 
 import math

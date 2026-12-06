@@ -1,14 +1,12 @@
-from __future__ import annotations
-
-import pytest
-
 """Regression tests for medium detector deduplication in DefectScanner.scan()."""
 
+from __future__ import annotations
 
 from dataclasses import dataclass, field
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
 from backend.core.defect_scanner import DefectScanner, MaterialType
 

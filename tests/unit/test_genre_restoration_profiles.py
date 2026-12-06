@@ -1,5 +1,3 @@
-import pytest
-
 """Unit-Tests für Genre-Restaurierungsprofile aus core.genre_classifier.
 
 Testet:
@@ -12,6 +10,8 @@ Testet:
 - Alle Profile haben "gp_memory_key"
 - Korrekte Parameter-Werte
 """
+
+import pytest
 
 from backend.core.genre_classifier import (
     GENRE_RESTORATION_PROFILES,

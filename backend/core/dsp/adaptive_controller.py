@@ -1,10 +1,9 @@
-import logging
-
 """
 aurik6.dsp.adaptive_controller
 SOTA-konforme adaptive Steuerung für Musikrestaurierung (klassische DSP, SOTA-Maximum)
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

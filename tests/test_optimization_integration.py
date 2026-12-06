@@ -1,7 +1,6 @@
-from __future__ import annotations
-
 """Smoke tests for the canonical CLI entrypoint replacing the legacy orchestrator script."""
 
+from __future__ import annotations
 
 import subprocess
 import sys
@@ -44,7 +43,6 @@ def test_cli_uses_frontend_export_contract():
     """CLI muss denselben Bridge-Exportvertrag wie das Frontend nutzen."""
     source = Path("cli/aurik_cli.py").read_text(encoding="utf-8")
     assert "export_guard(" in source
-    assert "validate_export_quality(" in source
     assert "build_export_quality_gate_payload(" in source
     assert "get_audio_exporter_class(" in source
     assert "os.replace(tmp_path, out_path)" in source
@@ -168,12 +166,12 @@ def test_cli_export_helper_uses_audio_exporter_and_quality_payload(monkeypatch, 
 
     monkeypatch.setattr(aurik_cli, "get_audio_exporter_class", lambda: FakeAudioExporter)
     monkeypatch.setattr(aurik_cli, "export_guard", fake_export_guard)
-    monkeypatch.setattr(aurik_cli, "validate_export_quality", lambda result: (False, ["gate-warning"]))
     monkeypatch.setattr(
         aurik_cli,
         "build_export_quality_gate_payload",
-        lambda result: {
+        lambda result, **_kwargs: {
             "passed": False,
+            "warnings": ["gate-warning"],
             "degradation_status": "degraded",
             "fail_reason": "gate-warning",
             "recovery_attempted": True,
@@ -185,7 +183,7 @@ def test_cli_export_helper_uses_audio_exporter_and_quality_payload(monkeypatch, 
     result = SimpleNamespace(audio=np.zeros((2, 8), dtype=np.float32), metadata={})
     # §0c: Gate-Fehler degradieren statt blockieren — Export MUSS die Datei
     # schreiben (Hardstop ohne Ausgabedatei ist normativ unzulässig).
-    ok, warnings, payload = aurik_cli._export_audio_frontend_parity(
+    written, payload = aurik_cli._export_audio_frontend_parity(
         result,
         str(tmp_path / "out.wav"),
         np.array([[np.nan, 2.0, -2.0, 0.0], [0.1, 0.2, 0.3, 0.4]], dtype=np.float32),
@@ -194,7 +192,7 @@ def test_cli_export_helper_uses_audio_exporter_and_quality_payload(monkeypatch, 
     )
 
     assert (tmp_path / "out.wav").read_bytes() == b"fake-wav"  # Datei existiert — kein Hardstop
-    assert ok is False
+    assert written == tmp_path / "out.wav" and payload["passed"] is False
     assert calls["guard_count"] == 1
     assert result.metadata["export_quality_gate_failed"] is True
     assert result.metadata["export_quality_gate_warnings"] == ["gate-warning"]
@@ -223,12 +221,12 @@ def test_cli_export_helper_applies_mono_guard_and_forwards_musiclover_metadata(m
 
     monkeypatch.setattr(aurik_cli, "get_audio_exporter_class", lambda: FakeAudioExporter)
     monkeypatch.setattr(aurik_cli, "export_guard", fake_export_guard)
-    monkeypatch.setattr(aurik_cli, "validate_export_quality", lambda result: (True, []))
     monkeypatch.setattr(
         aurik_cli,
         "build_export_quality_gate_payload",
-        lambda result: {
+        lambda result, **_kwargs: {
             "passed": True,
+            "warnings": [],
             "degradation_status": "ok",
             "fail_reason": "",
             "recovery_attempted": False,
@@ -285,7 +283,7 @@ def test_cli_export_helper_applies_mono_guard_and_forwards_musiclover_metadata(m
             }
         },
     )
-    ok, warnings, payload = aurik_cli._export_audio_frontend_parity(
+    written, payload = aurik_cli._export_audio_frontend_parity(
         result,
         str(tmp_path / "ok.wav"),
         restored,
@@ -293,8 +291,8 @@ def test_cli_export_helper_applies_mono_guard_and_forwards_musiclover_metadata(m
         aurik_cli.logging.getLogger("test_cli_export"),
     )
 
-    assert ok is True
-    assert warnings == []
+    assert written == tmp_path / "ok.wav"
+    assert payload["warnings"] == []
     assert payload["passed"] is True
     out_audio = calls["audio"]
     # GUI-Headroom vor dem Side-Guard: ±1.0 → ±0.98 → ±0.9016
@@ -344,12 +342,12 @@ def test_batch_processor_forwards_worldclass_and_hybrid_metadata(monkeypatch, tm
     monkeypatch.setattr(bp, "sf", _FakeSf)
     monkeypatch.setattr(bp, "_get_aurik_denker", lambda: _FakeDenker())
     monkeypatch.setattr(bp, "_run_pre_analysis", lambda **_kwargs: None)
-    monkeypatch.setattr(bp, "_validate_export_quality", lambda _result: (True, []))
     monkeypatch.setattr(
         bp,
         "_build_export_quality_gate_payload",
-        lambda _result: {
+        lambda _result, **_kwargs: {
             "passed": True,
+            "warnings": [],
             "degradation_status": "ok",
             "fail_reason": "",
             "recovery_attempted": False,
@@ -432,11 +430,10 @@ def test_batch_processor_normalizes_release_alias_mode(monkeypatch, tmp_path):
     monkeypatch.setattr(bp, "sf", _FakeSf)
     monkeypatch.setattr(bp, "_get_aurik_denker", lambda: _FakeDenker())
     monkeypatch.setattr(bp, "_run_pre_analysis", lambda **_kwargs: None)
-    monkeypatch.setattr(bp, "_validate_export_quality", lambda _result: (True, []))
     monkeypatch.setattr(
         bp,
         "_build_export_quality_gate_payload",
-        lambda _result: {"passed": True, "degradation_status": "ok", "fail_reason": ""},
+        lambda _result, **_kwargs: {"passed": True, "warnings": [], "degradation_status": "ok", "fail_reason": ""},
     )
     monkeypatch.setattr(
         bp,

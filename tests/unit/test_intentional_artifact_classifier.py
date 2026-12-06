@@ -1,10 +1,9 @@
-from __future__ import annotations
-
 """
 tests/unit/test_intentional_artifact_classifier.py
 Aurik 10.0.0 — Spec §6.5 Tests: IntentionalArtifactClassifier
 """
 
+from __future__ import annotations
 
 import pytest
 

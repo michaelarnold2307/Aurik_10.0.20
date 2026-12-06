@@ -11,6 +11,7 @@ from backend.core.dsp.interaural_cues import (
     bmld_advantage_db,
     compute_iacc,
     compute_ild_db,
+    compute_interaural_profile,
     compute_itd_us,
     head_shadow_ild_db,
     interaural_cue_integrity,
@@ -62,6 +63,13 @@ def test_compute_itd_ild_iacc_recovery() -> None:
 def test_bmld_monotonic() -> None:
     # BMLD-Vorteil: interaural unkorrelierte Referenz (IACC niedrig) → Vorteil größer.
     assert bmld_advantage_db(iacc_ref=0.2) > bmld_advantage_db(iacc_ref=0.98)
+
+
+def test_short_stereo_profile_independent_of_mono_cache() -> None:
+    stereo, _ = _make_stereo(n=1200, itd_us=125.0)
+    assert not compute_interaural_profile(stereo.reshape(1, -1), 48000).is_stereo
+    profile = compute_interaural_profile(stereo, 48000)
+    assert profile.is_stereo and profile.itd_us == pytest.approx(-125.0, abs=2.0)
 
 
 def test_interaural_cue_integrity_detects_drift() -> None:
@@ -128,8 +136,7 @@ class TestPerfR12ProfileCache:
         prof = ic.compute_interaural_profile(stereo64, sr)
 
         # Alte Per-Fenster-Schleife (Referenz-Replikation)
-        ch = ic.to_channels_first(stereo64)
-        _l, _r = ch[0], ch[1]
+        _l, _r = stereo64
         win = max(int(round(0.05 * sr)), 256)
         hop = max(win // 2, 1)
         max_lag_samples = int(round(0.001 * sr))

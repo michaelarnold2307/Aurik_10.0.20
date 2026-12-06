@@ -1,10 +1,9 @@
-import pytest
-
 """Unit tests for BigVGAN-v2 productive fallback chain."""
 
 import types
 
 import numpy as np
+import pytest
 
 
 def _audio(sr: int = 48000, duration: float = 0.25) -> np.ndarray:

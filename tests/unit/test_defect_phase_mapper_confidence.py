@@ -1,14 +1,13 @@
-from __future__ import annotations
-
-import pytest
-
 """tests/unit/test_defect_phase_mapper_confidence.py
 
 Regression-Tests fuer confidence-aware Priorisierung im DefectPhaseMapper.
 """
 
+from __future__ import annotations
 
 from dataclasses import dataclass
+
+import pytest
 
 from backend.core.defect_phase_mapper import DefectPhaseMapper
 from backend.core.defect_scanner import DefectType

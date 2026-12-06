@@ -304,9 +304,6 @@ try:
         run_pre_analysis as _bridge_run_pre_analysis,
     )
     from backend.api.bridge import (
-        validate_export_quality as _validate_export_quality,
-    )
-    from backend.api.bridge import (
         warmup_models_background as _warmup_models_background,
     )
 
@@ -326,13 +323,9 @@ except ImportError:
         audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
         return np.clip(audio, -1.0, 1.0)
 
-    def _validate_export_quality(result: object) -> tuple:  # type: ignore[misc]
-        _ = result
-        # §0c: Bridge-Ausfall darf den Export nicht hard-stoppen — degraded
-        # zulassen statt fail-closed (Parität zur §0c-Implementierung der CLI).
-        return True, ["Bridge nicht verfügbar: Export-Quality-Gate übersprungen — Export erfolgt degraded (§0c)"]
-
-    def _build_export_quality_gate_payload(result: object) -> dict:  # type: ignore[misc]
+    def _build_export_quality_gate_payload(  # type: ignore[misc]
+        result: object, *, reference_audio: np.ndarray | None = None, sr: int = 48000
+    ) -> dict:
         _ = result
         return {
             "passed": False,
@@ -3774,8 +3767,8 @@ class BatchProcessingThread(QThread):
 
                 # §MusicLover Export-Optimization: Qualitäts-Payload früh lesen,
                 # damit Resampling/Finalisierung material- und risikoadaptiv entscheiden.
-                _eq_passed, _eq_warnings = _validate_export_quality(result)
-                _eq_payload = _build_export_quality_gate_payload(result)
+                _eq_payload = _build_export_quality_gate_payload(result, reference_audio=audio, sr=sr)
+                _eq_passed, _eq_warnings = _eq_payload["passed"], _eq_payload["warnings"]
                 _ml_payload = _eq_payload.get("musiclover", {}) if isinstance(_eq_payload, dict) else {}
                 _ml_vocal = _ml_payload.get("vocal_integrity", {}) if isinstance(_ml_payload, dict) else {}
                 _ml_temporal = _ml_payload.get("temporal_risk", {}) if isinstance(_ml_payload, dict) else {}
@@ -3871,7 +3864,7 @@ class BatchProcessingThread(QThread):
                         _meta["export_quality_gate_failed"] = True
                         _meta["export_quality_gate_warnings"] = list(_eq_warnings)
                         _meta["export_degraded_by_quality_gate"] = True
-                        _meta["degradation_status"] = "degraded"
+                        _meta["degradation_status"] = _eq_payload["degradation_status"]
 
                 # §GO/NO-GO (go_nogo_export_gate.py): deterministischer
                 # Export-Verdict — blockiert nie (§0c), Metadaten + Log für UI/Audit.
@@ -3973,8 +3966,8 @@ class BatchProcessingThread(QThread):
                         else {}
                     )
                     _meta_for_export = {
-                        "quality_gate_passed": str(bool(_eq_payload.get("passed", _eq_passed))),
-                        "quality_gate_degradation_status": str(_eq_payload.get("degradation_status", "ok")),
+                        "quality_gate_passed": str(_eq_passed),
+                        "quality_gate_degradation_status": str(_eq_payload["degradation_status"]),
                         "quality_gate_fail_reason": str(_eq_payload.get("fail_reason", "")),
                         "quality_gate_recovery_attempted": str(bool(_eq_payload.get("recovery_attempted", False))),
                         "quality_gate_best_possible_reached": str(
@@ -3992,6 +3985,15 @@ class BatchProcessingThread(QThread):
                         ),
                         "quality_gate_threshold_level_drop_db": str(
                             float((_eq_payload.get("thresholds", {}) or {}).get("level_drop_db", 0.0) or 0.0)
+                        ),
+                        "quality_gate_measured_level_drop_db": (
+                            str(float(_eq_payload["measured_level_drop_db"]))
+                            if isinstance(_eq_payload.get("measured_level_drop_db"), (int, float))
+                            else ""
+                        ),
+                        "defect_residual_audibility": _eq_payload.get("defect_residual_audibility"),
+                        "audibility_evidence_status": str(
+                            _eq_payload.get("audibility_evidence_status", "not_provided")
                         ),
                         "quality_gate_thresholds_source": str(_eq_payload.get("thresholds_source", "")),
                         "quality_gate_worldclass_score": str(float(_wcs_payload.get("wcs", 0.0) or 0.0)),
@@ -4040,7 +4042,11 @@ class BatchProcessingThread(QThread):
                             bool(_uc_payload.get("manual_action_required", False))
                         ),
                     }
-                    _exporter.export(
+                    if _eq_payload.get("fail_reasons"):
+                        _meta_for_export["quality_gate_fail_reasons"] = json.dumps(
+                            _eq_payload["fail_reasons"], ensure_ascii=False
+                        )
+                    written = _exporter.export(
                         write_audio,
                         write_sr,
                         Path(item.output_file),
@@ -4051,6 +4057,7 @@ class BatchProcessingThread(QThread):
                         reference_audio=_reference_audio,
                         **_extra_kwargs,
                     )
+                    item.output_file = str(written)
                 else:
                     # Fallback: atomic WAV write. subtype="PCM_24" matches CLI parity.
                     # §V6 (copilot-instructions.md) Silent-Failure-Verbot: Wenn ein Format gewählt wurde, das

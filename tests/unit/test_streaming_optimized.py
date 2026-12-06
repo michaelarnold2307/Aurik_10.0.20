@@ -1,5 +1,3 @@
-import pytest
-
 """
 Unit-Tests für dsp/streaming_optimized.py
 
@@ -10,6 +8,7 @@ Testet:
 """
 
 import numpy as np
+import pytest
 
 np.random.seed(42)  # §5.4 Reproduzierbarkeit
 

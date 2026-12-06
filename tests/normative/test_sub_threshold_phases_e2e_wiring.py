@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 §2.47b Normativtest: sub_threshold_phases End-to-End-Wiring
 
@@ -13,6 +9,10 @@ Normative Referenz:
 - §2.47b: sub_threshold_phases Telemetrie (RELEASE_MUST)
 - §2.53:  RestorationResult.metadata muss sub_threshold_phases enthalten
 """
+
+from __future__ import annotations
+
+import pytest
 
 
 @pytest.mark.unit

@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_iad_musical_residuum.py — IntroducedArtifactDetector §2.23 Test-Suite
 §2.46e Relative-Harmonicity-Guard (v10.0.0) — artifact_freedom = 0.95 adhesion fix.
@@ -8,6 +6,7 @@ Alle Tests synthetisch, kein ML-Modell erforderlich.
 """
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

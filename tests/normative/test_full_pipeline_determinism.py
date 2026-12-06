@@ -1,9 +1,3 @@
-from __future__ import annotations
-
-import logging
-
-logger = logging.getLogger(__name__)
-
 """Vollpipeline-Determinismus-Gate — [RELEASE_MUST] (§2.40 / §5.5 spec 07, v10.0.0)
 
 Spec §2.40 (copilot-instructions.md, spec 02 §2.40, spec 07 §5.5):
@@ -21,6 +15,12 @@ Regeln:
 
 Ausführung: pytest tests/normative/test_full_pipeline_determinism.py --timeout=30 -v
 """
+
+from __future__ import annotations
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 import math

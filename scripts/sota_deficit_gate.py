@@ -70,6 +70,10 @@ FINGERPRINT_HEADING_RE = re.compile(r"^### `([^`]+)`", re.MULTILINE)
 
 HEADER_CELLS: tuple[str, ...] = ("ID", "Artefakt", "Klasse", "Domäne", "Evidenz", "Status", "Blocker", "Beleg")
 
+FLAG_DATEI_REL = Path("backend") / "core" / "music_model_flags.py"
+PARITY_REL = Path(".github") / "WETTBEWERBS_PARITAET.md"
+PHASEN_REL = Path("backend") / "core" / "phases"
+
 
 @dataclass(frozen=True)
 class RegisterEntry:
@@ -284,6 +288,119 @@ def registry_dirs(text: str) -> set[str]:
     return found
 
 
+def _b3_flag_names(root: Path) -> set[str]:
+    """Flag-Namen aus allen B3-Objektivbeschluss-Belegen (Feld ``flag``)."""
+    names: set[str] = set()
+    verzeichnis = root / "docs" / "reports" / "current"
+    if not verzeichnis.is_dir():
+        return names
+    for p in sorted(verzeichnis.glob("b3_objektivbeschluss_*.json")):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        flag = data.get("flag")
+        if isinstance(flag, str) and flag:
+            names.add(flag)
+    return names
+
+
+def validate_flag_coverage(root: Path = ROOT) -> list[str]:
+    """K4-Vollständigkeits-Prüfung (P3): jeder ``use_*``-Schalter ist gebucht.
+
+    Kriterium (D-K4-12): Der Schalter-Name erscheint wörtlich in mindestens
+    einer der drei kanonischen Buchungs-Quellen:
+      * `.github/SOTA_DEFICIT_REGISTER.md` (Register-Zeile),
+      * `.github/WETTBEWERBS_PARITAET.md` (Paritäts-Zeile),
+      * ``docs/reports/current/b3_objektivbeschluss_*.json`` — Feld ``flag``
+        (maschineller B3-Beschluss-Beleg; auch ABGELEHNT zählt als Buchung,
+        der Beschluss belegt den Schalter namentlich).
+
+    Schalter-Enumeration über ``scripts/flag_wirkung_gate.definiere_flags``
+    (§G9 (copilot-instructions.md) — eine Quelle). Ohne lokale Flag-Datei
+    (CI-Checkout ohne backend) gibt es nichts zu prüfen.
+    """
+    flag_datei = root / FLAG_DATEI_REL
+    if not flag_datei.is_file():
+        return []
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    try:
+        from scripts.flag_wirkung_gate import definiere_flags
+    except Exception as exc:  # pragma: no cover - nur bei defekter Umgebung
+        logger.warning(
+            "flag_wirkung_gate nicht importierbar (%s) — P3 entfällt (§V6 (copilot-instructions.md))",
+            exc,
+        )
+        return []
+    flags = definiere_flags(flag_datei)
+    if not flags:
+        return []
+
+    register_rel = REGISTER.relative_to(ROOT)
+    register_path = root / register_rel
+    register_text = register_path.read_text(encoding="utf-8") if register_path.is_file() else ""
+    parity_path = root / PARITY_REL
+    parity_text = parity_path.read_text(encoding="utf-8") if parity_path.is_file() else ""
+    b3_flags = _b3_flag_names(root)
+
+    problems: list[str] = []
+    for flag in flags:
+        gebucht = flag in register_text or flag in parity_text or flag in b3_flags
+        if not gebucht:
+            problems.append(
+                f"(P3) Schalter `{flag}`: keine Register-Zeile, Paritäts-Zeile oder "
+                f"B3-Beschluss-Beleg — Buchungs-Pflicht (D-K4-12)"
+            )
+    return problems
+
+
+def validate_phase_coverage(root: Path = ROOT) -> list[str]:
+    """K4-Vollständigkeits-Prüfung (P4): jedes Phase-Modul ist gebucht.
+
+    Kriterium (D-K4-12, Phasen-Entsprechung): Der Modul-Name
+    (``phase_XX_…`` ohne ``.py``) erscheint wörtlich in mindestens einer der
+    drei kanonischen Buchungs-Quellen (Register, Parität, B3-Beschluss-/Mess-
+    Belege). Enumeration = ``backend/core/phases/phase_*.py``. Ohne lokales
+    Phasen-Verzeichnis (CI-Checkout ohne backend) gibt es nichts zu prüfen.
+    """
+    phasen_dir = root / PHASEN_REL
+    if not phasen_dir.is_dir():
+        return []
+    phasen = sorted(p.name[:-3] for p in phasen_dir.glob("phase_*.py"))
+    if not phasen:
+        return []
+    register_path = root / REGISTER.relative_to(ROOT)
+    register_text = register_path.read_text(encoding="utf-8") if register_path.is_file() else ""
+    parity_path = root / PARITY_REL
+    parity_text = parity_path.read_text(encoding="utf-8") if parity_path.is_file() else ""
+    b3_text = _b3_beleg_text(root)
+    problems: list[str] = []
+    for phase in phasen:
+        gebucht = phase in register_text or phase in parity_text or phase in b3_text
+        if not gebucht:
+            problems.append(
+                f"(P4) Phase `{phase}`: keine Register-Zeile, Paritäts-Zeile oder "
+                f"B3-Beschluss-Beleg — Buchungs-Pflicht (D-K4-12)"
+            )
+    return problems
+
+
+def _b3_beleg_text(root: Path) -> str:
+    """Rohtext aller B3-Beschluss- und Mess-Belege (Namen-Suche)."""
+    verzeichnis = root / "docs" / "reports" / "current"
+    if not verzeichnis.is_dir():
+        return ""
+    teile: list[str] = []
+    for muster in ("b3_objektivbeschluss_*.json", "b3_stufenmessung_*.json"):
+        for p in sorted(verzeichnis.glob(muster)):
+            try:
+                teile.append(p.read_text(encoding="utf-8"))
+            except OSError:
+                continue
+    return "\n".join(teile)
+
+
 def validate_path_coverage(root: Path = ROOT) -> list[str]:
     """K4-Vollständigkeits-Prüfung (P1/P2): jeder deployte Modellpfad ist governed.
 
@@ -332,7 +449,12 @@ def audit(register_path: Path = REGISTER, root: Path = ROOT) -> dict:
         entries, declared = parse_register(text)
     except ValueError as exc:
         return {"register": str(register_path), "entries": 0, "classes": [], "violations": [f"(Format) {exc}"]}
-    violations = validate(entries, declared, root=root) + validate_path_coverage(root)
+    violations = (
+        validate(entries, declared, root=root)
+        + validate_path_coverage(root)
+        + validate_flag_coverage(root)
+        + validate_phase_coverage(root)
+    )
     return {
         "register": str(register_path),
         "entries": len(entries),

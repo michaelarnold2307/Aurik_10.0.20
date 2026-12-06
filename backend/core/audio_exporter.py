@@ -32,9 +32,10 @@ from typing import Any, cast
 import numpy as np
 import soundfile as sf
 
-from backend.core.audio_layout import mono_mix
+from backend.core.audio_layout import mono_mix, to_samples_first
 from backend.core.audio_utils import apply_musical_gain_envelope as _amge
 from backend.core.audio_utils import limit_quiet_edge_boost as _limit_quiet_edge_boost
+from backend.core.version import AURIK_VERSION
 
 try:
     import pyloudnorm as _pyln
@@ -248,8 +249,11 @@ class AudioExporter:
         format_info = self.FORMATS[ext]
 
         # Prepare audio
+        audio = to_samples_first(audio)
         audio_export = audio.copy()
-        reference_export = None if reference_audio is None else np.asarray(reference_audio, dtype=np.float32).copy()
+        reference_export = (
+            None if reference_audio is None else to_samples_first(np.asarray(reference_audio, dtype=np.float32)).copy()
+        )
 
         # Normalize if requested — LUFS ITU-R BS.1770 (pyloudnorm) + TruePeak safety limiter.
         # For very quiet material we apply a small post-LUFS floor boost so that
@@ -547,7 +551,7 @@ class AudioExporter:
         ext = output_path.suffix.lower()
         if ext not in (".wav", ".flac"):
             raise ValueError(f"Bit-Perfect nur WAV/FLAC, nicht {ext}")
-        audio_out = np.asarray(audio, dtype=np.float32).copy()
+        audio_out = to_samples_first(np.asarray(audio, dtype=np.float32)).copy()
         audio_out = np.clip(np.nan_to_num(audio_out, nan=0.0), -1.0, 1.0)
         bwf = {}
         if add_bwf_metadata:
@@ -813,7 +817,7 @@ def _write_export_metrics_impl(
             metrics["output_true_peak_dbtp"] = None
 
     # Exporter metadata
-    metrics["exporter"] = {"module": "AudioExporter", "version": "auto"}
+    metrics["exporter"] = {"module": "AudioExporter", "version": AURIK_VERSION}
     if metadata and isinstance(metadata, dict):
         metrics["processing_metadata"] = dict(metadata)
 

@@ -1,6 +1,6 @@
-import pytest
-
 """Unit-Tests fuer den zentralen Phase-Strength-Contract."""
+
+import pytest
 
 from backend.core.phase_strength_contract import resolve_phase_strength_contract
 

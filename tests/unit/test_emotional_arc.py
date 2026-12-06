@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_emotional_arc.py — EmotionalArcPreservationMetric Test-Suite (≥ 15 Tests)
 Alle Tests synthetisch, kein Datei-I/O, SR = 48_000.
@@ -8,6 +6,7 @@ Alle Tests synthetisch, kein Datei-I/O, SR = 48_000.
 import math
 
 import numpy as np
+import pytest
 
 SR = 48_000
 np.random.seed(42)

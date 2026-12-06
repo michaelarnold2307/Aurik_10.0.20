@@ -1,5 +1,3 @@
-import pytest
-
 """
 Unit tests for backend/core/dsp/silence_mask.py
 
@@ -13,6 +11,7 @@ Normative Anforderungen:
 import gc
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # Helpers

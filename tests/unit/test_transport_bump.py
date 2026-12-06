@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für TRANSPORT_BUMP – Erkennung, kausales Reasoning und Reparatur.
 
 ≥ 46 Unit-Tests: synthetische Signale + Echtaudio-Corpus-Träger (reel_tape clean).
@@ -15,8 +11,10 @@ Prüft:
   - Edge-Cases: Stille, kurze Dateien, Stereo, NaN/Inf-Guards
 """
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

@@ -1,7 +1,3 @@
-from typing import Any
-
-import pytest
-
 """
 Test Dataset Creator for Real-World Validation
 
@@ -20,6 +16,9 @@ import argparse
 import json
 import logging
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 pytest.importorskip("librosa")  # CI-Minimal-Umgebung (cross-platform) ohne librosa
 import librosa

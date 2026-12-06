@@ -1,11 +1,11 @@
-from __future__ import annotations
-
 """Tests für scripts/hoersitzung.py — die unterbrechungsfreie, verblindete Hörsitzung.
 
 Alle Pakete entstehen synthetisch in ``tmp_path`` im Layout der echten Pakete. Der
 „Orakel-Hörer“ ist ein reines Testwerkzeug: Er liest den versiegelten Schlüssel, läuft nur
 in ``tmp_path``-Sitzungen und erzeugt nie einen Beleg im Repository.
 """
+
+from __future__ import annotations
 
 import json
 import sys

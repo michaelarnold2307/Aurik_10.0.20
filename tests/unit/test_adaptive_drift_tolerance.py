@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_adaptive_drift_tolerance.py — §2.54 compute_adaptive_drift_tolerance() E2E
 
@@ -11,6 +9,8 @@ Tests that drift tolerance is computed adaptively from 4 parameters:
   - Higher defect severity → looser
   - More active phases → looser
 """
+
+import pytest
 
 
 def _get_fn():

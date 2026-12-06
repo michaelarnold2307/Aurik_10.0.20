@@ -1,8 +1,7 @@
-"""§v10.15 Gebote-Verifier: Garantiert dass ALLE §G-Regeln im Code umgesetzt sind.
+"""Gebote-Verifier: registrierte Strukturprüfungen der normativen Träger.
 
-
-Non-Plus-Ultra-Compliance-Checker. Prüft JEDES Gebot gegen den tatsächlichen Code.
-Keine Spezifikation ohne Verifikation. Kein Gebot ohne Nachweis.
+Die hartkodierte Teilmenge ersetzt weder die vollständige Spec-Abnahme
+noch Klang-, System- oder Release-Nachweise.
 
 Usage:
     python scripts/gebote_verifier.py          # Alle Checks
@@ -519,7 +518,7 @@ def run_verifier(ci_mode: bool = False) -> int:
     report = VerifierReport()
 
     print("=" * 72)
-    print("  Aurik §GEPOTE-VERIFIER — Non-Plus-Ultra-Compliance")
+    print("  Aurik GEBOTE-VERIFIER — registrierte Strukturprüfungen")
     print("=" * 72)
     print()
 
@@ -549,7 +548,7 @@ def run_verifier(ci_mode: bool = False) -> int:
             return 1
         return 1
 
-    print("  ✅ ALLE GEBOTE EINGEHALTEN — Non-Plus-Ultra-Status erreicht.")
+    print("  ✅ Registrierte Strukturprüfungen bestanden — kein vollständiger Klang-/Release-Nachweis.")
     return 0
 
 

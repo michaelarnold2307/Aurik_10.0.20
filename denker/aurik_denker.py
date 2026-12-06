@@ -2357,6 +2357,12 @@ class AurikDenker:
                     rest.rt_factor,
                     _rest_confidence,
                 )
+                if (
+                    getattr(rest, "degradation_status", None) == "degraded"
+                    and not rest.phases_executed
+                    and rest.fail_reason
+                ):
+                    _record_stage_failure("restaurierung", "RestaurierDenker", RuntimeError(rest.fail_reason))
             except Exception as exc:
                 _record_stage_failure("restaurierung", "RestaurierDenker", exc)
                 logger.warning("AurikDenker [8/10] RestaurierDenker: %s", exc)
@@ -3264,10 +3270,11 @@ class AurikDenker:
                 )
                 if _lad.status != "accepted":
                     aktuelles_audio = _lad.chosen_audio
-                    _degradation_status = {
-                        "retry_balanced": "never_worsen_retry_balanced",
-                        "reverted": "never_worsen_reverted",
-                    }[_lad.status]
+                    if _degradation_status == PipelineHealthState.OK.value:
+                        _degradation_status = {
+                            "retry_balanced": "never_worsen_retry_balanced",
+                            "reverted": "never_worsen_reverted",
+                        }[_lad.status]
                     warnings.append(_lad.note)
                     if isinstance(_rest_metadata, dict):
                         _rest_metadata["never_worsen"] = _lad.metadata

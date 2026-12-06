@@ -1,8 +1,7 @@
-import pytest
-
 """Unit-Tests fuer Phase 40 Amplituden-Drift-Lokalitaet."""
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_40_loudness_normalization import LoudnessNormalizationPhase
 

@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 Tests for v10.0.0 — Denker full-context optimization.
 
@@ -20,10 +16,12 @@ era_decade, material) to Repair + Reconstruction stages.
 - Backward compatibility (no new params = old behavior)
 """
 
+from __future__ import annotations
 
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
 # ── ReparaturDenker Tests ─────────────────────────────────────────────────
 

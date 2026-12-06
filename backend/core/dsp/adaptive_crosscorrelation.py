@@ -1,11 +1,10 @@
-import logging
-
 """
 Adaptive Cross-Correlation DSP-Modul für Aurik 6.0 (SOTA-Maximum)
 Ermöglicht dynamische Anpassung der Parameter und Integration in adaptive Verarbeitungsketten (klassische DSP, SOTA-Maximum).
 Verwendet numpy für die Berechnung.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

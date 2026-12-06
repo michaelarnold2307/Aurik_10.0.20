@@ -1,4 +1,15 @@
-# Changelog — Aurik 10.14.0
+# Changelog — Aurik 10.14.1
+
+## 10.14.1 (2026-12-06)
+
+* **fix(export): Layout-, Dither- und Export-Vertrags-Härtung** — Stereo-Layout-Invariante in Phase 63 (IMD) und Phase-Coherent-STFT (kein (1,N)→2-Samples-Kollaps, kein stummer Ausklang); Export-Sidecars tragen gemessene Pegelverluste (kein erfundener Nullwert), fehlende Messungen bleiben `null`; `export_workflow` delegiert an `AudioExporter` (Dither + CD-Rauschprofil, §V5/§G4 (copilot-instructions.md), D-K3-135); CD-Profil vor Dither ohne Rauschteppich auf Musikpassagen; CLI/GUI/Batch führen den Pegelschutz einheitlich.
+* **fix(dsp): §V5/§V6-Durchsetzung auf sechs Produktionswurzeln** — ML→DSP-Fallbacks loggen `warning` mit Ersatzpfad (D-K3-131); hörbare 16-bit-Ausgaben über `quantize_to_int` (D-K3-132); `get_live_preview`-Dict-Vertrag repariert (D-K3-133); ungeseedete Generatoren gesaet (§G5 (copilot-instructions.md), D-K3-136); Kurz-Audio-Masking-Guard (D-K3-125/130).
+* **fix(forensik): Verzerrungs-Messkette (D-K3-141/150)** — THD-/HNR-Quellmaterial-Analyse, Verzerrungs-Never-worse-Gate (45 Paare, ΔHNR-Härteschwelle 3 dB) und Phasen-Harmonik-Trace (witness_debug-Instrumentierung); der h5/h1-Messwertsprung verschwindet auf gemeinsamer F0 (kein belegter Harmonik-Aufbau).
+* **feat(dither): N4-Kern + 24-bit-§III.8-Messung (D-K3-134)** — `apply_powr_dither_feedback` (TPDF 1 LSB + Fehlerrückkopplung H(z)=−1+z⁻¹, research-only): Kleinsignal-Gain 1,00 (Bestand 0,57), A −0,2 dB, ATH −1,1 dB vs. TPDF; 24-bit-Messung gezogen — kein Kern erreicht „≥ 14 dB unter TPDF“, die Zusage bleibt ehrlich offen; der Swap bleibt §4/Hör-Gate.
+* **feat(gates): SOTA-Defizit-Gate P3/P4 (D-K4-12)** — `validate_flag_coverage` (alle 41 `use_*`-Schalter gebucht) und `validate_phase_coverage` (alle 72 Phasen gebucht, §0a-VERBOTEN markiert); Strategie-Drift-Prüfung koppelt die Wohlklang-Strategie fail-closed ans Register.
+* **feat(preference): balanciertes Paar-Manifest (D-K4-11)** — 63 durchgängige Paare (45 schaden_vs_restauriert + 18 rezept_kontrast) für den Preference-Orakel-Re-Train; der Re-Train wartet auf menschliche Hör-Urteile.
+* **feat(sweep): Wohlklang-Sweep-Härtung (Systemnachweis-Vertrag)** — Schema `aurik.wohlklang-sweep/3` (Eingangs-SHA, Seeds, Fenster, Quellenbelege), Zehn-Titel-Pflicht, MUSDB-Korpus-Generator (`--sweep-korpus`), Stereo channels-first; Altbelege ohne Manifest gelten nicht mehr.
+* **ci(pre-commit): Prüfgrundlagen gehärtet** — echte Standard-Hooks statt Platzhalter, Snyk-Guard mit Exit-Code-Semantik (kein externer Scan ausgeführt), Spec-Scanner erkennt No-op-/Doppel-Hooks, Gate-Vertragstests in `ci-lite`.
 
 ## 10.14.0 (2026-11-20)
 

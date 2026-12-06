@@ -35,8 +35,8 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 CUMULATIVE_MINIMUM: float = 0.60
-"""Untere Grenze für die effektive Gesamtstärke einer Phase.
-Kein einzelner Guard-Eintrag darf das Produkt aller Guards unter diesen Wert drücken."""
+# Untere Grenze für die effektive Gesamtstärke einer Phase.
+# Kein einzelner Guard-Eintrag darf das Produkt aller Guards unter diesen Wert drücken.
 
 
 @dataclass

@@ -684,8 +684,12 @@ def spiele(pfad: Path, player: str | None = None) -> bool:
         "aplay": ["aplay", "-q", datei],
         "paplay": ["paplay", datei],
     }
+    if player not in befehle:
+        logger.warning("Unbekannter Player: %s", player)
+        return False
+    befehl = befehle[player]
     try:
-        subprocess.run(befehle[player], check=True, capture_output=True, stdin=subprocess.DEVNULL, shell=False)
+        subprocess.run(befehl, check=True, capture_output=True, stdin=subprocess.DEVNULL, shell=False)
         return True
     except Exception as exc:
         logger.warning("Abspielen fehlgeschlagen (%s): %s", player, exc)

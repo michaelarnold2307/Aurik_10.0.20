@@ -1,7 +1,6 @@
-from __future__ import annotations
-
 """Tests for defect visualization story and extended defect mapping in modern_window."""
 
+from __future__ import annotations
 
 from dataclasses import dataclass, field
 

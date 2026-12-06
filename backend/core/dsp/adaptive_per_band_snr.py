@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_per_band_snr.py - SOTA-konformes adaptives Per-Band-SNR für Aurik 6.0
 Dieses Modul berechnet adaptiv das SNR pro Frequenzband (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

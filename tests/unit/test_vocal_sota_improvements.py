@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import logging
-
 """
 Unit tests for SOTA vocal enhancement improvements (v10.14.x):
 
@@ -24,6 +20,9 @@ Scientific basis:
   Sundberg (1987, 2015) — Singer's formant
 """
 
+from __future__ import annotations
+
+import logging
 
 import numpy as np
 import pytest

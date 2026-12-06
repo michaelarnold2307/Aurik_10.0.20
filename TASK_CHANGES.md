@@ -1,6 +1,6 @@
 # TASK_CHANGES — Live-Ledger der aktuellen Aufgabe
 
-> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-05 20:37 CET).
+> Generiert von `scripts/change_ledger.py snapshot` (Base: `HEAD`, Stand: 2026-12-06 09:15 CET).
 > CI (`ci-lite.yml` pr-evidence-gate) erzwingt Abdeckung: jede geänderte Code-Datei muss hier stehen.
 
 ## Geänderte Dateien
@@ -9,24 +9,77 @@
 |---|---|---|
 | M | `.github/FILE_REGISTRY.md` | modifiziert |
 | M | `.github/SOTA_DEFICIT_REGISTER.md` | modifiziert |
-| M | `TASK_CHANGES.md` | modifiziert |
+| M | `.github/workflows/ci-lite.yml` | modifiziert |
+| M | `.pre-commit-config.yaml` | modifiziert |
+| M | `Aurik10/__init__.py` | modifiziert |
+| M | `Aurik10/ui/modern_window.py` | modifiziert |
+| M | `CHANGELOG.md` | modifiziert |
+| M | `README.md` | modifiziert |
+| M | `audit/spec_integration_scanner.py` | modifiziert |
+| M | `backend/api/bridge.py` | modifiziert |
+| M | `backend/api/bridge_export.py` | modifiziert |
+| M | `backend/core/audio_exporter.py` | modifiziert |
+| M | `backend/core/cd_noise_profile.py` | modifiziert |
+| M | `backend/core/defect_audibility_gate.py` | modifiziert |
+| M | `backend/core/dsp/interaural_cues.py` | modifiziert |
+| M | `backend/core/dsp/phase_coherent_stft.py` | modifiziert |
 | M | `backend/core/dsp/powr_dither.py` | modifiziert |
-| M | `backend/core/dsp/silence_mask.py` | modifiziert |
+| M | `backend/core/export_workflow.py` | modifiziert |
+| M | `backend/core/listening_witness.py` | modifiziert |
+| M | `backend/core/per_phase_musical_goals_gate.py` | modifiziert |
+| M | `backend/core/phase_contract_guard.py` | modifiziert |
+| M | `backend/core/phases/phase_63_intermodulation_reduction.py` | modifiziert |
+| M | `backend/core/pre_analysis.py` | modifiziert |
 | M | `backend/core/unified_restorer_v3.py` | modifiziert |
+| M | `backend/core/version.py` | modifiziert |
+| M | `backend/exporter.py` | modifiziert |
+| M | `backend/tests/test_phase_contracts.py` | modifiziert |
+| M | `batch_processor.py` | modifiziert |
+| M | `cli/aurik_cli.py` | modifiziert |
+| M | `configs/package.json` | modifiziert |
+| M | `denker/aurik_denker.py` | modifiziert |
+| M | `denker/restaurier_denker.py` | modifiziert |
 | M | `docs/SOTA_HANDOVER.md` | modifiziert |
-| M | `docs/reports/current/hoer_verdikt_clicks.json` | modifiziert |
-| M | `docs/reports/current/hoer_verdikt_groove_echo.json` | modifiziert |
+| M | `docs/guides/WOHLKLANG_DURCHBRUCHS_STRATEGIE.md` | modifiziert |
+| M | `pyproject.toml` | modifiziert |
+| M | `reports/spec_drift_baseline.json` | modifiziert |
+| M | `rx_autopilot/windows_agent.py` | modifiziert |
 | M | `scripts/dither_abnahme_messung.py` | modifiziert |
+| M | `scripts/erstelle_schadens_proben.py` | modifiziert |
+| M | `scripts/gebote_verifier.py` | modifiziert |
+| M | `scripts/hoersitzung.py` | modifiziert |
+| M | `scripts/snyk_guard.py` | modifiziert |
 | M | `scripts/sota_deficit_gate.py` | modifiziert |
 | M | `scripts/train_clap_material_classifier.py` | modifiziert |
-| M | `tests/unit/test_silence_mask.py` | modifiziert |
-| ?? | `docs/guides/HOERBATCH_WITNESS_13_DECLIP.md` | ungetrackt |
-| ?? | `docs/guides/WOHLKLANG_DURCHBRUCHS_STRATEGIE.md` | ungetrackt |
-| ?? | `docs/reports/current/2026-12-05_phase_harmonik_trace.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_3e2.json` | ungetrackt |
-| ?? | `docs/reports/current/2026-12-05_phase_harmonik_trace_10s_frisch.json` | ungetrackt |
+| M | `scripts/wohlklang_ordnungs_sweep.py` | modifiziert |
+| M | `scripts/wohlklang_system_gate.py` | modifiziert |
+| M | `tests/normative/test_batch_processor_worldclass_contract.py` | modifiziert |
+| M | `tests/normative/test_canonical_contract_drift_gate.py` | modifiziert |
+| M | `tests/normative/test_experience_propagation.py` | modifiziert |
+| M | `tests/normative/test_g13_hoerbarkeits_dominanz.py` | modifiziert |
+| M | `tests/test_blindtest_metrics.py` | modifiziert |
+| M | `tests/test_export_workflow.py` | modifiziert |
+| M | `tests/test_optimization_integration.py` | modifiziert |
+| M | `tests/unit/test_0c_degraded_export_contract.py` | modifiziert |
+| M | `tests/unit/test_audio_exporter_musiclover.py` | modifiziert |
+| M | `tests/unit/test_aurik_cli_export_gate.py` | modifiziert |
+| M | `tests/unit/test_defect_audibility_gate.py` | modifiziert |
+| M | `tests/unit/test_denker/test_aurik_denker.py` | modifiziert |
+| M | `tests/unit/test_dither_abnahme_messung.py` | modifiziert |
+| M | `tests/unit/test_dk0_k1_rest_luecken.py` | modifiziert |
+| M | `tests/unit/test_dk3_105_export_gate_kontext.py` | modifiziert |
+| M | `tests/unit/test_flag_freigabe_witness_kanaele.py` | modifiziert |
+| M | `tests/unit/test_frontend_backend_harmony.py` | modifiziert |
+| M | `tests/unit/test_interaural_cues.py` | modifiziert |
+| M | `tests/unit/test_per_phase_musical_goals_gate.py` | modifiziert |
+| M | `tests/unit/test_phase_63_intermodulation_reduction.py` | modifiziert |
+| M | `tests/unit/test_phase_coherent_stft_layout.py` | modifiziert |
+| M | `tests/unit/test_pre_analysis.py` | modifiziert |
+| M | `tests/unit/test_spec_integration_scanner.py` | modifiziert |
+| M | `tests/unit/test_stereo_imbalance_rezept.py` | modifiziert |
+| M | `tests/unit/test_unified_restorer_v3.py` | modifiziert |
+| M | `tests/unit/test_witness_sota_p1p2.py` | modifiziert |
+| M | `tests/unit/test_wohlklang_ordnungs_sweep_loader.py` | modifiziert |
 | ?? | `docs/reports/current/2026-12-05_phase_harmonik_trace_37s.json` | ungetrackt |
 | ?? | `docs/reports/current/2026-12-05_pref_paare_balanciert.jsonl` | ungetrackt |
 | ?? | `docs/reports/current/2026-12-05_preference_orakel_befund.json` | ungetrackt |
@@ -34,6 +87,7 @@
 | ?? | `docs/reports/current/2026-12-05_thd_quellmaterial_analyse.md` | ungetrackt |
 | ?? | `docs/reports/current/2026-12-05_verzerrung_never_worse_gate.json` | ungetrackt |
 | ?? | `docs/reports/current/2026-12-05_verzerrung_never_worse_gate.md` | ungetrackt |
+| ?? | `docs/reports/current/2026-12-06_dither_abnahme_24bit.json` | ungetrackt |
 | ?? | `docs/reports/current/hoer_verdikt_sibilance.json` | ungetrackt |
 | ?? | `docs/reports/current/hoer_verdikt_sticky_shed_residue.json` | ungetrackt |
 | ?? | `scripts/erstelle_balancierte_pref_paare.py` | ungetrackt |
@@ -43,6 +97,7 @@
 | ?? | `scripts/train_preference_orakel.py` | ungetrackt |
 | ?? | `scripts/verzerrung_never_worse_gate.py` | ungetrackt |
 | ?? | `tests/unit/test_powr_dither_feedback.py` | ungetrackt |
+| ?? | `tests/unit/test_pre_commit_contracts.py` | ungetrackt |
 | ?? | `tests/unit/test_sota_deficit_gate_p3.py` | ungetrackt |
 | ?? | `tests/unit/test_strategie_drift_check.py` | ungetrackt |
 | ?? | `tests/unit/test_verzerrung_never_worse_gate.py` | ungetrackt |

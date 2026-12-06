@@ -1,7 +1,7 @@
-import pytest
-
 """Unit tests for cross_phase_naturalness.py"""
+
 import numpy as np
+import pytest
 
 from backend.core.cross_phase_naturalness import (
     CrossPhaseTracker,

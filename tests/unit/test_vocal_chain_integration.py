@@ -1,5 +1,3 @@
-import pytest
-
 """Tests for §2.8 Vocal Chain Integration — Gender, PhonemeDetector, BreathDetector.
 
 Validates the integration of vocal processing modules that were previously
@@ -15,6 +13,7 @@ Key integration points tested:
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
 # ---------------------------------------------------------------------------
 # Helpers

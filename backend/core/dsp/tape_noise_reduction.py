@@ -1,3 +1,9 @@
+"""
+tape_noise_reduction.py - Rauschunterdrückung für Kassette (Dolby, SOTA) für Aurik 6.0
+
+Dieses Modul entfernt Bandrauschen und kompensiert Dolby B/C/S via Biquad-High-Shelf (Audio EQ Cookbook).
+"""
+
 import logging
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -43,11 +49,6 @@ tape_noise_reduction_contract = DSPContract(
     reports={"self_metrics": ["noise_reduction"], "confidence": 1.0},
     rollback={"strategy": "wet_to_zero|snapshot_restore", "supports_partial": True},
 )
-"""
-tape_noise_reduction.py - Rauschunterdrückung für Kassette (Dolby, SOTA) für Aurik 6.0
-
-Dieses Modul entfernt Bandrauschen und kompensiert Dolby B/C/S via Biquad-High-Shelf (Audio EQ Cookbook).
-"""
 import numpy as np
 
 logger = logging.getLogger(__name__)

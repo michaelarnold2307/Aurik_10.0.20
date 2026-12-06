@@ -190,21 +190,24 @@ class TestQualityReport:
 
 
 class TestCDNoiseProfile:
-    def test_noise_floor_continuity(self):
+    @pytest.mark.parametrize("bit_depth", [16, 24])
+    def test_noise_fades_inside_quiet_audio_only(self, bit_depth):
         from backend.core.cd_noise_profile import inject_cd_noise_profile
 
-        t = np.arange(int(3 * SR)) / SR
-        audio = np.zeros((int(3 * SR), 2), dtype=np.float32)
-        audio[: int(1.5 * SR), 0] = np.sin(2 * np.pi * 440 * t[: int(1.5 * SR)]) * 0.5
-        audio[int(1.5 * SR) :, 0] = np.random.default_rng(7).standard_normal(int(1.5 * SR)).astype(np.float32) * 3e-5
-        audio[:, 1] = audio[:, 0] * 0.9
-        r = inject_cd_noise_profile(audio, SR, bit_depth=16)
-        loud = r[int(0.8 * SR) : int(1.2 * SR)] - audio[int(0.8 * SR) : int(1.2 * SR)]
-        quiet = r[int(1.8 * SR) : int(2.2 * SR)] - audio[int(1.8 * SR) : int(2.2 * SR)]
-        lr = float(np.sqrt(np.mean(loud**2)))
-        qr = float(np.sqrt(np.mean(quiet**2)))
-        ratio_db = 20 * np.log10(max(qr, 1e-15) / max(lr, 1e-15))
-        assert ratio_db < 25, f"Noise floor jump {ratio_db:.0f} dB exceeds 25 dB"
+        loud = (0.5 * np.sin(2 * np.pi * 440 * np.arange(SR) / SR)).astype(np.float32)
+        quiet = np.random.default_rng(7).normal(0, 3e-5, 2 * SR).astype(np.float32)
+        channel = np.concatenate((loud, quiet, loud, np.zeros(SR, dtype=np.float32)))
+        # Fast gegenphasig: Auslöschung im Mid ist keine leise Musikpassage.
+        audio = np.stack((channel, -0.9999 * channel), axis=1)
+        out = inject_cd_noise_profile(audio, SR, bit_depth=bit_depth)
+        np.testing.assert_array_equal(out.T, inject_cd_noise_profile(audio.T, SR, bit_depth=bit_depth))
+        np.testing.assert_array_equal(out[:SR], audio[:SR])
+        np.testing.assert_array_equal(out[3 * SR :], audio[3 * SR :])
+        delta = (out - audio)[SR : 3 * SR]
+        width = SR // 10
+        band_rms = np.sqrt(np.mean(delta.reshape(20, width, 2) ** 2, axis=(1, 2)))
+        assert 0 < band_rms[0] < band_rms[2] < band_rms[5]
+        assert 0 < band_rms[-1] < band_rms[-3] < band_rms[-6]
 
     def test_16bit_noise_level(self):
         from backend.core.cd_noise_profile import inject_cd_noise_profile

@@ -43,11 +43,18 @@ Ausgabe (vom Ohr-Panel automatisch als Restauriert-Layout erkannt):
 CPU-only (`AURIK_FORCE_CPU=1`, nice-Priorität): stört die laufende GPU-Kette
 nicht. Deterministisch (§G5 (copilot-instructions.md)): gleiche Quellen +
 gleicher Seed ⇒ identische Proben.
+
+Volltitel-Prüfkorpus (keine Restauration, keine Klangfreigabe):
+  --sweep-korpus --nur-schaden --sekunden 0 --songs 10
+Bei MUSDB-Verzeichnissen werden ausschließlich Mixturen gewählt, niemals
+einzelne Stems als unabhängige Songs. Je Song wird ein Rezept angewandt;
+FLOAT-WAVs und Quellen-/Längennachweise stehen in schadens_manifest.json.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import logging
@@ -56,8 +63,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -103,12 +113,27 @@ def _quell_dateien(verzeichnis: Path) -> list[Path]:
     return aus
 
 
-def _decode_48k(pfad: Path) -> np.ndarray:
+def _decode_48k(pfad: Path, *, floating: bool = False) -> np.ndarray:
     """Mono@48 kHz via ffmpeg (deckt mp3/flac/wav ab)."""
     import soundfile as sf
 
     r = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(pfad), "-ac", "1", "-ar", str(SR), "-f", "wav", "-"],
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(pfad),
+            "-ac",
+            "1",
+            "-ar",
+            str(SR),
+            "-c:a",
+            "pcm_f32le" if floating else "pcm_s16le",
+            "-f",
+            "wav",
+            "-",
+        ],
         capture_output=True,
         check=True,
     )
@@ -116,7 +141,7 @@ def _decode_48k(pfad: Path) -> np.ndarray:
     return np.asarray(data, dtype=np.float32)
 
 
-def _decode_48k_stereo(pfad: Path) -> np.ndarray:
+def _decode_48k_stereo(pfad: Path, *, floating: bool = False) -> np.ndarray:
     """Stereo@48 kHz channels-first (C, N) via ffmpeg — NUR für `stereo_imbalance`.
 
     Bestands-Rezepte nutzen unverändert `_decode_48k` (mono, `-ac 1`).
@@ -127,7 +152,22 @@ def _decode_48k_stereo(pfad: Path) -> np.ndarray:
     import soundfile as sf
 
     r = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(pfad), "-ac", "2", "-ar", str(SR), "-f", "wav", "-"],
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(pfad),
+            "-ac",
+            "2",
+            "-ar",
+            str(SR),
+            "-c:a",
+            "pcm_f32le" if floating else "pcm_s16le",
+            "-f",
+            "wav",
+            "-",
+        ],
         capture_output=True,
         check=True,
     )
@@ -357,15 +397,93 @@ def restauriere_schnipsel(audio: np.ndarray, sr: int, input_path: str, mode: str
     return np.asarray(result.audio, dtype=np.float32)
 
 
+def erstelle_sweep_korpus(
+    verzeichnis: Path, ausgang: Path, songs: int, seed: int, rezepte: list[str]
+) -> dict[str, Any]:
+    """Erzeugt unabhängig belegte Volltitel statt umbenannter Ausschnitt-Proben."""
+    import soundfile as sf
+    from scipy.io import wavfile
+
+    from scripts.mushra_harness import sha256_file
+    from scripts.wohlklang_system_gate import CORPUS_SCHEMA, MIN_SWEEP_TITLES
+
+    if songs < MIN_SWEEP_TITLES or seed < 0 or not rezepte or any(r not in REZEPTE for r in rezepte):
+        raise ValueError(
+            "Volltitel-Korpus braucht mindestens zehn Songs, gültige Rezepte und einen nichtnegativen Seed"
+        )
+    if ausgang.exists() and any(ausgang.iterdir()):
+        raise FileExistsError(f"Korpus-Ausgang nicht leer; nichts überschrieben: {ausgang}")
+    mixtures = sorted(verzeichnis.glob("*/mixture.wav"))
+    quellen = mixtures or _quell_dateien(verzeichnis)
+    if len(quellen) < songs:
+        raise ValueError(f"Nur {len(quellen)} Quellen für {songs} angeforderte Volltitel vorhanden")
+    rng = np.random.default_rng(seed)
+    gewaehlt = [quellen[int(index)] for index in rng.choice(len(quellen), size=songs, replace=False)]
+    titel = [p.parent.name if mixtures else p.stem for p in gewaehlt]
+    source_hashes = [sha256_file(p) for p in gewaehlt]
+    if len(set(titel)) != songs or len(set(source_hashes)) != songs:
+        raise ValueError("Quellenauswahl enthält doppelte Songtitel oder identische Quelldateien")
+    manifest: dict[str, Any] = {
+        "schema": CORPUS_SCHEMA,
+        "sekunden": 0.0,
+        "seed": seed,
+        "flag_flips": "keine",
+        "source_layout": "musdb-mixtures" if mixtures else "audio-files",
+        "recipe_code_sha256": sha256_file(Path(__file__)),
+        "recipes": rezepte,
+        "songs": [],
+    }
+    ausgang.mkdir(parents=True, exist_ok=True)
+    pcm_hashes: set[str] = set()
+    for index, (quelle, stamm, source_hash) in enumerate(zip(gewaehlt, titel, source_hashes)):
+        info = sf.info(str(quelle))
+        if info.channels not in (1, 2) or info.frames < info.samplerate:
+            raise ValueError(f"Quelle muss mindestens eine Sekunde Mono/Stereo enthalten: {quelle}")
+        rezept = rezepte[index % len(rezepte)]
+        decoder = _decode_48k_stereo if rezept == "stereo_imbalance" else _decode_48k
+        clean = decoder(quelle, floating=True)
+        expected_frames = round(info.frames * SR / info.samplerate)
+        if abs(clean.shape[-1] - expected_frames) > 1 or not np.isfinite(clean).all():
+            raise ValueError(f"Decodierung deckt die vollständige Quelle nicht ab: {quelle}")
+        pcm_hash = hashlib.sha256(clean.tobytes()).hexdigest()
+        if pcm_hash in pcm_hashes or sha256_file(quelle) != source_hash:
+            raise ValueError(f"Doppelter Audio-Inhalt oder während des Ladens veränderte Quelle: {quelle}")
+        pcm_hashes.add(pcm_hash)
+        recipe_seed = [seed, index, REZEPTE.index(rezept)]
+        schaden = schaden_rezept(clean, rezept, np.random.default_rng(recipe_seed))
+        if schaden.shape != clean.shape or not np.isfinite(schaden).all() or np.array_equal(schaden, clean):
+            raise ValueError(f"Rezept {rezept} erzeugt keinen vollständigen endlichen Schaden: {quelle}")
+        pfad = ausgang / f"{stamm} ({rezept}).wav"
+        # libsndfile-FLOAT schreibt einen zeitabhängigen PEAK-Chunk; SciPy nicht (§G5 (copilot-instructions.md)).
+        wavfile.write(str(pfad), SR, _schreib_layout(schaden))
+        manifest["songs"].append(
+            {
+                "quelle": str(quelle.resolve()),
+                "stamm": stamm,
+                "rezept": rezept,
+                "recipe_seed": recipe_seed,
+                "schaden": str(pfad.resolve()),
+                "restauriert": None,
+                "source_sha256": source_hash,
+                "clean_pcm_sha256": pcm_hash,
+                "schaden_sha256": sha256_file(pfad),
+                "source_sample_rate": info.samplerate,
+                "source_frames": info.frames,
+                "source_start_frame": 0,
+                "sample_rate": SR,
+                "frames": schaden.shape[-1],
+                "channels": 1 if schaden.ndim == 1 else schaden.shape[0],
+            }
+        )
+        logger.info("Volltitel-Korpus: %s [%s], %.3f s", stamm, rezept, schaden.shape[-1] / SR)
+    path = ausgang / "schadens_manifest.json"
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(path)
+    return manifest
+
+
 def main(argv: list[str] | None = None) -> int:
-    # Crash-Diagnose (2026-11-19): nativer Crash landet im faulthandler-Log.
-    import faulthandler as _fh_mod
-
-    _fh_log = ROOT / "logs" / "python_faulthandler_ketten.log"
-    _fh_log.parent.mkdir(parents=True, exist_ok=True)
-    _fh_handle = open(_fh_log, "a", encoding="utf-8")
-    _fh_mod.enable(file=_fh_handle, all_threads=True)
-
     ap = argparse.ArgumentParser(description="Beschädigte 10-s-Hörproben + Aurik-Restauration (CPU)")
     ap.add_argument("--verzeichnis", default=str(Path.home() / "Musik"), help="Musik-Ordner mit sauberen Quellen")
     ap.add_argument(
@@ -377,7 +495,36 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--mode", default="balanced", help="Denker-Modus (balanced/…), nur Restauration")
     ap.add_argument("--nur-schaden", action="store_true", help="Nur beschädigen, KEINE Restauration (sofort)")
+    ap.add_argument(
+        "--sweep-korpus",
+        action="store_true",
+        help="Volltitel-Korpus mit Quellenbelegen und einem Rezept je Song; braucht --nur-schaden --sekunden 0 --songs >=10",
+    )
     args = ap.parse_args(argv)
+    if args.sweep_korpus:
+        if not args.nur_schaden or args.sekunden != 0:
+            ap.error("--sweep-korpus erfordert --nur-schaden und --sekunden 0")
+        try:
+            manifest = erstelle_sweep_korpus(
+                Path(args.verzeichnis),
+                Path(args.ausgang),
+                args.songs,
+                args.seed,
+                [r.strip() for r in args.rezepte.split(",") if r.strip()],
+            )
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            logger.error("Volltitel-Korpus nicht abgeschlossen: %s", exc)
+            return 1
+        print(f"Volltitel-Korpus: {len(manifest['songs'])} unabhängige Quellen; {args.ausgang}/schadens_manifest.json")
+        return 0
+
+    # Crash-Diagnose (2026-11-19): nativer Crash landet im faulthandler-Log.
+    import faulthandler as _fh_mod
+
+    _fh_log = ROOT / "logs" / "python_faulthandler_ketten.log"
+    _fh_log.parent.mkdir(parents=True, exist_ok=True)
+    _fh_handle = open(_fh_log, "a", encoding="utf-8")
+    _fh_mod.enable(file=_fh_handle, all_threads=True)
 
     # CPU-Vertrag VOR allen backend-Importen (GPU-Kette läuft parallel).
     os.environ.setdefault("AURIK_FORCE_CPU", "1")

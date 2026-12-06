@@ -257,11 +257,18 @@ def test_bestands_rezepte_bleiben_mono_und_deterministisch() -> None:
         assert np.array_equal(a, b)
 
 
-def test_mono_decode_pfad_quelltext_pin() -> None:
+def test_mono_decode_pfad_quelltext_pin(monkeypatch) -> None:
     """Quelltext-Pins: der Mono-Decodierpfad (`-ac 1`) und die Mono-Zweige der
     Bestands-Rezepte sind unverändert — NUR stereo_imbalance dekodiert stereo
     (`-ac 2`) und der Pipeline-Aufruf reicht das Stereo-Array unverändert durch
     (§III (copilot-instructions.md), kein stiller Mono-Kollaps)."""
+    from io import BytesIO
+    from pathlib import Path
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from scipy.io import wavfile
+
     from scripts.erstelle_schadens_proben import (
         _decode_48k,
         _decode_48k_stereo,
@@ -270,10 +277,18 @@ def test_mono_decode_pfad_quelltext_pin() -> None:
         schaden_rezept,
     )
 
-    assert '"-ac"' in inspect.getsource(_decode_48k)
-    assert '"1"' in inspect.getsource(_decode_48k)
+    for decoder, channels in ((_decode_48k, 1), (_decode_48k_stereo, 2)):
+        for floating in (False, True):
+            buffer = BytesIO()
+            wavfile.write(buffer, SR, np.zeros((8, channels), dtype=np.float32))
+            run = Mock(return_value=SimpleNamespace(stdout=buffer.getvalue()))
+            monkeypatch.setattr("scripts.erstelle_schadens_proben.subprocess.run", run)
+            decoded = decoder(Path("source.wav"), floating=floating)
+            command = run.call_args.args[0]
+            assert command[command.index("-ac") + 1] == str(channels)
+            assert command[command.index("-c:a") + 1] == ("pcm_f32le" if floating else "pcm_s16le")
+            assert decoded.shape == ((8,) if channels == 1 else (2, 8))
     assert '"-ac", "1"' in inspect.getsource(_mp3_128)
-    assert '"-ac", "2"' in inspect.getsource(_decode_48k_stereo)
     src_rezept = inspect.getsource(schaden_rezept)
     for token in (
         'defekt_variante(x, "bandlimit", rng)',

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 Unit-Tests für die 6 SOTA-Plugins — Aurik 10.0.0
 
@@ -25,6 +23,7 @@ Klassen:
 Total: 55 Tests
 """
 
+from __future__ import annotations
 
 import math
 from pathlib import Path

@@ -1,5 +1,3 @@
-import pytest
-
 """Erweiterte Unit-Tests für Genre-Classifier und Genre-Profile (v10.0).
 
 Testet:
@@ -18,6 +16,7 @@ Testet:
 import threading
 
 import numpy as np
+import pytest
 
 from backend.core.genre_classifier import (
     BLUES_RESTORATION_PROFILE,

@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """tests/unit/test_adaptive_goal_thresholds.py
 
 Pflicht-Testsuite für das AdaptiveGoalThresholds-System (§2.31 Spec).
@@ -18,10 +14,12 @@ Testet:
 - Konsistenz-Tests (gleiche Eingabe → gleiches Ergebnis)
 """
 
+from __future__ import annotations
 
 import math
 
 import numpy as np
+import pytest
 
 from backend.core.musical_goals.adaptive_goals_system import (
     AdaptiveGoalsCalculator,

@@ -1,5 +1,3 @@
-import pytest
-
 """Erweiterte Unit-Tests für forensics.medium_detector (v10.0).
 
 Testet:
@@ -17,6 +15,7 @@ Testet:
 """
 
 import numpy as np
+import pytest
 import scipy.signal
 
 from forensics.medium_detector import (

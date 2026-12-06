@@ -1,3 +1,9 @@
+"""
+vinyl_emulation.py - Vinyl-Emulation für Aurik 6.0
+
+Dieses Modul simuliert typische Vinyl-Charakteristika .
+"""
+
 import logging
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -52,11 +58,6 @@ vinyl_emulation_contract = DSPContract(
     reports={"self_metrics": ["vinyl_character"], "confidence": 1.0},
     rollback={"strategy": "wet_to_zero|snapshot_restore", "supports_partial": True},
 )
-"""
-vinyl_emulation.py - Vinyl-Emulation für Aurik 6.0
-
-Dieses Modul simuliert typische Vinyl-Charakteristika .
-"""
 import numpy as np
 
 logger = logging.getLogger(__name__)

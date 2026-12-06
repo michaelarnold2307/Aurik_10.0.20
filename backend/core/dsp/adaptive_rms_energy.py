@@ -1,10 +1,9 @@
-import logging
-
 """
 adaptive_rms_energy.py - SOTA-konformes RMS/Energy-Modul für Aurik 6.0
 Dieses Modul berechnet adaptiv RMS und Energie und ist jetzt mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

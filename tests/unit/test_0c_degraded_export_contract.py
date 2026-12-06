@@ -84,6 +84,45 @@ class TestDegradedExportContract:
         data, _ = sf.read(path)
         assert len(data) == len(audio)
 
+    @pytest.mark.parametrize("stage_failure", [False, True])
+    def test_final_bridge_veto_survives_earlier_recovery_in_both_sidecars(self, tmp_path, stage_failure):
+        from types import SimpleNamespace
+
+        from backend.api.bridge import build_export_quality_gate_payload, get_aurik_version
+
+        reason = {"error_code": "STAGE_RESTAURIERUNG_FAILED", "stage": "restaurierung", "exc_msg": "kein Restorer"}
+        status = "critical_degraded" if stage_failure else "degraded"
+        result = SimpleNamespace(
+            chroma_correlation=1.0 if stage_failure else 0.7,
+            metadata={
+                "degradation_status": status if stage_failure else "ok",
+                "fail_reasons": [reason] if stage_failure else [],
+                "fallback_quality_floor": {"triggered": True, "status": "recovered", "attempts": 1},
+            },
+        )
+        gate = build_export_quality_gate_payload(result)
+        audio = self._audio(4096)
+        path = Path(
+            export_audio(np.stack([audio, -audio]), 48000, "checkpoint", quality_gate=gate, output_dir=str(tmp_path))
+        )
+        report = json.loads(path.with_suffix(".json").read_text())
+        file_metrics = json.loads(Path(str(path) + ".export_metrics.json").read_text())
+        metrics = file_metrics["processing_metadata"]
+        assert report["export_strategy"] == "degraded" and not report["quality_gate_passed"]
+        assert gate["degradation_status"] == report["quality_gate_degradation_status"] == status
+        assert metrics["quality_gate_degradation_status"] == status and metrics["quality_gate_passed"] == "False"
+        assert metrics["quality_gate_fail_reason"] == report["quality_gate_fail_reason"] == gate["fail_reason"]
+        assert (
+            file_metrics["exporter"]["version"]
+            == metrics["aurik_version"]
+            == report["aurik_version"]
+            == get_aurik_version()
+        )
+        assert report["channels"] == sf.info(path).channels == 2 and sf.info(path).frames == len(audio)
+        if stage_failure:
+            assert report["quality_gate_fail_reasons"][0]["stage"] == "restaurierung"
+            assert json.loads(metrics["quality_gate_fail_reasons"]) == report["quality_gate_fail_reasons"]
+
     def test_empty_input_audio_is_not_the_gate_contract(self, tmp_path):
         """Abgrenzung: leere EINGABE wird durchgereicht — aber das Gate selbst
         darf Audio niemals leeren. Hier: normaler Input + Fail-Gate bleibt voll."""

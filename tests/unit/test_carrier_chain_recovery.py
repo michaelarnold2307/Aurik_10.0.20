@@ -1,11 +1,9 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für §0d spectral_correlation + carrier_chain_recovery_ratio (Layer 3)."""
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.carrier_transfer_characteristics import spectral_correlation
 

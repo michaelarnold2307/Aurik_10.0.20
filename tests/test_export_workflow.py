@@ -63,6 +63,38 @@ def test_export_audio_stereo(temp_export_dir):
     assert os.path.exists(export_path)
 
 
+def test_export_audio_preserves_defect_audibility_report(temp_export_dir):
+    import json
+
+    report = {
+        "coverage_complete": False,
+        "coverage_measured": 63,
+        "coverage_required": 65,
+        "missing_types": ["missing_type_a", "missing_type_b"],
+        "evidence_state": "incomplete",
+        "per_type": {"clicks": {"status": "audible", "residual_db": 2.5}},
+    }
+    export_path = export_audio(
+        np.zeros(1024, dtype=np.float32),
+        48_000,
+        "audibility.wav",
+        quality_gate={
+            "passed": False,
+            "degradation_status": "degraded",
+            "defect_residual_audibility": report,
+        },
+    )
+
+    with open(os.path.splitext(export_path)[0] + ".json", encoding="utf-8") as sidecar:
+        metadata = json.load(sidecar)
+    assert metadata["defect_residual_audibility"] == report
+    assert metadata["audibility_evidence_status"] == "incomplete"
+    with open(export_path + ".export_metrics.json", encoding="utf-8") as metrics_file:
+        metrics = json.load(metrics_file)["processing_metadata"]
+    assert json.loads(metrics["defect_residual_audibility"]) == report
+    assert metrics["audibility_evidence_status"] == "incomplete"
+
+
 def test_export_audio_different_sample_rates(temp_export_dir):
     """Test audio export with different sample rates"""
     audio = np.random.randn(500) * 0.5

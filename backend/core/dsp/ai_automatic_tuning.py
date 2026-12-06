@@ -1,5 +1,3 @@
-import logging
-
 """
 automatic_tuning.py - SOTA-konformes automatisches Tuning für Aurik 6.0
 
@@ -7,6 +5,7 @@ Dieses Modul stimmt Audiosignale automatisch per klassischem Pitch-Shifting (SOT
 Alle Algorithmen sind nachvollziehbar, auditierbar und rollback-fähig.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

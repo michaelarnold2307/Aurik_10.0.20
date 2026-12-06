@@ -333,7 +333,7 @@ def get_defect_manifest() -> DefectManifest:
 
 # Convenience-Alias
 DEFECT_MANIFEST: DefectManifest
-"""Wird beim ersten Import initialisiert — Lazy Singleton."""
+# Wird beim ersten Import initialisiert — Lazy Singleton.
 
 
 def __getattr__(name: str) -> Any:

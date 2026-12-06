@@ -177,20 +177,14 @@ def _mono(audio: np.ndarray) -> np.ndarray:
 
 
 def _channels_first_or_none(audio: np.ndarray) -> np.ndarray | None:
-    """Stereo als channels-first (2, N) — None für Mono/unklare Layouts.
-
-    §G9 (copilot-instructions.md): Die Layout-Entscheidung kommt aus
-    `backend.core.audio_layout`; die `<= 2`-Prüfungen sind der **Stereo-Vertrag
-    des Zeugen** (nur Stereo wird bewertet), keine geratene Kanalachse
-    (Muster D-K3-6). Bei Unklarheit bleibt es bei `None` — der Zeuge rät nicht.
-
-    Divergenz zur vorherigen Fassung nur bei entarteten Shapes (≤ 8 Samples):
-    dort wird `None` zurückgegeben statt eine Achse anzunehmen (2026-10-07).
-    """
+    """Mono/Stereo als (C, N); None bei unklarer Kanalachse oder Mehrkanal."""
     from backend.core.audio_layout import is_channels_first, is_samples_first
 
     arr = np.asarray(audio, dtype=np.float32)
     arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+    if arr.ndim == 1:
+        mono: np.ndarray = arr[None, :]
+        return mono
     if arr.ndim != 2:
         return None
     if is_samples_first(arr):
@@ -938,7 +932,7 @@ def evaluate_listening_witness(
     _pre_echo_kind = "none"
     _cf_a = _channels_first_or_none(audio_before)
     _cf_b = _channels_first_or_none(audio_after)
-    if _cf_a is not None and _cf_b is not None:
+    if _cf_a is not None and _cf_a.shape[0] == 2 and _cf_b is not None:
         try:
             from backend.core.dsp.interaural_cues import interaural_cue_integrity as _ici
 

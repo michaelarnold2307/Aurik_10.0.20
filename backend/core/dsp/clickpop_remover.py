@@ -1,5 +1,3 @@
-import logging
-
 """
 ai_clickpop_remover.py - Click/Pop-Remover (klassisch + Deep-Learning) für Aurik 6.0
 ai_clickpop_remover.py - SOTA-Click/Pop-Remover (klassisch + Deep-Learning) für Aurik 6.0
@@ -8,11 +6,13 @@ Dieses Modul stellt sowohl klassische als auch AI-basierte Methoden zur Entfernu
 Kombiniert Pulsdetektion/Interpolation und Deep-Learning (ML-ready).
 """
 
-"""
-clickpop_remover.py - SOTA-Click/Pop-Remover (klassisch + Deep-Learning) für Aurik 6.0
+import logging
 
-SOTA-konforme Click/Pop-Remover mit DSPContract und Auditierbarkeit.
-"""
+#
+# clickpop_remover.py - SOTA-Click/Pop-Remover (klassisch + Deep-Learning) für Aurik 6.0
+#
+# SOTA-konforme Click/Pop-Remover mit DSPContract und Auditierbarkeit.
+#
 from dataclasses import asdict, dataclass
 from typing import Any
 

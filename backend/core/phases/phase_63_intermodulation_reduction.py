@@ -6,10 +6,9 @@ signal paths that are NOT harmonically related to either input frequency.
 This is distinct from THD (handled by phase_60) and clipping (phase_23).
 
 Algorithm (Bispectrum-informed, §2.51 M/S compliant):
-1. Identify tonal peaks via bispectrum analysis (detects f1+f2 correlations
-   without guessing) — more robust than peak-pair enumeration alone.
-2. Confirm IMD products: energy at predicted f1+f2 / |f1−f2| is significantly
-   above noise floor AND coherent with the fundamental-pair bispectrum.
+1. Locate up to twelve dominant local peaks in the time-averaged power spectrum.
+2. Consider f1+f2 / |f1−f2| above the noise floor but weaker than both carriers.
+   The single-frame triple product is a heuristic, not a proof of coupling.
 3. Build frequency-domain notch mask on the Mid channel (M/S domain).
 4. Apply notch mask to Mid; apply at reduced strength (≤30 %) on Side.
 5. Reconstruct L/R from processed M/S.
@@ -30,6 +29,8 @@ from typing import cast
 
 import numpy as np
 import scipy.signal as sps
+
+from backend.core.audio_layout import normalize_channels_first
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +70,7 @@ def _build_imd_notch_mask(
 ) -> np.ndarray:
     """Berechnet frequency-domain gain mask for IMD notch filtering.
 
-    Uses bispectrum-coherence to confirm whether energy at predicted IMD
-    product locations is causally related to the identified fundamentals.
+    Uses a single-frame triple product as a heuristic, not proof of coupling.
     Returns gain mask of length PROC_NFFT//2+1, values in [0, 1].
     """
     n = len(x_mono)
@@ -94,25 +94,13 @@ def _build_imd_notch_mask(
     global_db = 10.0 * np.log10(sum_spec + 1e-20)
     noise_floor = float(np.percentile(global_db, 20))
 
-    # Detect peaks ≥ 20 dB above noise floor
-    peak_mask = global_db > (noise_floor + 20.0)
-    peak_indices = [int(i) for i in np.where(peak_mask)[0]]
-    if len(peak_indices) < 2:
+    # Flanken eines Hann-Peaks sind keine eigenständigen Träger.
+    peaks, _ = sps.find_peaks(global_db, height=noise_floor + 20.0)
+    if len(peaks) < 2:
         proc_freqs = np.fft.rfftfreq(_PROC_NFFT, 1.0 / sample_rate)
         return np.ones(len(proc_freqs), dtype=np.float32)  # type: ignore[no-any-return]
 
-    # Cluster nearby peaks → fundamental frequencies
-    clusters: list[int] = []
-    if peak_indices:
-        grp = [peak_indices[0]]
-        for idx in peak_indices[1:]:
-            if (idx - grp[-1]) * freq_res < 10.0:
-                grp.append(idx)
-            else:
-                clusters.append(int(np.mean(grp)))
-                grp = [idx]
-        clusters.append(int(np.mean(grp)))
-    clusters = clusters[:12]
+    clusters = sorted(peaks, key=lambda k: global_db[k], reverse=True)[:12]
 
     # Predict IMD product bins (2nd-order: f1+f2 and |f1-f2|)
     imd_targets: list[int] = []
@@ -129,13 +117,15 @@ def _build_imd_notch_mask(
                     continue
                 target_idx = int(target_f / freq_res)
                 if 0 < target_idx < len(global_db):
+                    # f1+f2 kann rückwärts mit f1 wieder f2 ergeben. Ein stärkerer
+                    # Träger ist kein Beleg für ein schwächeres Mischprodukt.
+                    if global_db[target_idx] >= min(global_db[clusters[i]], global_db[clusters[j]]):
+                        continue
                     # Confirm: at least 5 dB above noise floor (avoid false positives)
                     if global_db[target_idx] > noise_floor + 5.0:
                         # ── Bispectrum coherence check ────────────────────────
                         # B(f1, f2) = E[X(f1) · X(f2) · conj(X(f1+f2))]
-                        # If |B| / (P(f1)·P(f2)·P(f1+f2))^0.5 is high, the product
-                        # energy is causally related to the fundamentals → true IMD.
-                        # Approximate: use single frame for speed.
+                        # Single-frame score; this is not multi-frame bicoherence.
                         frame_len = min(n, n_fft)
                         mid_start = max(0, n // 2 - frame_len // 2)
                         frame = x_mono[mid_start : mid_start + frame_len] * np.hanning(frame_len)
@@ -149,7 +139,7 @@ def _build_imd_notch_mask(
                                 * (abs(X[target_idx]) ** 2 + 1e-20)
                             ) ** (1.0 / 3.0)
                             b_coherence = float(bispec / denom_b)
-                        if b_coherence > 0.15:  # Confirmed IMD via bispectrum
+                        if b_coherence > 0.15:
                             imd_targets.append(target_idx)
 
     if not imd_targets:
@@ -179,38 +169,18 @@ def _build_imd_notch_mask(
 def _apply_stft_mask(
     x: np.ndarray,
     gain_mask: np.ndarray,
-    sample_rate: int,  # pylint: disable=unused-argument
+    sample_rate: int,
 ) -> np.ndarray:
-    """Wendet eine Frequenzbereichs-Gain-Maske via STFT-Overlap-Add an (vektorisiert)."""
-    n = len(x)
-    n_fft = _PROC_NFFT
-    hop = n_fft // 4
-    window = sps.windows.hann(n_fft, sym=False).astype(np.float32)
-    n_frames = max(1, (n - n_fft) // hop + 1)
-    # Trim n_frames so every frame fits inside x
-    while n_frames > 0 and (n_frames - 1) * hop + n_fft > n:
-        n_frames -= 1
-    if n_frames == 0:
-        return x.astype(np.float32)  # type: ignore[no-any-return]
-
-    # Batch STFT: stride_tricks framing + vectorised rfft
-    x_f32 = np.asarray(x, dtype=np.float32)
-    _sw = np.lib.stride_tricks.sliding_window_view(x_f32, n_fft)[::hop][:n_frames]  # (T, n_fft)
-    _spectra = np.fft.rfft(_sw * window, axis=1)  # (T, F)
-    _spectra *= gain_mask  # broadcast over T
-    _frames_out = np.fft.irfft(_spectra, n=n_fft, axis=1) * window  # (T, n_fft)
-
-    out = np.zeros(n, dtype=np.float32)
-    win_sum = np.zeros(n, dtype=np.float32)
-    win_sq = window**2
-    for i in range(n_frames):
-        s = i * hop
-        out[s : s + n_fft] += _frames_out[i]
-        win_sum[s : s + n_fft] += win_sq
-
-    win_sum = np.maximum(win_sum, 1e-8)
-    out /= win_sum
-    return out  # type: ignore[no-any-return]
+    """Zentrierte Hann-Fenster decken auch den Anfang und den letzten Teil-Hop ab."""
+    x = np.asarray(x, dtype=np.float32)
+    if len(x) < _PROC_NFFT or np.all(gain_mask == 1):
+        return x
+    overlap = _PROC_NFFT - _PROC_NFFT // 4
+    _, _, spectrum = sps.stft(x, fs=sample_rate, nperseg=_PROC_NFFT, noverlap=overlap, boundary="zeros", padded=True)
+    spectrum *= gain_mask[:, None]
+    _, out = sps.istft(spectrum, fs=sample_rate, nperseg=_PROC_NFFT, noverlap=overlap, boundary=True)
+    reconstructed: np.ndarray = np.asarray(out[: len(x)], dtype=np.float32)
+    return reconstructed
 
 
 def apply(
@@ -231,24 +201,21 @@ def apply(
             logger.debug("Verarbeitungsschritt 63: IMD Wert %.3f < %.3f — uebersprungen", imd_score, min_imd_score)
             return np.clip(audio, -1.0, 1.0)  # type: ignore[no-any-return]
 
-    stereo = audio.ndim == 2
-    if stereo:
+    channels, transposed = normalize_channels_first(audio)
+    if channels.ndim != 2 or channels.shape[0] not in (1, 2):
+        raise ValueError(f"IMD-Reduktion erwartet Mono oder Stereo, erhalten: {audio.shape}")
+    if channels.shape[0] == 2:
         # §2.51 M/S domain: derive notch mask from Mid; apply to Mid and Side at
         # reduced strength. This keeps L/R coherent (no independent per-channel mask).
-        if audio.shape[0] == 2 and audio.shape[1] != 2:
-            left = audio[0].astype(np.float32)
-            right = audio[1].astype(np.float32)
-            channels_first = True
-        else:
-            left = audio[:, 0].astype(np.float32)
-            right = audio[:, 1].astype(np.float32)
-            channels_first = False
+        left, right = channels.astype(np.float32, copy=False)
 
         mid = (left + right) * 0.5
         side = (left - right) * 0.5
 
         # Notch mask derived from Mid signal only
         gain_mask = _build_imd_notch_mask(mid, sample_rate, strength, notch_width_hz)
+        if len(mid) < _PROC_NFFT or np.all(gain_mask == 1):
+            return np.clip(audio, -1.0, 1.0).astype(np.float32, copy=False)  # type: ignore[no-any-return]
 
         mid_clean = _apply_stft_mask(mid, gain_mask, sample_rate)
         # Side: apply same mask at 30 % strength (IMD arises from Mid nonlinearity)
@@ -261,17 +228,14 @@ def apply(
         left_out = np.nan_to_num(left_out, nan=0.0, posinf=0.0, neginf=0.0)
         right_out = np.nan_to_num(right_out, nan=0.0, posinf=0.0, neginf=0.0)
 
-        if channels_first:
-            return np.stack([left_out, right_out], axis=0).astype(np.float32)  # type: ignore[no-any-return]
-        else:
-            return np.stack([left_out, right_out], axis=1).astype(np.float32)  # type: ignore[no-any-return]
+        return np.stack([left_out, right_out], axis=1 if transposed else 0).astype(np.float32)  # type: ignore[no-any-return]
 
     # Mono path
-    x = audio.astype(np.float32)
+    x = channels[0].astype(np.float32, copy=False)
     gain_mask = _build_imd_notch_mask(x, sample_rate, strength, notch_width_hz)
     out = _apply_stft_mask(x, gain_mask, sample_rate)
     result = np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
-    return np.clip(result, -1.0, 1.0).astype(np.float32)  # type: ignore[no-any-return]
+    return np.clip(result, -1.0, 1.0).reshape(audio.shape).astype(np.float32, copy=False)  # type: ignore[no-any-return]
 
 
 # ─── PhaseInterface ────────────────────────────────────────────────────────────
@@ -421,7 +385,7 @@ class IntermodulationReductionPhase(PhaseInterface):
         if float(np.mean(mask)) <= 1e-6:
             return np.ones(n_samples, dtype=np.float32), 0.0
 
-        smooth = max(16, int(0.018 * sample_rate))
+        smooth = min(n_samples, max(16, int(0.018 * sample_rate)))
         mask = np.convolve(mask, np.ones(smooth, dtype=np.float32) / float(smooth), mode="same")
         mask = np.clip(mask, 0.0, 1.0).astype(np.float32)
         if protected_zones:
@@ -474,6 +438,7 @@ class IntermodulationReductionPhase(PhaseInterface):
             passthrough = np.clip(passthrough, -1.0, 1.0)
             return PhaseResult(
                 audio=passthrough,
+                _skip_soft_clip=True,
                 success=True,
                 execution_time_seconds=_time.perf_counter() - t0,
                 metrics={
@@ -503,6 +468,7 @@ class IntermodulationReductionPhase(PhaseInterface):
             )
             return PhaseResult(
                 audio=_passthrough_63,
+                _skip_soft_clip=True,
                 success=True,
                 execution_time_seconds=_time.perf_counter() - t0,
                 metrics={"imd_score": _imd_score_63, "strength": _pmgg_strength, "effective_strength": 0.0},
@@ -515,6 +481,11 @@ class IntermodulationReductionPhase(PhaseInterface):
                 },
                 warnings=["IMD below material-adaptive threshold"],
             )
+        input_shape = audio.shape
+        channels, transposed = normalize_channels_first(audio)
+        if channels.ndim != 2 or channels.shape[0] not in (1, 2):
+            raise ValueError(f"IMD-Reduktion erwartet Mono oder Stereo, erhalten: {input_shape}")
+        audio = channels[0] if channels.shape[0] == 1 else channels
         _rms_in_db = _rms_dbfs_gated(audio)
         result_audio = apply(
             audio,
@@ -524,20 +495,13 @@ class IntermodulationReductionPhase(PhaseInterface):
             min_imd_score=_profile_63["min_imd_score"],
             notch_width_hz=_profile_63["notch_width_hz"],
         )
-        _n_samples63 = (
-            audio.shape[1] if audio.ndim == 2 and audio.shape[0] == 2 and audio.shape[1] > 2 else audio.shape[0]
-        )
         _local_profile63, _local_coverage63 = self._build_locality_profile(
-            int(_n_samples63),
+            audio.shape[-1],
             sample_rate,
             kwargs.get("defect_locations"),
             kwargs.get("defect_event_metadata"),
             self._collect_protected_zones(kwargs),
         )
-        if _local_coverage63 > 0.0:
-            result_audio = self._blend_with_locality(audio, result_audio, _local_profile63)
-        elapsed = _time.perf_counter() - t0
-
         # §4.5 Psychoacoustic Masking Clamp — only reduce audible intermodulation
         try:
             from backend.core.dsp.psychoacoustics import (
@@ -597,24 +561,10 @@ class IntermodulationReductionPhase(PhaseInterface):
                 get_natural_performance_detector,  # pylint: disable=import-outside-toplevel
             )
 
-            _npa_a63 = audio
-            if _npa_a63.ndim == 2 and _npa_a63.shape[0] == 2 and _npa_a63.shape[1] > _npa_a63.shape[0]:
-                _npa_a63 = _npa_a63.T
-            _npa_r63 = get_natural_performance_detector().detect(_npa_a63, sample_rate)
-            _npa_n63 = (
-                result_audio.shape[1]
-                if (result_audio.ndim == 2 and result_audio.shape[0] == 2 and result_audio.shape[1] > 2)
-                else result_audio.shape[0]
-            )
-            _npa_m63 = _npa_r63.get_protected_mask(_npa_n63, sample_rate)
+            _npa_r63 = get_natural_performance_detector().detect(audio.T, sample_rate)
+            _npa_m63 = _npa_r63.get_protected_mask(audio.shape[-1], sample_rate)
             if np.any(_npa_m63):
-                if result_audio.ndim == 2 and audio.ndim == 2:
-                    if result_audio.shape[0] == 2 and result_audio.shape[1] > 2:
-                        result_audio[:, _npa_m63] = audio[:, _npa_m63]
-                    elif result_audio.shape == audio.shape:
-                        result_audio[_npa_m63, :] = audio[_npa_m63, :]
-                elif result_audio.ndim == 1 and audio.ndim == 1:
-                    result_audio[_npa_m63] = audio[_npa_m63]
+                result_audio[..., _npa_m63] = audio[..., _npa_m63]
         except Exception as _npa63_exc:
             logger.debug("§2.46f Verarbeitungsschritt_63 NPA-Guard (nicht blockierend): %s", _npa63_exc)
 
@@ -657,12 +607,10 @@ class IntermodulationReductionPhase(PhaseInterface):
                 _sc63_exc,
             )
 
-        _rms_out_db = _rms_dbfs_gated(result_audio)
-        _rms_drop = (_rms_out_db - _rms_in_db) if _rms_in_db > -80.0 else 0.0
-        return PhaseResult(
+        result = PhaseResult(
             audio=result_audio,
+            _skip_soft_clip=np.array_equal(result_audio, audio),
             success=True,
-            execution_time_seconds=elapsed,
             metrics={
                 "imd_score": float((_defect_scores or {}).get("intermodulation_distortion", 0.0)),
                 "strength": _pmgg_strength,
@@ -675,7 +623,14 @@ class IntermodulationReductionPhase(PhaseInterface):
                 "repair_locality_coverage": round(float(_local_coverage63), 6),
                 "phase_locality_factor": phase_locality_factor,
                 "effective_strength": _effective_strength,
-                "rms_drop_db": round(float(min(0.0, _rms_drop)), 3),
                 "loudness_makeup_db": 0.0,
             },
         )
+        # Der Soft-Clip des Nasspfads darf nicht auf trockene Kontrollregionen wirken.
+        if _local_coverage63 > 0.0:
+            result.audio = self._blend_with_locality(audio, result.audio, _local_profile63)
+        rms_drop = _rms_dbfs_gated(result.audio) - _rms_in_db if _rms_in_db > -80.0 else 0.0
+        result.metadata["rms_drop_db"] = round(min(0.0, rms_drop), 3)
+        result.audio = (result.audio.T if transposed else result.audio).reshape(input_shape)
+        result.execution_time_seconds = _time.perf_counter() - t0
+        return result

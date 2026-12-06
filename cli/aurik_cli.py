@@ -5,6 +5,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import soundfile as sf
@@ -35,7 +36,6 @@ get_load_audio_fn = _bridge.get_load_audio_fn
 normalize_frontend_audio = _bridge.normalize_frontend_audio
 normalize_user_mode = _bridge.normalize_user_mode
 run_pre_analysis = _bridge.run_pre_analysis
-validate_export_quality = _bridge.validate_export_quality
 
 _TARGET_SR = 48_000
 _VALID_MODES = {"Restoration", "Studio 2026"}
@@ -84,164 +84,6 @@ def _normalize_phase_strength_oracle_rollout(mode: str | None) -> str | None:
         "all": "all",
     }
     return aliases.get(raw)
-
-
-def _rms_dbfs(audio: np.ndarray) -> float:
-    arr = np.asarray(audio, dtype=np.float32)
-    if arr.ndim == 2:
-        # Normalize to (N, ch): channels-first (ch, N) → transpose
-        if arr.shape[0] <= 2 and arr.shape[1] > 2:
-            arr = arr.T
-        arr = arr.mean(axis=1)  # downmix to mono
-
-    # §2.45a-I: Gated RMS (frame-based, silence ignored).
-    # Global RMS penalizes successful denoise/dereverb because removed noise floor
-    # lowers average energy although musical loudness is preserved.
-    arr64 = arr.astype(np.float64, copy=False)
-    if arr64.size == 0:
-        return -120.0
-
-    frame = 2048
-    n = int(arr64.shape[0])
-    n_frames = max(1, n // frame)
-    gated_chunks: list[np.ndarray] = []
-
-    for i in range(n_frames):
-        s = i * frame
-        e = min(s + frame, n)
-        ch = arr64[s:e]
-        if ch.size == 0:
-            continue
-        ch_rms = float(np.sqrt(np.mean(ch * ch) + 1e-12))
-        ch_db = 20.0 * np.log10(max(ch_rms, 1e-12))
-        if ch_db > -50.0:
-            gated_chunks.append(ch)
-
-    # Tail frame
-    tail_s = n_frames * frame
-    if tail_s < n:
-        ch = arr64[tail_s:]
-        if ch.size > 0:
-            ch_rms = float(np.sqrt(np.mean(ch * ch) + 1e-12))
-            ch_db = 20.0 * np.log10(max(ch_rms, 1e-12))
-            if ch_db > -50.0:
-                gated_chunks.append(ch)
-
-    if gated_chunks:
-        gated = np.concatenate(gated_chunks)
-        rms = float(np.sqrt(np.mean(gated * gated) + 1e-12))
-    else:
-        # Fallback for near-silent clips
-        rms = float(np.sqrt(np.mean(arr64 * arr64) + 1e-12))
-
-    return float(20.0 * np.log10(max(rms, 1e-12)))
-
-
-def _compute_export_signal_signature(audio: np.ndarray, sr: int) -> dict[str, float]:
-    """Berechnet leichte Signal-Features für exportseitige Gate-Entscheidungen."""
-    arr = np.nan_to_num(np.asarray(audio, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
-    if arr.ndim == 2:
-        if arr.shape[0] <= 2 and arr.shape[1] > 2:
-            arr = arr.mean(axis=0)
-        elif arr.shape[1] <= 2 and arr.shape[0] > 2:
-            arr = arr.mean(axis=1)
-        else:
-            arr = arr.mean(axis=-1)
-    elif arr.ndim != 1:
-        arr = np.ravel(arr)
-
-    if arr.size < 128:
-        return {"crest_db": 0.0, "hf_ratio": 0.0, "transient_ratio": 0.0, "micro_dynamic_db": 0.0}
-
-    arr64 = arr.astype(np.float64, copy=False)
-    peak = float(np.max(np.abs(arr64)) + 1e-12)
-    rms = float(np.sqrt(np.mean(arr64 * arr64) + 1e-12))
-    crest_db = float(20.0 * np.log10(max(peak / max(rms, 1e-8), 1e-8)))
-
-    n_fft = int(min(16384, arr64.size))
-    if n_fft >= 512:
-        frame = arr64[:n_fft]
-        spectrum = np.abs(np.fft.rfft(frame * np.hanning(n_fft))) ** 2
-        freqs = np.fft.rfftfreq(n_fft, d=1.0 / max(sr, 1))
-        total_energy = float(np.sum(spectrum) + 1e-12)
-        hf_energy = float(np.sum(spectrum[freqs >= 6000.0]))
-        hf_ratio = float(np.clip(hf_energy / total_energy, 0.0, 1.0))
-    else:
-        hf_ratio = 0.0
-
-    diff = np.abs(np.diff(arr64, prepend=arr64[0]))
-    transient_thr = max(float(np.percentile(diff, 99.0)), 1e-6)
-    transient_ratio = float(np.mean(diff > transient_thr))
-
-    frame_len = 2048
-    frame_rms_db: list[float] = []
-    if arr64.size >= frame_len:
-        for start in range(0, arr64.size - frame_len + 1, frame_len):
-            chunk = arr64[start : start + frame_len]
-            chunk_rms = float(np.sqrt(np.mean(chunk * chunk) + 1e-12))
-            frame_rms_db.append(float(20.0 * np.log10(max(chunk_rms, 1e-12))))
-    micro_dynamic_db = (
-        float(max(0.0, float(np.percentile(frame_rms_db, 95)) - float(np.percentile(frame_rms_db, 5))))
-        if frame_rms_db
-        else 0.0
-    )
-
-    return {
-        "crest_db": float(np.clip(crest_db, 0.0, 40.0)),
-        "hf_ratio": hf_ratio,
-        "transient_ratio": float(np.clip(transient_ratio, 0.0, 1.0)),
-        "micro_dynamic_db": float(np.clip(micro_dynamic_db, 0.0, 60.0)),
-    }
-
-
-def _compute_export_gate_adjustment(
-    material_key: str,
-    signal_signature: dict[str, float],
-    result_obj: object,
-) -> tuple[float, float, str]:
-    """Leitet adaptive Gate-Offsets ab: (qe_delta, pegel_delta_db, reason)."""
-    historical = {
-        "wax_cylinder",
-        "shellac",
-        "wire_recording",
-        "lacquer_disc",
-        "vinyl",
-        "tape",
-        "reel_tape",
-        "cassette",
-    }
-    modern = {"cd_digital", "dat", "lossless", "aac", "mp3_high", "streaming"}
-
-    crest_db = float(signal_signature.get("crest_db", 0.0))
-    hf_ratio = float(signal_signature.get("hf_ratio", 0.0))
-    transient_ratio = float(signal_signature.get("transient_ratio", 0.0))
-    micro_dynamic_db = float(signal_signature.get("micro_dynamic_db", 0.0))
-
-    risk = 0.0
-    if material_key in historical:
-        risk += 0.24
-    if crest_db >= 18.0:
-        risk += 0.12
-    if transient_ratio >= 0.01:
-        risk += 0.12
-    if micro_dynamic_db >= 14.0:
-        risk += 0.08
-    if hf_ratio <= 0.02 and material_key in historical:
-        risk += 0.06
-
-    # Nutze Denker-Telemetrie wenn vorhanden (gleiche Intelligenzlinie).
-    stage_notes = getattr(result_obj, "stage_notes", None)
-    if isinstance(stage_notes, dict):
-        profile = stage_notes.get("exzellenz_recovery_profile")
-        if isinstance(profile, dict):
-            risk += float(profile.get("preserve_signal", 0.0)) * 0.20
-
-    risk = float(np.clip(risk, 0.0, 1.0))
-    if material_key in modern and risk <= 0.15:
-        return (0.02, -0.4, f"modern_stable(risk={risk:.2f})")
-    if risk >= 0.45:
-        return (-0.03, +0.8, f"fragile_or_transient_risk(risk={risk:.2f})")
-    return (0.0, 0.0, f"neutral(risk={risk:.2f})")
 
 
 def _resample_to_48k(audio: np.ndarray, sr: int) -> np.ndarray:
@@ -298,13 +140,16 @@ def _export_audio_frontend_parity(
     bit_depth: int = 24,
     output_sr: int = _TARGET_SR,
     reference_sr: int = _TARGET_SR,
-) -> tuple[bool, list[str], dict[str, object]]:
+    reference_48k: np.ndarray | None = None,
+) -> tuple[Path, dict[str, Any]]:
     """Exportiert mit demselben Guard-/Gate-Vertrag wie das Frontend."""
     write_audio = export_guard(normalize_frontend_audio(restored_audio))
     reference_for_export = normalize_frontend_audio(reference_audio)
 
-    eq_passed, eq_warnings = validate_export_quality(result)
-    eq_payload = build_export_quality_gate_payload(result)
+    if reference_48k is None:
+        reference_48k = _resample_to_48k(reference_audio, reference_sr)
+    eq_payload = build_export_quality_gate_payload(result, reference_audio=reference_48k, sr=_TARGET_SR)
+    eq_passed, eq_warnings = eq_payload["passed"], eq_payload["warnings"]
     _ml_payload = eq_payload.get("musiclover", {}) if isinstance(eq_payload, dict) else {}
     _ml_stereo = _ml_payload.get("stereo_integrity", {}) if isinstance(_ml_payload, dict) else {}
     _ml_vocal = _ml_payload.get("vocal_integrity", {}) if isinstance(_ml_payload, dict) else {}
@@ -394,7 +239,7 @@ def _export_audio_frontend_parity(
             metadata["export_quality_gate_failed"] = True
             metadata["export_quality_gate_warnings"] = list(eq_warnings)
             metadata["export_degraded_by_quality_gate"] = True
-            metadata["degradation_status"] = "degraded"
+            metadata["degradation_status"] = eq_payload["degradation_status"]
         if os.getenv("AURIK_EXPORT_OVERRIDE", "0") == "1":
             logger.warning(
                 "Ausgabe-Quality-Gate mit AURIK_Ausgabe_OVERRIDE=1 übersprungen "
@@ -423,8 +268,8 @@ def _export_audio_frontend_parity(
         logger.warning("§V6 (copilot-instructions.md) GO/NO-GO nicht verfügbar: %s", _gng_exc)
 
     export_metadata = {
-        "quality_gate_passed": str(bool(eq_payload.get("passed", eq_passed))),
-        "quality_gate_degradation_status": str(eq_payload.get("degradation_status", "ok")),
+        "quality_gate_passed": str(eq_passed),
+        "quality_gate_degradation_status": str(eq_payload["degradation_status"]),
         "quality_gate_fail_reason": str(eq_payload.get("fail_reason", "")),
         "quality_gate_recovery_attempted": str(bool(eq_payload.get("recovery_attempted", False))),
         "quality_gate_best_possible_reached": str(bool(eq_payload.get("best_possible_reached", False))),
@@ -441,6 +286,13 @@ def _export_audio_frontend_parity(
         "quality_gate_threshold_level_drop_db": str(
             float((eq_payload.get("thresholds", {}) or {}).get("level_drop_db", 0.0) or 0.0)
         ),
+        "quality_gate_measured_level_drop_db": (
+            str(float(eq_payload["measured_level_drop_db"]))
+            if isinstance(eq_payload.get("measured_level_drop_db"), (int, float))
+            else ""
+        ),
+        "defect_residual_audibility": eq_payload.get("defect_residual_audibility"),
+        "audibility_evidence_status": str(eq_payload.get("audibility_evidence_status", "not_provided")),
         "quality_gate_thresholds_source": str(eq_payload.get("thresholds_source", "")),
         "quality_gate_worldclass_score": str(float(_wcs_payload.get("wcs", 0.0) or 0.0)),
         "quality_gate_worldclass_threshold": str(float(_wcs_payload.get("threshold", 0.0) or 0.0)),
@@ -468,9 +320,13 @@ def _export_audio_frontend_parity(
         "quality_gate_musiclover_sota_reason": str(_ml_decision.get("vocal_restoration_capability_status", "") or ""),
     }
 
+    if eq_payload.get("fail_reasons"):
+        export_metadata["quality_gate_fail_reasons"] = json.dumps(eq_payload["fail_reasons"], ensure_ascii=False)
+
     out_path = Path(output_path)
     if out_path.suffix == "":
         out_path = out_path.with_suffix(".wav")
+        logger.info("Ausgabepfad ohne Dateiendung: %s", out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     _SUBTYPE_MAP = {16: "PCM_16", 24: "PCM_24", 32: "FLOAT"}
@@ -479,7 +335,7 @@ def _export_audio_frontend_parity(
     audio_exporter_cls = get_audio_exporter_class()
     if audio_exporter_cls is not None and out_path.suffix.lower() in audio_exporter_cls.FORMATS:
         exporter = audio_exporter_cls()
-        exporter.export(
+        out_path = exporter.export(
             write_audio,
             write_sr,
             out_path,
@@ -501,9 +357,7 @@ def _export_audio_frontend_parity(
                 except OSError:
                     logger.debug("Temporäre Exportdatei konnte nicht entfernt werden: %s", tmp_path)
 
-    if str(out_path) != output_path:
-        logger.info("Ausgabepfad ohne Dateiendung wurde als WAV geschrieben: %s", out_path)
-    return bool(eq_passed), [str(w) for w in eq_warnings], eq_payload
+    return out_path, eq_payload
 
 
 def process_audio(
@@ -635,7 +489,7 @@ def process_audio(
 
     if verbose:
         logger.info(
-            "✅ Verarbeitung abgeschlossen  ·  Material: %s  ·  Qualität: %.3f  ·  RT-Faktor: %.2f×",
+            "Verarbeitung beendet  ·  Material: %s  ·  Qualität: %.3f  ·  RT-Faktor: %.2f×",
             result.material,
             result.quality_estimate,
             result.rt_factor,
@@ -654,134 +508,9 @@ def process_audio(
     # §0c: Bei fehlgeschlagenem End-Gate MUSS Aurik das bestmögliche sichere Ergebnis
     # exportieren. Hardstop ohne Ausgabedatei ist normativ unzulässig.
     # Status bleibt transparent (degraded). Kein stiller Abbruch.
-    _export_degraded = False
-    _export_degraded_reasons: list[str] = []
-
-    # Material-adaptive diagnostic reference for quality_estimate; it is not an
-    # export threshold because the proxy is not calibrated against listeners.
-    _mat_str = str(getattr(result, "material", "") or "").lower()
-    _mat_str = _mat_str.rsplit(".", maxsplit=1)[-1]  # Enum-Value (.mp3_low → mp3_low)
-    _QE_THRESHOLD: dict[str, float] = {
-        "mp3_low": 0.33,
-        "mp3_high": 0.40,
-        "aac": 0.38,
-        "streaming": 0.38,
-        "shellac": 0.35,
-        "wax_cylinder": 0.32,
-        "wire_recording": 0.34,
-        "cassette": 0.38,
-        "tape": 0.42,
-        "reel_tape": 0.42,
-        "vinyl": 0.45,
-        "lacquer_disc": 0.42,
-        "minidisc": 0.45,
-        "cd_digital": 0.55,
-        "dat": 0.55,
-        "lossless": 0.55,
-    }
-    _qe_threshold = _QE_THRESHOLD.get(_mat_str, 0.45)
-    _sig = _compute_export_signal_signature(result.audio, _TARGET_SR)
-    _qe_delta, _pegel_delta, _gate_profile = _compute_export_gate_adjustment(_mat_str, _sig, result)
-    _qe_threshold = float(np.clip(_qe_threshold + _qe_delta, 0.25, 0.70))
-    _qe = getattr(result, "quality_estimate", None)
-    if _qe is not None:
-        logger.info(
-            "quality_estimate=%.3f (diagnostischer Proxy; materialbezogener Referenzwert %.2f, "
-            "kein Export-Veto; Material=%s).",
-            _qe,
-            _qe_threshold,
-            _mat_str or "default",
-        )
-    logger.info(
-        "Ausgabe-Gate-Profil: %s · qe_Schwelle=%.2f · crest=%.1f dB · hf=%.3f · transient=%.4f",
-        _gate_profile,
-        _qe_threshold,
-        _sig.get("crest_db", 0.0),
-        _sig.get("hf_ratio", 0.0),
-        _sig.get("transient_ratio", 0.0),
-    )
-
-    # P1/P2 Musical Goals — normativ erstrebenswert, kein Hard-Export-Stop (§0c)
-    _P1_P2_THRESHOLDS = {
-        "natuerlichkeit": 0.90,
-        "authentizitaet": 0.88,
-        "tonal_center": 0.95,
-        "timbre_authentizitaet": 0.87,
-        "artikulation": 0.85,
-    }
-    _goals = getattr(result, "musical_goals_scores", None) or {}
-    _failed_goals = [f"{g}={_goals[g]:.3f}<{t}" for g, t in _P1_P2_THRESHOLDS.items() if g in _goals and _goals[g] < t]
-    if _failed_goals:
-        _export_degraded = True
-        _export_degraded_reasons.append(f"P1/P2-Goals: {', '.join(_failed_goals)}")
-        logger.warning(
-            "§0c: P1/P2-Goals verfehlt (%s) — Ausgabe mit Status 'degraded'.",
-            ", ".join(_failed_goals),
-        )
-
-    # ── 5. Ergebnis speichern ─────────────────────────────────────────────────
     restored = _as_samples_channels(result.audio)
-    _in_db = _rms_dbfs(audio_48k)
-    _out_db = _rms_dbfs(restored)
-    _drop_db = _in_db - _out_db
-    # §2.54 Material-adaptive Pegelabfall-Schwelle: Subtraktive Phasen (Denoise, Dereverb)
-    # entfernen auf verlustbehafteten Trägern legitim mehr Rauschen als auf linearem Material.
-    # Hardcoded 2.5 dB führt bei mp3_low/shellac immer zum False-Positive 'degraded'.
-    _PEGEL_THRESHOLD: dict[str, float] = {
-        "mp3_low": 5.0,
-        "mp3_high": 4.0,
-        "aac": 4.0,
-        "streaming": 4.0,
-        "shellac": 5.5,
-        "wax_cylinder": 6.0,
-        "wire_recording": 6.0,
-        "cassette": 4.5,
-        "tape": 4.5,
-        "reel_tape": 4.0,
-        "vinyl": 3.5,
-        "lacquer_disc": 4.0,
-        "cd_digital": 2.5,
-        "dat": 2.5,
-        "lossless": 2.5,
-        "minidisc": 3.5,
-    }
-    _pegel_threshold = _PEGEL_THRESHOLD.get(_mat_str, 4.0)
-    _pegel_threshold = float(np.clip(_pegel_threshold + _pegel_delta, 1.5, 8.5))
-    _meta_obj = getattr(result, "metadata", None)
-    _meta_dict = dict(_meta_obj) if isinstance(_meta_obj, dict) else {}
-    _stage_notes = getattr(result, "stage_notes", None)
-    _xp_profile = _stage_notes.get("exzellenz_recovery_profile", {}) if isinstance(_stage_notes, dict) else {}
-    _preserve_signal = float(np.clip(float((_xp_profile or {}).get("preserve_signal", 0.0) or 0.0), 0.0, 1.0))
-    _meta_dict.update(
-        {
-            "export_gate_profile": str(_gate_profile),
-            "export_gate_material": str(_mat_str),
-            "export_gate_preserve_signal": _preserve_signal,
-            "export_gate_signal_signature": {
-                "crest_db": float(_sig.get("crest_db", 0.0) or 0.0),
-                "hf_ratio": float(_sig.get("hf_ratio", 0.0) or 0.0),
-                "transient_ratio": float(_sig.get("transient_ratio", 0.0) or 0.0),
-                "micro_dynamic_db": float(_sig.get("micro_dynamic_db", 0.0) or 0.0),
-            },
-            "export_gate_thresholds": {
-                "quality_estimate": float(_qe_threshold),
-                "level_drop_db": float(_pegel_threshold),
-            },
-        }
-    )
-    result.metadata = _meta_dict
-    if _drop_db > _pegel_threshold:
-        _export_degraded = True
-        _export_degraded_reasons.append(f"Pegelabfall={_drop_db:.2f}dB>{_pegel_threshold:.1f}dB")
-        logger.warning(
-            "§0c: Pegelabfall %.2f dB > %.1f dB (%s-Schwelle) — Ausgabe mit Status 'degraded'.",
-            _drop_db,
-            _pegel_threshold,
-            _mat_str or "default",
-        )
-
     try:
-        _eq_passed, _eq_warnings, _eq_payload = _export_audio_frontend_parity(
+        written, _eq_payload = _export_audio_frontend_parity(
             result,
             output_path,
             restored,
@@ -790,22 +519,19 @@ def process_audio(
             bit_depth=bit_depth,
             output_sr=output_sr,
             reference_sr=sr_raw,
+            reference_48k=audio_48k,
         )
     except Exception as exc:
         logger.error("Fehler beim Speichern der Audiodatei: %s", exc)
         sys.exit(5)
 
+    output_path = str(written)
     if verbose:
-        logger.info("📈 Pegel-Drift: in=%.2f dBFS out=%.2f dBFS delta=%.2f dB", _in_db, _out_db, -_drop_db)
-        if _export_degraded or not _eq_passed:
-            if not _export_degraded_reasons and _eq_warnings:
-                _export_degraded_reasons.extend(_eq_warnings)
-            elif not _export_degraded_reasons and isinstance(_eq_payload, dict):
-                _export_degraded_reasons.append(str(_eq_payload.get("fail_reason", "Export-Quality-Gate")))
+        if not _eq_payload["passed"]:
             logger.warning(
                 "🟡 Ausgabe abgeschlossen (DEGRADED): %s — Grund: %s",
                 output_path,
-                " | ".join(_export_degraded_reasons),
+                " | ".join(_eq_payload["warnings"]) or _eq_payload["degradation_status"],
             )
             logger.info("💾 Gespeichert (degraded): %s", output_path)
         else:
@@ -873,6 +599,22 @@ def process_audio(
         except Exception as _abx_err:
             logger.warning("ABX-Generator: %s", _abx_err)
 
+    if json_mode:
+        print(
+            json.dumps(
+                {
+                    "status": _eq_payload["degradation_status"],
+                    "mode": mode,
+                    "input": input_path,
+                    "output": output_path,
+                    "quality_gate_passed": _eq_payload["passed"],
+                    "fail_reason": _eq_payload["fail_reason"],
+                    "fail_reasons": _eq_payload["fail_reasons"],
+                    "phases_executed": result.phases_executed,
+                },
+                ensure_ascii=False,
+            )
+        )
     return result
 
 

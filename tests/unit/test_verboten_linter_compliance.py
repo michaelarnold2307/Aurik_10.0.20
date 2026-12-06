@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """Compliance-Auto-Verifikation [RELEASE_MUST] — Aurik VERBOTEN-Linter (V01–V33 Zielstand) im CI.
 
 Stellt sicher, dass kein Anti-Pattern-Scan-Ergebnis veraltet ist:
@@ -18,11 +14,14 @@ Abgedeckte Regeln (ERROR-Level, Stand Rev. 2026-08-16, gem. .github/VERBOTEN.md)
     V13 Duplikat-Schlüssel in _MATERIAL_PRIORITY_PHASES (F601)
 """
 
+from __future__ import annotations
 
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
+
+import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _LINTER = _ROOT / "scripts" / "aurik_verboten_linter.py"

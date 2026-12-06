@@ -9,11 +9,11 @@ from importlib import util as importlib_util
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
-"""
-Hinweis: Die Importe aus aurik4 sind entfernt. Sobald das Testmodul nach aurik6 migriert wurde,
-kann es wie folgt importiert werden:
-# from aurik6.testing.test_policy_templates import validate_policy_template
-"""
+#
+# Hinweis: Die Importe aus aurik4 sind entfernt. Sobald das Testmodul nach aurik6 migriert wurde,
+# kann es wie folgt importiert werden:
+# # from aurik6.testing.test_policy_templates import validate_policy_template
+#
 
 TEMPLATE_DIR = os.path.dirname(__file__)
 REPORT_PATH = os.path.join(TEMPLATE_DIR, "review_report.txt")

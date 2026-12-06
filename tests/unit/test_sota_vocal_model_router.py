@@ -1,11 +1,10 @@
-import pytest
-
 """Unit tests for §SMR-1 SotaVocalModelRouter."""
 
 import logging
 import types
 
 import numpy as np
+import pytest
 
 
 def _audio(sr: int = 48000, duration: float = 1.0) -> np.ndarray:

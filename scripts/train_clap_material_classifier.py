@@ -130,14 +130,12 @@ def generate_training_data(num_samples: int = 10_000, cache_dir: str | None = No
     X_list, y_list = [], []
 
     for media_name, class_idx in _MEDIA_TO_IDX.items():
-        try:
-            media_type = getattr(MediaType, media_name)
-        except AttributeError:
+        if not hasattr(MediaType, media_name):
             continue
 
         dataset = generator.generate_medium_dataset(
-            media_types=[media_type],
-            num_samples_per_medium=samples_per_media,
+            n_synthetic_per_medium=samples_per_media,
+            real_samples_only=False,
         )
         for sample in dataset.get("samples", []):
             audio = sample.audio.astype(np.float32)

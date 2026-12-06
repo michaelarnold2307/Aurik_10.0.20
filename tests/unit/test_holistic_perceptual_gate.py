@@ -1,5 +1,3 @@
-import pytest
-
 """
 tests/unit/test_holistic_perceptual_gate.py — §2.44 HolisticPerceptualGate Test-Suite (≥ 25 Tests)
 Alle Tests synthetisch, kein ML-Modell erforderlich.
@@ -8,6 +6,7 @@ Alle Tests synthetisch, kein ML-Modell erforderlich.
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
 SR = 48_000
 

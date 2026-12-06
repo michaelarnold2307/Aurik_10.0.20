@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Regressionstests für reflective_listening_pass.py — Layout-Sicherheit (§v10.x).
 
 Befund 2026-08-22: Die High-/Low-Shelf-Zweige filterten ``arr[:, ch]`` — das
@@ -12,6 +10,8 @@ korrekt erkennt — die Filterzweige taten es nicht.
 Fix: ``_filter_time_axis`` wählt die Zeitachse explizit:
 (N, C) → Achse 0, (C, N) → Achse 1, mono → Achse 0.
 """
+
+from __future__ import annotations
 
 import numpy as np
 import pytest

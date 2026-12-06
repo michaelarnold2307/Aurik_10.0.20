@@ -1,6 +1,6 @@
 # 🎵 Aurik 10 — Intelligentes Musik-Restaurierungs- und Rekonstruktionssystem
 
-**Version:** 10.14.0 | **Status:** ✅ Weltspitze-Execution | **Stand:** v10.2.0 — Temporal-Consistency-Guard pro Phase, Phrase-Struktur-Snap, MG-ERB-Masking, Print-Through-Verdrahtung
+**Version:** 10.14.1 | **Status:** ✅ Weltspitze-Execution | **Stand:** v10.2.0 — Temporal-Consistency-Guard pro Phase, Phrase-Struktur-Snap, MG-ERB-Masking, Print-Through-Verdrahtung
 
 > Normativer Ist-Stand: `.github/specs/`, `.github/copilot-instructions.md`, `CHANGELOG.md`, `denker/README.md`.
 
@@ -338,6 +338,14 @@ PYTHONPATH=. ./.venv_aurik/bin/python cli/aurik_cli.py \
 > Gesangs- oder Zeitstruktur kann der Export wie in der GUI auf 48 kHz bleiben,
 > auch wenn 44,1 kHz angefordert wurden; dies wird protokolliert.
 
+Für Automatisierung liefert `--json` nach dem Export ein JSON-Objekt auf
+stdout. `output` nennt die tatsächlich geschriebene Datei, auch bei einem
+Format-Ersatz. Eine geschriebene Datei ist noch keine Qualitätsfreigabe:
+`quality_gate_passed` enthält das Urteil, `status` die Einstufung und
+`fail_reason` / `fail_reasons` die Begründung. Bei einem kritischen
+Restaurierungsausfall wird das sichere Ergebnis mit `critical_degraded`
+statt mit `ok` gemeldet.
+
 Der ressourcenintensive GUI-/CLI-Vollpipeline-Vergleich kann lokal gestartet
 werden; er prueft ausgefuehrte Restaurierung und bitidentische PCM-Daten:
 
@@ -352,9 +360,13 @@ Der Test deaktiviert fuer beide Laeufe das RT-Limit und benoetigt entsprechend
 Zeit und eine vollstaendige lokale Modellumgebung.
 
 **Exit-Codes (CLI):**
-0 = Erfolg · 1 = Argumentfehler · 2 = Input fehlt · 3 = Importfehler · 4 = Pipelinefehler ·
+0 = Befehl erfolgreich (beim Export: Datei geschrieben, nicht zwingend Hörprüfung bestanden) · 1 = Argumentfehler · 2 = Input fehlt · 3 = Importfehler · 4 = Pipelinefehler ·
 5 = Exportfehler · 6 = Resamplingfehler · 10 = Pre-Analysis-Fehler. Quality-Gate-,
-P1/P2- und Pegelabweichungen werden spec-konform als `degraded` exportiert, nicht hart abgebrochen.
+P1/P2- und Pegelabweichungen, die das gemeinsame Gate als Fehler einstuft,
+werden als `degraded` exportiert, nicht hart abgebrochen. GUI, CLI und Batch
+prüfen den Pegelabfall am Eingang/Ausgang der Restaurierung, vor dem Dither.
+Der Exportbericht enthält den gemessenen Pegelabfall getrennt von seiner
+materialadaptiven Schwelle; bei fehlender Referenz wird kein Messwert behauptet.
 
 ### Python API
 

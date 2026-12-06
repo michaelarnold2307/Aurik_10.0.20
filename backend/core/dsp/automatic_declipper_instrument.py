@@ -1,11 +1,10 @@
-import logging
-
 """
 automatic_declipper_instrument.py - SOTA-konformer Instrument-Declipper für Aurik 6.0
 
 Dieses Modul ist jetzt mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

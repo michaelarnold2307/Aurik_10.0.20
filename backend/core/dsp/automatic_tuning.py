@@ -1,11 +1,10 @@
-import logging
-
 """
 automatic_tuning.py - SOTA-konformes automatisches Tuning für Aurik 6.0
 
 Dieses Modul stimmt Audiosignale automatisch (klassische DSP, SOTA-Maximum).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

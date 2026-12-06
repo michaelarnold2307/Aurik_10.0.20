@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """[RELEASE_MUST] Batch-Contract fuer Worldclass-/Hybrid-Metadaten.
 
 Sichert, dass der Batch-Pfad die Worldclass-/Hybrid-Metadaten
@@ -7,6 +5,7 @@ Sichert, dass der Batch-Pfad die Worldclass-/Hybrid-Metadaten
 im Ergebnisobjekt fuehrt.
 """
 
+from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -51,7 +50,19 @@ def test_batch_process_file_forwards_worldclass_and_hybrid_metadata(monkeypatch,
                     "tonal_center": 0.97,
                 },
                 metadata={
-                    "worldclass_composite_gate": {"wcs": 0.91},
+                    "degradation_status": "critical_degraded",
+                    "fail_reasons": [{"error_code": "STAGE_RESTAURIERUNG_FAILED"}],
+                    "defect_residual_audibility": {
+                        "coverage_complete": False,
+                        "coverage_measured": 63,
+                        "coverage_required": 65,
+                        "missing_types": ["missing_type_a", "missing_type_b"],
+                        "evidence_state": "incomplete",
+                        "per_type": {"clicks": {"status": "audible", "residual_db": 2.5}},
+                    },
+                    "vqi": 0.88,
+                    "worldclass_composite_gate": {"wcs": 0.91, "threshold": 0.85, "passed": True},
+                    "threshold_evidence": {"worldclass_composite_gate": {"source_class": "C"}},
                     "hybrid_engineer_vector": {
                         "artifact_freedom": 0.98,
                         "vocal_identity_preservation": 0.94,
@@ -62,38 +73,6 @@ def test_batch_process_file_forwards_worldclass_and_hybrid_metadata(monkeypatch,
     monkeypatch.setattr(bp, "sf", _FakeSf)
     monkeypatch.setattr(bp, "_get_aurik_denker", lambda: _FakeDenker())
     monkeypatch.setattr(bp, "_run_pre_analysis", lambda **_kwargs: None)
-    monkeypatch.setattr(bp, "_validate_export_quality", lambda _result: (True, []))
-    monkeypatch.setattr(
-        bp,
-        "_build_export_quality_gate_payload",
-        lambda _result: {
-            "passed": True,
-            "degradation_status": "ok",
-            "fail_reason": "",
-            "worldclass_composite_gate": {
-                "wcs": 0.91,
-                "threshold": 0.85,
-                "profile": "instrumental",
-                "artifact_veto": False,
-                "passed": True,
-            },
-            "threshold_evidence": {
-                "worldclass_composite_gate": {
-                    "source_class": "C",
-                    "revalidate_by": "2026-09-30",
-                }
-            },
-            "musiclover": {
-                "vocal_integrity": {"vqi": 0.88, "singer_identity_cosine": 0.95},
-                "temporal_risk": {"hotspot_count": 1},
-                "stereo_integrity": {"mono_compatibility_warning": False},
-                "decision_trace": {
-                    "all_sota_real": True,
-                    "vocal_restoration_capability_status": "all_real",
-                },
-            },
-        },
-    )
     monkeypatch.setattr(
         bp,
         "_load_audio_file",
@@ -107,6 +86,14 @@ def test_batch_process_file_forwards_worldclass_and_hybrid_metadata(monkeypatch,
     result = processor.process_file(input_file, {"mode": "restoration"})
 
     assert result["success"] is True
+    assert result["degraded"] and result["degraded_reasons"] == ["STAGE_RESTAURIERUNG_FAILED"]
+    written = json.loads(Path(result["output"] + ".export_metrics.json").read_text())["processing_metadata"]
+    assert written["quality_gate_degradation_status"] == "critical_degraded"
+    assert written["quality_gate_passed"] == "False"
+    assert float(written["quality_gate_measured_level_drop_db"]) == pytest.approx(0.0)
+    assert json.loads(written["quality_gate_fail_reasons"]) == result["quality_gate_payload"]["fail_reasons"]
+    assert written["defect_residual_audibility"] == result["quality_gate_payload"]["defect_residual_audibility"]
+    assert written["audibility_evidence_status"] == "incomplete"
     assert result["metadata"]["quality_gate_worldclass_score"] == "0.91"
     assert result["metadata"]["quality_gate_worldclass_threshold"] == "0.85"
     assert result["metadata"]["quality_gate_worldclass_passed"] == "True"

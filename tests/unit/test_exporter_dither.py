@@ -1,7 +1,3 @@
-import pytest
-
-pytest.importorskip("mutagen")  # CI-Minimal-Umgebung (cross-platform)
-
 """Unit-tests for backend.exporter — POW-r Type 3 / TPDF dithering.
 
 Spec §DSP-Spezialregeln:
@@ -18,6 +14,11 @@ Tests cover:
   - POW-r primary path (scipy present)
   - Amplitude of dither ≈ 1 LSB (not catastrophically larger)
 """
+
+import pytest
+
+pytest.importorskip("mutagen")  # CI-Minimal-Umgebung (cross-platform)
+
 
 from typing import cast
 

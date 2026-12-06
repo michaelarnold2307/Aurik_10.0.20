@@ -1,7 +1,3 @@
-import logging
-
-logger = logging.getLogger(__name__)
-
 """
 Soundstage Depth Enhancer - Erzeugt räumliche Tiefe durch Early Reflections & Reverb Tail Shaping
 
@@ -24,6 +20,11 @@ Dieser Enhancer erzeugt eine dreidimensionale Soundstage durch:
 **Author:** GitHub Copilot @ Claude Sonnet 4.5
 **Date:** 13. Februar 2026
 """
+
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 from dataclasses import dataclass
 

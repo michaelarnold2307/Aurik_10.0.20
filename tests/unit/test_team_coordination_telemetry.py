@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_team_coordination_telemetry.py
 ===============================================
@@ -20,11 +16,13 @@ Abdeckung:
 Alle Tests synthetisch (keine echten Audio-Dateien, keine ML-Modelle).
 """
 
+from __future__ import annotations
 
 import types
 from typing import Any
 
 import numpy as np
+import pytest
 
 SR = 48000
 

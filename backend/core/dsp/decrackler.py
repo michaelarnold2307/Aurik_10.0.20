@@ -1,3 +1,9 @@
+"""
+ai_decrackler.py - Deep-Learning-basierter Decrackler, Dehum und Debuzz für Aurik 6.0
+
+Dieses Modul stellt SOTA-Stub-Architekturen für die Entfernung von Crackle, Hum und Buzz bereit.
+"""
+
 import logging
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -43,11 +49,6 @@ decrackler_contract = DSPContract(
     reports={"self_metrics": ["crackle_removal_score"], "confidence": 1.0},
     rollback={"strategy": "wet_to_zero|snapshot_restore", "supports_partial": True},
 )
-"""
-ai_decrackler.py - Deep-Learning-basierter Decrackler, Dehum und Debuzz für Aurik 6.0
-
-Dieses Modul stellt SOTA-Stub-Architekturen für die Entfernung von Crackle, Hum und Buzz bereit.
-"""
 from typing import Any
 
 import numpy as np

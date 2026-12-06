@@ -1,3 +1,9 @@
+"""
+tape_equalizer.py - Kassettenspezifische Entzerrung für Aurik 6.0
+
+Dieses Modul entzerrt oder simuliert IEC/NAB-Kennlinien für Kassette (Stub).
+"""
+
 import logging
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -49,11 +55,6 @@ tape_equalizer_contract = DSPContract(
     reports={"self_metrics": ["eq_curve_applied"], "confidence": 1.0},
     rollback={"strategy": "wet_to_zero|snapshot_restore", "supports_partial": True},
 )
-"""
-tape_equalizer.py - Kassettenspezifische Entzerrung für Aurik 6.0
-
-Dieses Modul entzerrt oder simuliert IEC/NAB-Kennlinien für Kassette (Stub).
-"""
 import numpy as np
 
 logger = logging.getLogger(__name__)

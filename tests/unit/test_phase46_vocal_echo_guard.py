@@ -1,11 +1,9 @@
-from __future__ import annotations
-
-import pytest
-
 """Regressiontests fuer Phase 46 Vocal-Echo-Guard in Restoration."""
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.phases.phase_46_spatial_enhancement import SpatialEnhancementPhase
 

@@ -1,4 +1,4 @@
-"""spec_integration_scanner.py — Erkennung der vollständigen Integration aller Vorgaben und Specs.
+"""spec_integration_scanner.py — Integrations-Lücken der normativen Dokumentkette.
 
 Prüft die normative Kette (AGENTS.md §1) auf Integrations-Lücken und gibt
 fehlende Punkte als Fehlerprotokoll aus (JSON + Markdown + Exit-Code):
@@ -16,6 +16,10 @@ fehlende Punkte als Fehlerprotokoll aus (JSON + Markdown + Exit-Code):
      release_must_coverage_check, id_registry_check, check_crossfire_phases.
   6. VERBOTEN-Linter-Abdeckung: jede V-ID der VERBOTEN.md muss im Linter
      hartkodiert sein oder im Ledger als dokumentiert ausgewiesen werden.
+  7. Pre-Commit-Konfiguration: keine reinen Ausgabe-/No-op-Hooks und keine
+     mehrfach verwendeten Hook-IDs.
+
+Diese Strukturprüfung ersetzt weder semantische Tests noch Klang-/Release-Nachweise.
 
 Nutzung:
     python audit/spec_integration_scanner.py --workspace . \
@@ -29,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -37,6 +42,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 _SEVERITY_RANK: dict[str, int] = {"error": 3, "warning": 2, "info": 1}
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +60,8 @@ _NORMATIVE_DOCS: tuple[str, ...] = (
     ".github/instructions/dsp.instructions.md",
     ".github/instructions/musical_goals.instructions.md",
     ".github/instructions/tests.instructions.md",
+    ".github/instructions/ml_domain.instructions.md",
+    ".github/ML_MODEL_DOMAIN_REGISTRY.md",
     "AGENTS.md",
 )
 
@@ -427,6 +436,70 @@ def check_enforce_gates(workspace: Path) -> list[IntegrationFinding]:
     return out
 
 
+def check_precommit_hooks(workspace: Path) -> list[IntegrationFinding]:
+    out: list[IntegrationFinding] = []
+    ids: set[str] = set()
+    try:
+        config = yaml.safe_load((workspace / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+        if not isinstance(config, dict) or not isinstance(config.get("repos"), list) or not config["repos"]:
+            raise ValueError("Hook-Repositories fehlen")
+        for repo in config["repos"]:
+            if not isinstance(repo, dict) or not isinstance(repo.get("hooks"), list):
+                raise ValueError("Ungültiger Hook-Repository-Eintrag")
+            for hook in repo["hooks"]:
+                if not isinstance(hook, dict) or not isinstance(hook.get("id"), str) or not hook["id"]:
+                    raise ValueError("Hook ohne gültige ID")
+                hook_id = hook["id"]
+                if hook_id in ids:
+                    out.append(
+                        IntegrationFinding(
+                            "precommit_hooks",
+                            "error",
+                            hook_id,
+                            "Hook-ID mehrfach vergeben",
+                            "Einen kanonischen Prüfer behalten; redundante Definition entfernen.",
+                        )
+                    )
+                ids.add(hook_id)
+                if hook.get("language") == "pygrep":
+                    continue
+                entry = hook.get("entry")
+                if entry is None and repo.get("repo") != "local":
+                    continue
+                if not isinstance(entry, str) or not entry.strip():
+                    raise ValueError(f"Hook {hook_id}: ausführbarer entry fehlt")
+                command = shlex.split(entry)
+                if (
+                    command
+                    and command[0] in {"bash", "sh"}
+                    and command[1:2] == ["-c"]
+                    and len(command) == 3
+                    and not re.search(r"[;&|<>()\n]", command[2])
+                ):
+                    command = shlex.split(command[2])
+                if not command or command[0] in {"echo", "printf", "true", ":"}:
+                    out.append(
+                        IntegrationFinding(
+                            "precommit_hooks",
+                            "error",
+                            hook_id,
+                            f"Keine Prüfung: {entry}",
+                            "Echten Upstream-Hook oder ausführbaren Prüfvertrag verdrahten.",
+                        )
+                    )
+    except (OSError, UnicodeError, ValueError, yaml.YAMLError) as exc:
+        out.append(
+            IntegrationFinding(
+                "precommit_hooks",
+                "error",
+                ".pre-commit-config.yaml",
+                f"Konfiguration nicht prüfbar: {exc}",
+                "Gültige Pre-Commit-Konfiguration mit echten Prüfungen herstellen.",
+            )
+        )
+    return out
+
+
 def scan_spec_integration(workspace: Path) -> IntegrationResult:
     """Führt alle Integrations-Checks aus und liefert das Fehlerprotokoll."""
     workspace = Path(workspace).resolve()
@@ -437,6 +510,7 @@ def scan_spec_integration(workspace: Path) -> IntegrationResult:
     findings += check_gebote_verboten_matrix(workspace)
     findings += check_copilot_sections(workspace)
     findings += check_verboten_linter_coverage(workspace)
+    findings += check_precommit_hooks(workspace)
     findings += check_enforce_gates(workspace)
     findings.sort(key=lambda f: (-_SEVERITY_RANK.get(f.severity, 0), f.check, f.item))
     totals = {"error": 0, "warning": 0, "info": 0}

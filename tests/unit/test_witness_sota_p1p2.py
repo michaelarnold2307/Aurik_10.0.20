@@ -91,6 +91,19 @@ def test_stereo_collapse_detected_by_witness() -> None:
     assert "stereo_collapse" in res.findings
 
 
+def test_mono_is_a_collapse_only_after_stereo() -> None:
+    from backend.core.listening_witness import evaluate_listening_witness
+
+    left = _tone(440.0, 0.3)
+    stereo = np.stack((left, _tone(660.0, 0.3)))
+    for mono in (left, left[:, None], left[None, :]):
+        unchanged = evaluate_listening_witness(mono, mono.copy(), SR, "mono")
+        assert "stereo_collapse" not in unchanged.findings
+        collapsed = evaluate_listening_witness(stereo, mono, SR, "stereo")
+        assert "stereo_collapse" in collapsed.findings
+        assert collapsed.itd_drift_us == 1e6
+
+
 def test_pre_echo_detected_by_witness() -> None:
     """P4: Energie vor einem Transienten → pre_echo-Finding.
 

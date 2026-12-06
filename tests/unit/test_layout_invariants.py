@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Layout-Invarianten-Tests (§v10.x SOTA-Sweep 2026-08-22).
 
 Kern-Invariante der Pipeline: (N, C) samples-first und (C, N)
@@ -10,6 +8,8 @@ DSP-/Mess-Funktion muss diese Invariante erfüllen:
 Diese Tests fangen die Bug-Klasse ab, die diese Session dominiert hat
 (mean(axis=0)-Mono-Mixe: RLP, dtw_groove, Consensus, MDEM, TQC, GPO).
 """
+
+from __future__ import annotations
 
 import numpy as np
 import pytest

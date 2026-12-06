@@ -1,7 +1,3 @@
-import pytest
-
-pytest.importorskip("psutil")  # CI-Minimal-Umgebung (cross-platform)
-
 """
 Tests for Performance Profiler
 ==============================
@@ -10,6 +6,11 @@ Tests comprehensive performance monitoring and bottleneck detection.
 
 Run with: pytest tests/test_performance_profiler.py -v
 """
+
+import pytest
+
+pytest.importorskip("psutil")  # CI-Minimal-Umgebung (cross-platform)
+
 
 import os
 import time

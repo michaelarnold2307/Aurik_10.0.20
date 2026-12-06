@@ -1,7 +1,8 @@
-import pytest
-
 """Unit tests for adaptive_material_learner.py"""
+
 import tempfile
+
+import pytest
 
 
 @pytest.mark.unit

@@ -1,5 +1,3 @@
-import pytest
-
 """
 Tests for Audio Authenticity Validator (Innovation #1)
 ========================================================
@@ -16,6 +14,7 @@ Date: 8. Februar 2026
 """
 
 import numpy as np
+import pytest
 
 from backend.core.forensics.audio_authenticity_validator import (
     AudioForensicsAnalyzer,

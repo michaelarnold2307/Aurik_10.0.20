@@ -1,5 +1,3 @@
-import pytest
-
 """
 §2.55 PMGG-CIG-Synchronisations-Invariante — CI-Regression-Test
 =================================================================
@@ -12,6 +10,8 @@ Beide Richtungen müssen für alle Phasen erfüllt sein.
 Ein Mismatch bedeutet: eine neue Phase wurde implementiert und nur eine der beiden Tabellen
 aktualisiert — das erzeugt spurious CIG-Rollbacks und pipeline-weite Stärke-Kaskaden.
 """
+
+import pytest
 
 P1_P2_GOALS = frozenset(
     {

@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
 """
 tests/unit/test_v99_ab_compare.py — ABCompareManager Test-Suite (≥ 35 Tests)
 
@@ -19,6 +15,7 @@ Testet:
   • human_verdict()-Texte
 """
 
+from __future__ import annotations
 
 import json
 import math
@@ -26,6 +23,7 @@ import threading
 import time
 
 import numpy as np
+import pytest
 
 from backend.core.ab_compare_manager import (
     _AB_SESSION_DIR,

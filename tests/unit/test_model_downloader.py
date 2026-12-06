@@ -1,9 +1,3 @@
-from __future__ import annotations
-
-import pytest
-
-pytest.importorskip("requests")  # CI-Minimal-Umgebung (cross-platform)
-
 """tests/unit/test_model_downloader.py — §13.3 Pflicht-Tests für ModelDownloader.
 
 Testet:
@@ -19,6 +13,12 @@ Testet:
 Alle Tests verwenden ausschließlich synthetische Daten (tmp_path).
 Seed: np.random.seed(42) / random.seed(42) wo zutreffend.
 """
+
+from __future__ import annotations
+
+import pytest
+
+pytest.importorskip("requests")  # CI-Minimal-Umgebung (cross-platform)
 
 
 import concurrent.futures

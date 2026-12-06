@@ -1,11 +1,10 @@
-import logging
-
 """
 streaming_optimized.py - Streaming-optimierte DSPs für Aurik 6.0
 
 Dieses Modul stellt streaming-optimierte Varianten von Limiter, Denoiser und Gate bereit und ist jetzt mit DSPContract für Auditierbarkeit und SOTA-Konformität ausgestattet.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

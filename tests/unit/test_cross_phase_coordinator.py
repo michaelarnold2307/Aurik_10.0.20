@@ -1,5 +1,3 @@
-import pytest
-
 """
 Tests für denker/cross_phase_coordinator.py — Cross-Phase Naturalness Consensus §3.0.
 
@@ -8,6 +6,8 @@ Testet: Overlap-Matrix, Budget-Verteilung, Capped Strengths, Artifact Detection.
 
 import sys
 from pathlib import Path
+
+import pytest
 
 _REPO = Path(__file__).resolve().parent.parent.parent
 if str(_REPO) not in sys.path:

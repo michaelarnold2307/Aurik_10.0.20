@@ -1,19 +1,17 @@
-from __future__ import annotations
-
-import pytest
-
 """Tests für core/physical_ceiling_estimator.py — Spec §2.33.
 
 ≥ 25 Unit-Tests: Ceiling-Bounds, SNR-Profil, Material-Priors,
 further_optimization_worthwhile, NaN-Safety.
 """
 
+from __future__ import annotations
 
 import math
 import threading
 from typing import Any
 
 import numpy as np
+import pytest
 
 np.random.seed(42)  # §5.4 Reproduzierbarkeit
 

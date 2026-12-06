@@ -1,5 +1,3 @@
-import logging
-
 """
 ai_automatic_declipper_bass.py - KI-gestützter automatischer Bass-Declipper für Aurik 6.0
 
@@ -7,6 +5,7 @@ ai_automatic_declipper_bass.py - KI-gestützter automatischer Bass-Declipper fü
 Dieses Modul entfernt Clipping-Artefakte automatisch aus Bassspuren (KI-Stub, jetzt SOTA-konform mit DSPContract und Auditierbarkeit).
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

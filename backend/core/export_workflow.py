@@ -22,13 +22,22 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from backend.core.audio_layout import to_samples_first
 from backend.core.pipeline_health_state import (
     PipelineHealthState,
     pipeline_health_from_fail_reasons,
     primary_fail_reason_from_fail_reasons,
 )
+from backend.core.version import AURIK_VERSION
 
 logger = logging.getLogger(__name__)
+
+
+def _declared_export_failure(gate: dict) -> str | None:
+    status = gate.get("degradation_status")
+    if gate.get("passed") is False and status in ("degraded", "critical_degraded", "blocked", "recovered"):
+        return str(status)
+    return None
 
 
 def _evaluate_export_quality_gate(
@@ -57,7 +66,8 @@ def _evaluate_export_quality_gate(
 
     # Deterministic coupling: fallback_quality_floor is authoritative for degraded/recovered
     # export states when triggered.
-    if _fqf_triggered and _fqf_status in {"recovered", "degraded", "failed", "fail"}:
+    declared_status = _declared_export_failure(quality_gate)
+    if not declared_status and _fqf_triggered and _fqf_status in {"recovered", "degraded", "failed", "fail"}:
         _fqf_reason = str(_fqf.get("reason", "fallback_quality_floor_triggered") or "fallback_quality_floor_triggered")  # type: ignore[union-attr]
         _fqf_failed = _fqf_status in {"degraded", "failed", "fail"}
         _severity = "failed" if _fqf_failed else "degraded"
@@ -90,8 +100,9 @@ def _evaluate_export_quality_gate(
             normalized_fail_reasons.append(
                 {
                     "component": str(entry.get("component", "quality_gate") or "quality_gate"),
+                    **({"stage": str(entry["stage"])} if "stage" in entry else {}),
                     "error_code": str(entry.get("error_code", "QUALITY_GATE_FAILED") or "QUALITY_GATE_FAILED"),
-                    "severity": str(entry.get("severity", "blocked") or "blocked"),
+                    "severity": str(entry.get("severity") or declared_status or "blocked"),
                     "exc_type": str(entry.get("exc_type", "") or ""),
                     "exc_msg": str(entry.get("exc_msg", entry.get("message", "")) or ""),
                 }
@@ -108,12 +119,12 @@ def _evaluate_export_quality_gate(
             {
                 "component": "quality_gate",
                 "error_code": "QUALITY_GATE_FAILED",
-                "severity": "blocked",
+                "severity": declared_status or "blocked",
                 "exc_type": "",
                 "exc_msg": fail_reason,
             }
         ]
-    degradation_status = pipeline_health_from_fail_reasons(normalized_fail_reasons).value
+    degradation_status = declared_status or pipeline_health_from_fail_reasons(normalized_fail_reasons).value
     required = quality_gate.get("required_gates") or []
     required_str = ", ".join(str(x) for x in required) if required else "nicht angegeben"
     logger.warning(
@@ -136,7 +147,7 @@ class ExportMetadata:
     genre: str | None = None
     comment: str | None = None
     # Processing metadata
-    aurik_version: str = "v8.0"
+    aurik_version: str = AURIK_VERSION
     processing_date: str | None = None
     restoration_applied: bool = True
     sample_rate: int | None = None
@@ -147,6 +158,8 @@ class ExportMetadata:
     quality_gate_fail_reason: str | None = None
     quality_gate_degradation_status: str | None = None
     quality_gate_fail_reasons: list[dict[str, str]] | None = None
+    defect_residual_audibility: dict | None = None
+    audibility_evidence_status: str = "not_provided"
     # §2.46b / §2.49 Fidelity-Guard telemetry — populated from RestorationResult.metadata
     fidelity_guards: dict | None = None
 
@@ -169,12 +182,16 @@ def _resolve_export_strategy(quality_gate: dict | None, gate_passed: bool | None
 
     Rules:
     - passed=True  -> "success"
-    - passed=False -> requires recovery_attempted=True, else RuntimeError
+    - passed=False -> finaler Bridge-Status hat Vorrang vor früherer Recovery.
+                     Ohne finalen Status und ohne Recovery: "degraded".
                      best_possible_reached=True -> "recovered"
                      otherwise                  -> "degraded"
     - quality_gate=None -> "success" (legacy/no gate payload)
     """
     if quality_gate is not None:
+        declared_status = _declared_export_failure(quality_gate)
+        if declared_status:
+            return "recovered" if declared_status == "recovered" else "degraded"
         _fqf = (
             quality_gate.get("fallback_quality_floor")
             if isinstance(quality_gate.get("fallback_quality_floor"), dict)
@@ -258,12 +275,20 @@ def export_audio(
     metadata.processing_date = datetime.now().isoformat()
     metadata.sample_rate = sr
     metadata.bit_depth = 24  # Default to 24-bit for quality
+    audio = to_samples_first(audio)
     metadata.channels = audio.shape[1] if audio.ndim == 2 else 1
     metadata.quality_gate_passed = gate_passed
     metadata.quality_gate_fail_reason = gate_fail_reason
     metadata.quality_gate_degradation_status = gate_degradation_status
     metadata.quality_gate_fail_reasons = gate_fail_reasons
     metadata.export_strategy = export_strategy
+    _audibility_report = quality_gate.get("defect_residual_audibility") if quality_gate else None
+    metadata.defect_residual_audibility = dict(_audibility_report) if isinstance(_audibility_report, dict) else None
+    metadata.audibility_evidence_status = (
+        str(_audibility_report.get("evidence_state", "not_provided"))
+        if isinstance(_audibility_report, dict)
+        else "not_provided"
+    )
 
     try:
         audio = np.asarray(audio, dtype=np.float32)
@@ -271,24 +296,37 @@ def export_audio(
         audio = np.clip(audio, -1.0, 1.0)
 
         # §G9 (copilot-instructions.md) D-K3-135: kanonischer Export-Kern
-        # AudioExporter delegieren (Dither + CD-Rauschprofil §V5/§G4)
+        # AudioExporter delegieren (Dither + CD-Rauschprofil, §V5/§G4 (copilot-instructions.md))
         from backend.core.audio_exporter import AudioExporter as _AE
-        _ae = _AE()
-        _ae.export(
+
+        write_metadata = {"aurik_version": metadata.aurik_version}
+        if quality_gate is not None:
+            write_metadata.update(
+                {
+                    "quality_gate_passed": str(gate_passed),
+                    "quality_gate_degradation_status": str(gate_degradation_status),
+                    "quality_gate_fail_reason": gate_fail_reason or "",
+                    "quality_gate_fail_reasons": json.dumps(gate_fail_reasons, ensure_ascii=False),
+                    "defect_residual_audibility": json.dumps(_audibility_report, ensure_ascii=False),
+                    "audibility_evidence_status": metadata.audibility_evidence_status,
+                }
+            )
+        written = _AE().export(
             audio=audio,
             sr=sr,
             output_path=Path(export_path),
             bit_depth=metadata.bit_depth if metadata else 24,
             quality="high",
             normalize=False,
+            metadata=write_metadata,
         )
 
         # Write sidecar metadata (JSON) for formats that don't support embedded tags
         if metadata:
-            _write_metadata_sidecar(export_path, metadata)
+            _write_metadata_sidecar(str(written), metadata)
 
-        logger.debug("✓ Exported: %s (%s)", export_path, fmt_info["description"])
-        return export_path
+        logger.debug("✓ Exported: %s (%s)", written, fmt_info["description"])
+        return str(written)
 
     except Exception as e:
         raise RuntimeError(f"Export failed for '{format}': {e}") from e

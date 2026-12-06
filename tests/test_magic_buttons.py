@@ -1,5 +1,3 @@
-import pytest
-
 """
 Test: 2 Magic Buttons in Aurik 10.0.0
 ====================================
@@ -13,6 +11,7 @@ Integration Test: Phase 10 (Compression) + Phase 11 (Limiting)
 import sys
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, ".")
 

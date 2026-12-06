@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 Tests für die Musikalische Harmonisierung (v10.0.0)
 =====================================================
@@ -17,6 +15,7 @@ Invarianten:
   - 0.0 ≤ severity_factor ≤ 1.0 für Repair-Phasen; fehlende Evidenz ergibt 0
 """
 
+from __future__ import annotations
 
 import numpy as np
 import pytest

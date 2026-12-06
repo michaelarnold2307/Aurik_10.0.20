@@ -1,11 +1,9 @@
-from __future__ import annotations
-
-import pytest
-
 """Unit-Tests für NoiseTextureCoherenceGuard (§4.7, v10.14)."""
 
+from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from backend.core.noise_texture_coherence import (
     NoiseTextureCoherenceGuard,

@@ -10,9 +10,11 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "audit"))
 
+import spec_integration_scanner as scanner
 from spec_integration_scanner import (
     check_copilot_sections,
     check_gebote_verboten_matrix,
@@ -28,6 +30,7 @@ _INSTRUCTION_FILES = (
     "dsp",
     "musical_goals",
     "tests",
+    "ml_domain",
 )
 
 
@@ -47,6 +50,7 @@ def _build_fixture(tmp_path: Path) -> Path:
     )
     (gh / "ID_REGISTRY.md").write_text("# Registry\n", encoding="utf-8")
     (gh / "FILE_REGISTRY.md").write_text("# Files\n", encoding="utf-8")
+    (gh / "ML_MODEL_DOMAIN_REGISTRY.md").write_text("# Model domains\n", encoding="utf-8")
     for name in _INSTRUCTION_FILES:
         (gh / "instructions" / f"{name}.instructions.md").write_text("# x\n", encoding="utf-8")
     (gh / "GEBOTE.md").write_text(
@@ -177,3 +181,36 @@ def test_gebote_declares_agents_as_conflict_authority() -> None:
     gebote = (root / ".github" / "GEBOTE.md").read_text(encoding="utf-8")
     assert "Bei Widerspruch zwischen Specs und diesem Katalog gilt dieser Katalog." not in gebote
     assert "`AGENTS.md` §1" in gebote
+
+
+def test_ml_domain_documents_are_part_of_normative_chain(tmp_path: Path) -> None:
+    ws = _build_fixture(tmp_path)
+    missing = ws / ".github" / "instructions" / "ml_domain.instructions.md"
+    missing.unlink()
+    assert any(f.item.endswith("ml_domain.instructions.md") for f in check_normative_docs(ws))
+
+
+@pytest.mark.parametrize(
+    "hooks",
+    [
+        [{"id": "real-check", "entry": 'echo "ok"', "language": "system"}],
+        [{"id": "same-id", "entry": "python check.py", "language": "system"}] * 2,
+    ],
+)
+def test_integration_rejects_noop_and_duplicate_hooks(tmp_path: Path, monkeypatch, hooks) -> None:
+    ws = _build_fixture(tmp_path)
+    (ws / ".pre-commit-config.yaml").write_text(
+        yaml.safe_dump({"repos": [{"repo": "local", "hooks": hooks}]}), encoding="utf-8"
+    )
+    monkeypatch.setattr(scanner, "check_enforce_gates", lambda workspace: [])
+    findings = scanner.scan_spec_integration(ws).findings
+    assert any(f.check == "precommit_hooks" and f.severity == "error" for f in findings)
+
+
+def test_integration_accepts_shell_check_with_status_output(tmp_path: Path) -> None:
+    ws = _build_fixture(tmp_path)
+    hook = {"id": "check", "entry": 'bash -c "echo checking; python check.py"', "language": "system"}
+    (ws / ".pre-commit-config.yaml").write_text(
+        yaml.safe_dump({"repos": [{"repo": "local", "hooks": [hook]}]}), encoding="utf-8"
+    )
+    assert not scanner.check_precommit_hooks(ws)

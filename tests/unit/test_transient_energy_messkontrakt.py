@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Fokussierte Tests für den korrigierten transient_energie-Messkontrakt (2026-11-04).
 
 Ursachen-Report: docs/reports/current/2026-11-04_transient_energie_ursache_fix.md
@@ -10,6 +8,8 @@ Drei Korrekturen (alle gegen §1.4.6 geprüft):
 2. Onset-Set: isolierte Defekt-Impulse ohne Klangkörper zählen nicht (§V36).
 3. Referenz-Vertrag: transient_energie misst gegen das Pre-Pipeline-Original.
 """
+
+from __future__ import annotations
 
 import numpy as np
 

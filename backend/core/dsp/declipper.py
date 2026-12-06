@@ -1,11 +1,10 @@
-import logging
-
 """
 declipper.py - Deep-Learning-basierter Declipper für Aurik 6.0
 
 SOTA-konformer Declipper mit DSPContract und Auditierbarkeit.
 """
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import Any
 

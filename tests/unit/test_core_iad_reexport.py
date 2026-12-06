@@ -1,5 +1,3 @@
-import pytest
-
 """Unit-Tests für core.introduced_artifact_detector Re-Export.
 
 Testet:
@@ -12,6 +10,7 @@ Testet:
 """
 
 import numpy as np
+import pytest
 
 from backend.core.introduced_artifact_detector import (
     ArtifactRegion,

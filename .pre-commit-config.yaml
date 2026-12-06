@@ -1,5 +1,5 @@
 # =============================================================================
-# .pre-commit-config.yaml  Aurik 10.7 „Selbstläufer" Code-Qualitäts-Hooks (SOTA, August 2026)
+# .pre-commit-config.yaml — Aurik Code-Qualitäts-Hooks
 # Installation: pre-commit install && pre-commit install --hook-type commit-msg
 # Manuell ausführen: pre-commit run --all-files
 # =============================================================================
@@ -44,59 +44,36 @@ repos:
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
       - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-toml
+      - id: check-json
+      - id: check-ast
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-docstring-first
+        exclude: ^plugins/_vendor
+      - id: check-executables-have-shebangs
+        exclude: ^plugins/_vendor
+      - id: check-shebang-scripts-are-executable
+        exclude: ^plugins/_vendor
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: debug-statements
+      - id: detect-private-key
+      - id: fix-byte-order-marker
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: no-commit-to-branch
+        args: [--branch=release]
+
   - repo: local
     hooks:
       - id: snyk-guard
         name: Snyk Security Guard
         entry: .venv_aurik/bin/python scripts/snyk_guard.py
         language: system
-        types: [python]
         pass_filenames: false
-        args: [--allow-multiple-documents]
-# removed check-toml hook
-# removed check-json from local block
-      # removed check-ast hook to avoid missing entry requirement
-      # removed check-merge-conflict hook to avoid missing entry requirement
-      # removed check-case-conflict hook to avoid missing name requirement
-      - id: check-docstring-first
-        name: "Check Docstring First"
-        entry: echo "ok"
-        language: system
-      - id: check-executables-have-shebangs
-        name: "Check Executables Have Shebangs"
-        entry: echo "ok"
-        language: system
-      - id: check-shebang-scripts-are-executable
-        name: "Check Shebang Scripts Are Executable"
-        entry: echo "ok"
-        language: system
-      - id: check-added-large-files
-        name: "Check Added Large Files"
-        args: [--maxkb=512]
-        entry: echo "ok"
-        language: system
-      - id: debug-statements
-        name: "Debug Statements Check"
-        entry: echo "ok"
-        language: system
-      - id: detect-private-key
-        name: "Detect Private Key"
-        entry: echo "ok"
-        language: system
-      - id: fix-byte-order-marker
-        name: "Fix Byte Order Marker"
-        entry: echo "ok"
-        language: system
-      - id: mixed-line-ending
-        name: "Mixed Line Ending Check"
-        args: [--fix=lf]
-        entry: echo "ok"
-        language: system
-      - id: no-commit-to-branch
-        name: "No Commit To Branch"
-        args: [--branch=release]
-        entry: echo "ok"
-        language: system
+        files: (\.py$|(^|/)(requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|setup\.cfg)$|^\.pre-commit-config\.yaml$)
 
   # ---------------------------------------------------------------------------
   # 2. Ruff — Schneller Linter + Formatter (ersetzt Black, isort, autoflake)
@@ -278,7 +255,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/compliance_check.py --errors-only
         language: system
         pass_filenames: false
-        files: ^(backend|core|dsp|plugins|denker|Aurik10)/.*\.py$
+        files: ^((backend|core|dsp|plugins|denker|Aurik10|cli|forensics)/.*\.py|scripts/compliance_check\.py|\.github/(copilot-instructions|VERBOTEN)\.md|\.pre-commit-config\.yaml)$
 
       # Kritische statische Regressionen: F821 logger/NameError, F601 Dict-Duplikate,
       # B009 unsafe getattr, I001 Importordnung. Explizit, damit diese Bugklassen
@@ -318,9 +295,9 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # Spec-Integrations-Scan: vollständige Integration aller Vorgaben und
-      # Specs (GEBOTE/VERBOTEN-Matrix, Spec-Index, normative Doku-Kette,
-      # Enforce-Gates). Fehlende Punkte → Fehlerprotokoll + Blockade (error).
+      # Spec-Integrations-Scan: strukturelle Integration (GEBOTE/VERBOTEN-
+      # Matrix, Spec-Index, normative Doku-Kette, Hook-/Enforce-Verträge).
+      # Kein vollständiger Klang-/Release-Nachweis.
       # Reports nach /tmp: Pre-Commit darf das Repo nie verändern.
       - id: aurik-spec-integration
         name: "Spec-Integrations-Scan — ERROR blockiert (Report: audit/spec_integration_report.*)"
@@ -329,6 +306,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: aurik-gate-contract-tests
+        name: "Gate-Verträge (echte Hooks, Fehlerpfade, vollständige Evidenz)"
+        entry: .venv_aurik/bin/python -B -m pytest -q tests/unit/test_pre_commit_contracts.py tests/unit/test_spec_integration_scanner.py tests/unit/test_wohlklang_ordnungs_sweep_loader.py tests/normative/test_g13_hoerbarkeits_dominanz.py
+        language: system
+        pass_filenames: false
+        files: ^(\.pre-commit-config\.yaml|\.github/workflows/ci-lite\.yml|audit/spec_integration_scanner\.py|scripts/(snyk_guard|gebote_verifier|wohlklang_system_gate|wohlklang_ordnungs_sweep|erstelle_schadens_proben)\.py|tests/unit/test_(pre_commit_contracts|spec_integration_scanner|wohlklang_ordnungs_sweep_loader)\.py|tests/normative/test_g13_hoerbarkeits_dominanz\.py)$
+
       # Hörordnung §8a: Psychoakustische Kalibrierungs-Invarianten
       # (Roughness/Sharpness/Residuum-Monotonie, Maskierungs-Richtung, Hörstufen)
       - id: aurik-horordnung-calibration
@@ -336,7 +320,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/horordnung_calibration.py
         language: system
         pass_filenames: false
-        files: ^(backend/core/(inviting_sound_gate|residuum_masking|perceptual_salience)\.py|scripts/horordnung_calibration\.py)$
+        files: ^(backend/core/.*\.py|scripts/horordnung_calibration\.py|\.github/instructions/(hoerordnung|dsp|musical_goals)\.instructions\.md|\.pre-commit-config\.yaml)$
 
       # Crossfire-Guard (phase_21/35/42 nie in CAUSE_TO_PHASES)
       - id: aurik-crossfire-guard
@@ -368,7 +352,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/check_mypy_real_bugs.py
         language: system
         pass_filenames: false
-        files: ^(backend|plugins|Aurik10|cli)/.*\.py$
+        files: ^((backend|plugins|Aurik10|cli|denker|forensics)/.*\.py|scripts/check_mypy_real_bugs\.py|pyproject\.toml|\.pre-commit-config\.yaml)$
 
       # Format-String-Guard (logger %s-Anzahl == Argument-Anzahl)
       - id: aurik-format-string-guard
@@ -432,14 +416,6 @@ repos:
         language: system
         pass_filenames: false
         files: ^scripts/.*\.py$
-
-      # Version-Consistency (kein Aurik 8.0/9.x in Logs; erlaubt 10.0.x und 10.1.x)
-      - id: aurik-version-consistency
-        name: "Version-Consistency (kein Aurik 8.0/9.x)"
-        entry: "bash -c '! grep -rn \"Aurik [0-9]\\.[0-9]\" backend/ Aurik10/ --include=\"*.py\" | grep -v \"10\\.[01]\\\\.\" | grep -v \"6\\\\.0\" | grep -v \"# \" | grep -v \"CLAUDE\" | grep -v \"CHANGELOG\" | grep -v \"specs/\" | grep -v \"compatibility_shim\"'"
-        language: system
-        pass_filenames: false
-        files: ^(backend|Aurik10)/.*\.py$
 
       # Static-Value-Guard (v10: keine blinden statischen Werte)
       - id: aurik-static-value-guard
@@ -552,7 +528,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/release_must_coverage_check.py
         language: system
         pass_filenames: false
-        files: ^(backend|plugins|denker|Aurik10|cli)/.*\.py$
+        files: ^((backend|plugins|denker|Aurik10|cli|tests)/.*\.py|scripts/release_must_coverage_check\.py|\.github/copilot-instructions\.md|\.pre-commit-config\.yaml)$
 
       # ID-Registry — R1/R2 fail-closed (Zitierdisziplin AGENTS.md §5)
       - id: aurik-id-registry
@@ -588,9 +564,9 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # §v10.15 Gebote-Verifier — Non-Plus-Ultra-Compliance
+      # Gebote-Verifier — registrierte Strukturprüfungen, kein Klangnachweis
       - id: gebote-verifier
-        name: "§v10.15 Gebote-Verifier — 25/25 GEBOTE-Compliance"
+        name: "Gebote-Verifier (registrierte Strukturprüfungen)"
         entry: .venv_aurik/bin/python scripts/gebote_verifier.py --ci
         language: system
         pass_filenames: false
@@ -602,7 +578,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/file_registry_check.py
         language: system
         pass_filenames: false
-        files: ^(backend|plugins|denker|Aurik10|cli|scripts)/.*\.py$
+        files: ^((backend|plugins|denker|Aurik10|cli|scripts|tests|audit|forensics)/.*\.py|scripts/file_registry_check\.py|\.github/FILE_REGISTRY\.md|\.pre-commit-config\.yaml)$
 
       # §v10.802 Version-Guard — Bump-Konsistenz (Warnstufe, kein Fail)
       - id: aurik-version-guard

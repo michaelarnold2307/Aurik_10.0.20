@@ -1,9 +1,8 @@
-from __future__ import annotations
-
 """
 Tests für VocalFocusAnalyzer (§0p — v10.0.0).
 """
 
+from __future__ import annotations
 
 import numpy as np
 import pytest

@@ -1,3 +1,7 @@
+"""
+This is for saving intermediate spectrogram output as well as final time signal output of model.
+"""
+
 import logging
 import os
 
@@ -47,9 +51,6 @@ def evaluate_lr_hr_pr_data(data, wandb_n_files_to_log, files_to_log, epoch, args
 
 from pathlib import Path
 
-"""
-This is for saving intermediate spectrogram output as well as final time signal output of model.
-"""
 
 
 def evaluate_lr_hr_data(data, model, wandb_n_files_to_log, files_to_log, epoch, args, enhance=True):

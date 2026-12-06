@@ -1,3 +1,13 @@
+"""K2-Messvertrags-Lücken D-K2-2 / D-K2-3 / D-K2-5 (SOTA-Defizit-Register).
+
+Prüft die Verträge, die über den K2-Signalpfad (Sprach-Vocoder auf Musik)
+entscheiden — §V6 (copilot-instructions.md)-Gate, Ladepriorität, PQS-Timing
+und die D-K2-5-Verdrahtungs-Invariante. Ausführung durch den Manager
+(Worker-Env ohne Shell):
+    nice -n 15 python3 -B -m pytest tests/unit/test_k2_messvertrag_luecken.py -q
+    ruff --select F821,F601,B009,I001 tests/unit/test_k2_messvertrag_luecken.py
+"""
+
 from __future__ import annotations
 
 import logging
@@ -11,17 +21,6 @@ import pytest
 
 from backend.core.perceptual_quality_scorer import PerceptualQualityScorer
 from plugins.vocos_plugin import VocosPlugin
-
-"""K2-Messvertrags-Lücken D-K2-2 / D-K2-3 / D-K2-5 (SOTA-Defizit-Register).
-
-Prüft die Verträge, die über den K2-Signalpfad (Sprach-Vocoder auf Musik)
-entscheiden — §V6 (copilot-instructions.md)-Gate, Ladepriorität, PQS-Timing
-und die D-K2-5-Verdrahtungs-Invariante. Ausführung durch den Manager
-(Worker-Env ohne Shell):
-    nice -n 15 python3 -B -m pytest tests/unit/test_k2_messvertrag_luecken.py -q
-    ruff --select F821,F601,B009,I001 tests/unit/test_k2_messvertrag_luecken.py
-"""
-
 
 # ---------------------------------------------------------------------------
 # D-K2-2 — §V6 (copilot-instructions.md)-Gate (WP-1: „keine unflagged

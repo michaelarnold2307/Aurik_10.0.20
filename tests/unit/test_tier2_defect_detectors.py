@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """Unit-Tests für Tier 2 Defekt-Detektoren.
 
 Prüft:
@@ -12,6 +10,8 @@ Prüft:
 - Dropout-Subtyp-Differenzierung (Oxid / Kopf-Kontakt / Spleiß)
 - Keine False-Positives auf sauberem Audio
 """
+
+from __future__ import annotations
 
 import warnings
 
