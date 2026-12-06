@@ -23,11 +23,32 @@ from __future__ import annotations
 import hashlib
 import itertools
 import logging
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 
 logger = logging.getLogger(__name__)
+
+# §G5 (copilot-instructions.md): EINE Quelle für den inhaltsabhängigen Dither-Seed (vorher drei Kopien mit
+# abweichendem Verfahren: Export-Seed aus einem Strided-Sample, Vorschau-Seed aus dem Intro, ungeseedete Aufrufe).
+# Ein gleichmäßig über das GANZE Signal verteiltes Strided-Sample sorgt dafür, dass verschiedene Songs bzw.
+# Regionen nicht denselben Dither-Stream erhalten.
+_DITHER_SEED_HASH_SAMPLES: int = 65536
+
+
+def deterministic_audio_seed(audio: np.ndarray) -> int:
+    """Inhaltsabhängiger, reproduzierbarer Seed (§G5 (copilot-instructions.md)).
+
+    Derselbe Input ⇒ derselbe Seed ⇒ bit-identischer Dither. Ein ungeseedeter Generator bricht das und koppelt
+    den globalen Zustand zwischen Songs (§V8 (copilot-instructions.md)).
+    """
+    flat = np.ascontiguousarray(audio, dtype=np.float32).ravel()
+    if flat.size == 0:
+        return 0
+    stride = max(1, flat.size // _DITHER_SEED_HASH_SAMPLES)
+    sampled = flat[::stride]
+    return int(hashlib.sha256(sampled.tobytes()).hexdigest()[:16], 16) % (2**31)
+
 
 # Noise-Shaping-Kurve für POW-r Type 3 (48 kHz, 16-bit)
 # Relative Dither-Amplitude pro Frequenzband (1.0 = flaches TPDF)
@@ -116,7 +137,8 @@ def apply_powr_dither(
         raise ValueError(f"POW-r Type 3: bit_depth muss 16 oder 24 sein, nicht {bit_depth}")
 
     arr = np.asarray(audio, dtype=np.float64)
-    rng = np.random.RandomState(seed) if seed is not None else np.random.RandomState()
+    # §G5 (copilot-instructions.md): ohne expliziten Seed ein inhaltsabhängiger, deterministischer Seed
+    rng = np.random.RandomState(seed if seed is not None else deterministic_audio_seed(arr))
 
     if arr.ndim == 1:
         return _apply_powr_mono(arr, sample_rate, bit_depth, rng, block_size)
@@ -211,6 +233,8 @@ def quantize_to_int(
     Returns:
         np.int16 oder np.int32 (24-bit in 32-bit Container), gerundet und auf ±max begrenzt
     """
+    max_val: int
+    out_dtype: type[np.signedinteger[Any]]
     if bit_depth == 16:
         max_val, out_dtype = 32767, np.int16
     elif bit_depth == 24:
@@ -222,7 +246,7 @@ def quantize_to_int(
     if arr.size == 0:
         return cast(np.ndarray, arr.astype(out_dtype))
     if seed is None:
-        seed = int(hashlib.sha256(arr.tobytes()[:4096]).hexdigest()[:16], 16) % (2**31)
+        seed = deterministic_audio_seed(arr)
 
     try:
         dithered = apply_powr_dither(arr, sample_rate, bit_depth=bit_depth, seed=seed)

@@ -505,7 +505,7 @@ class ConsonantEnhancement:
         cf_samples = max(2, int(CROSSFADE_MS / 1000.0 * sr))
         hanning = np.hanning(2 * cf_samples)[:cf_samples]
         # Übergänge: False→True (Onset) und True→False (Offset)
-        diff = np.diff(gain_mask.astype(np.int8), prepend=0, append=0)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+        diff = np.diff(gain_mask.astype(np.int8), prepend=0, append=0)  # type: ignore[arg-type]  # v5-exempt: maske — Flankenerkennung auf Binärmaske, kein Audio
         onsets = np.where(diff == 1)[0]
         offsets = np.where(diff == -1)[0]
         for onset in onsets:

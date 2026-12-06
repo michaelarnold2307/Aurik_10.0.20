@@ -16,11 +16,14 @@ DEFAULT_TARGETS = [
     "backend/api/",
     "backend/ml/",
     "backend/semantic/",
+    "backend/lyrics_guided/",
     "plugins/",
     "Aurik10/",
     "cli/",
     "denker/",
     "forensics/",
+    "chain_templates/",
+    "start_aurik_90.py",
 ]
 # §10: Keine tolerierten mypy-Fehlercodes in Release-Layern (normativ).
 IGNORED_CODES: set[str] = set()

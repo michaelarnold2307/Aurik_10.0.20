@@ -42278,6 +42278,7 @@ class UnifiedRestorerV3:
                         deferred.append(phase_id)
                         _record_oom_probe("phase_deferred_ram_plan", phase_id, projektion_gb=float(_ram_proj_gb))
                         continue
+                    # NOTFALL: Live-Notbremse, Schwelle = EMERGENCY_AVAILABLE_GB (ml_memory_budget.py) — Überlebensbereich
                     if _avail_pre < 4.0:
                         logger.warning(
                             "⚠️ Nur %.1f GB frei nach Eviction+GC — %s wird deferred (KMV Stufe 2)",

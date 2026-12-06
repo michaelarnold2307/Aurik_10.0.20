@@ -14,16 +14,18 @@ from pathlib import Path
 
 import pytest
 
+from scripts.gate_roots import PRODUCTION_DIRS, PRODUCTION_EXTRA_FILES
+
 _ROOT = Path(__file__).resolve().parents[2]
-_PRODUCTION_ROOTS = {"backend", "denker", "plugins", "Aurik10", "cli", "forensics"}
 
 
 @pytest.mark.normative
 def test_audit_scope_covers_all_production_roots() -> None:
     """Der Audit-Geltungsbereich darf nicht hinter dem Produktionspfad zurückbleiben (Ungoverned-Path, K4)."""
-    from scripts.audit_exception_logging import SCAN_DIRS, SKIP_PATTERNS
+    from scripts.audit_exception_logging import SCAN_DIRS, SCAN_FILES, SKIP_PATTERNS
 
-    assert set(SCAN_DIRS) >= _PRODUCTION_ROOTS, f"Fehlende Wurzeln: {sorted(_PRODUCTION_ROOTS - set(SCAN_DIRS))}"
+    assert tuple(SCAN_DIRS) == PRODUCTION_DIRS, "SCAN_DIRS weicht vom Produktionspfad ab"
+    assert tuple(SCAN_FILES) == PRODUCTION_EXTRA_FILES, "SCAN_FILES weicht vom Produktionspfad ab"
     assert "_vendor" in SKIP_PATTERNS, "Vendor-Code (Drittanbieter, MIT) bleibt unangetastet"
 
 

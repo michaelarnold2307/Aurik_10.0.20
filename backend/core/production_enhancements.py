@@ -24,6 +24,8 @@ from typing import cast
 
 import numpy as np
 
+from backend.core.dsp.powr_dither import deterministic_audio_seed
+
 logger = logging.getLogger(__name__)
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -276,18 +278,9 @@ class CodecAwareProcessor:
             # 5. Dithering (für 16-bit Export)
             if p.dither:
                 noise_floor = 1.0 / 32768.0  # 16-bit LSB
-                if result.ndim == 2:
-                    result += (
-                        np.random.default_rng(42)  # §G5 (copilot-instructions.md)
-                        .triangular(-noise_floor, 0, noise_floor, size=result.shape)
-                        .astype(np.float64)
-                    )
-                else:
-                    result += (
-                        np.random.default_rng(42)  # §G5 (copilot-instructions.md)
-                        .triangular(-noise_floor, 0, noise_floor, size=result.shape)
-                        .astype(np.float64)
-                    )
+                # §G5 (copilot-instructions.md): deterministischer, inhaltsabhängiger Seed statt Entropie-Generator
+                _dither_rng = np.random.default_rng(deterministic_audio_seed(result))
+                result += _dither_rng.triangular(-noise_floor, 0, noise_floor, size=result.shape).astype(np.float64)
 
         except Exception as e:
             logger.debug("§Y CodecAwareProcessor: %s", e)

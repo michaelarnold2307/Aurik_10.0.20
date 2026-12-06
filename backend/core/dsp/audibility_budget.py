@@ -115,9 +115,7 @@ def band_index_for_freqs(freqs_hz: np.ndarray, edges_hz: np.ndarray) -> np.ndarr
     if e.size < 2:
         raise ValueError("bark_band_edges braucht mindestens zwei Kanten")
     idx = np.searchsorted(e, f, side="right") - 1
-    clipped: np.ndarray = np.clip(idx, 0, e.size - 2).astype(
-        np.int32
-    )  # §V5 (copilot-instructions.md): Index-Cast, kein Audio — Dither entfällt
+    clipped: np.ndarray = np.clip(idx, 0, e.size - 2).astype(np.int32)  # v5-exempt: index — Bark-Band-Index, kein Audio
     return clipped
 
 

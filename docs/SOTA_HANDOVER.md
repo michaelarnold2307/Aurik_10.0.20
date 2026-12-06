@@ -300,13 +300,36 @@ Norm-Verschärfungen; Bericht `docs/reports/current/2026-12-04_sota_pfad_inventu
   Kleinsignal-Gain 0,57 — reproduzierbar mit `python scripts/dither_abnahme_messung.py`; klangwirksam ⇒ §4/Hör-Gate)
   und die **Export-Schreiber** (nur `AudioExporter` mit Dither und CD-Rauschprofil), dazu §G5-Live-RAM, mypy-Scope,
   Bridge-Duplikate, Gate-Abdeckung.
-- **Entscheidung ausstehend:** Norm-/Spec-Vorschläge N1–N12 (Bericht, Abschnitt 6) — Änderungen an
-  `copilot-instructions.md`/Specs brauchen Evidenzbericht und Maintainer-Freigabe; nichts davon ist umgesetzt.
-- **Parallel-Session:** `aurik-compliance` meldet auf `main` 9 R21-Verstöße (D-K3-129: `backend/aurik_models/`,
-  `tf_gridnet_denoiser.py`, `onnx/converter.py`, `optimization/*`) — der Hook läuft datei-getriggert und lief beim
-  R21-Commit nicht mit. Jeder Commit in `backend/` braucht deren Bereinigung oder `SKIP=aurik-compliance` mit
-  Begründung; die Spec-Drift-Baseline wurde mit diesem Commit neu gesetzt (inkl. `scripts/compliance_check.py`).
+- **Entscheidung 2026-12-04: alle zwölf Norm-/Spec-Vorschläge N1–N12 freigegeben (`umfang=voll`)** — umgesetzt in der
+  Norm-Runde (Block unten; Bericht `docs/reports/current/2026-12-05_norm_n1_n12_umsetzung.md`, Evidenz
+  `docs/reports/spec_evidence/2026-12-05_norm_n1_n12.md`).
+- **Parallel-Session:** `aurik-compliance` meldete auf `main` 9 R21-Verstöße (D-K3-129: `backend/aurik_models/`,
+  `tf_gridnet_denoiser.py`, `onnx/converter.py`, `optimization/*`) — inzwischen behoben (8a41e863); die Spec-Drift-Baseline
+  wurde mit diesem Commit neu gesetzt (inkl. `scripts/compliance_check.py`).
 - **Wie Runde 1:** keine Version, keine klangwirksame Änderung am Export-Pfad, System-Abnahme nicht gefahren.
+
+**Stand 2026-12-05 (Norm-Runde N1–N12, Branch `dev/norm-n1-n12-20261205`, Basis `main` 559dfcf8; nicht zu
+verwechseln mit der „Runde 3“ der Verzerrungs-Forensik unten):**
+- **Was neu ist:** EINE Produktionspfad-Liste `scripts/gate_roots.py` (`backend/` als Ganzes); Gate-Abdeckung wird auf
+  Dateiebene gemessen (`tests/normative/test_gate_scope_covers_production_roots.py`, `KNOWN_GAPS` nur schrumpfend);
+  CI-Parität (`.github/CI_GATE_PARITY.md`, `scripts/ci_gate_parity_check.py`, CI-Job `hook-parity`); Ratchets
+  (`scripts/ratchet_baselines.py`, Baseline `tests/normative/ratchet_baselines.json`, Hook `aurik-ratchets`); commit-msg-Hook
+  `scripts/commit_msg_contract.py` (SKIP nur begründet, `Abnahme-Tier: 0|1`); `scripts/build_identity.py`;
+  Doku-/Drift-Hooks. Normtexte: `copilot-instructions.md` §III.16 und §G5/§G9/§G15/§V5/§V6/§III.8/§v10.802, Spec 04 Dithering.
+- **Regeln für JEDEN Agenten ab jetzt:** (1) Ratchet-Zahlen nur senken — nach einem Abbau
+  `python scripts/ratchet_baselines.py --write` im selben Commit; neue Generatoren immer mit Seed (der Dither-Kern der
+  Parallel-Session `apply_powr_dither_feedback` braucht beim Landen einen Seed statt `RandomState()`); neue
+  `# type: ignore` mit Code + Begründung. (2) Neues Gate ⇒ Zeile in `.github/CI_GATE_PARITY.md`. (3) `SKIP=<hook>` nur
+  mit der Zeile `Pre-Commit-Auslassung (SKIP, begründet): <hook> (<Grund>)` in der Commit-Nachricht. (4) Wer eine
+  gehashte Datei ändert (Specs, copilot-instructions, AGENTS.md, FILE_REGISTRY, `compliance_check.py` …):
+  `python scripts/spec_drift_check.py --update` und Baseline mitcommitten. (5) Register-Belege müssen GETRACKT sein
+  (`D-K3-120` zitierte eine ungetrackte Datei — nachgereicht).
+- **Befund der Abstimmung mit `main`:** die Verengung von `compliance_check.DEFAULT_SRC_DIRS` auf vier
+  `backend/`-Unterpakete (f228ee0b) nahm 33 Produktionsdateien aus dem Scope — zurückgenommen; R22 meldet nur das Wort
+  „fallback“ (kein Logging-Check) — der AST-Ratchet `v6_pegel` ist die Durchsetzung.
+- **Offen (Register):** D-K3-151 (Ratchet-Abbau), D-K4-15 (Gate-Abdeckungs-Restlücken, 21 mypy-Fehler), D-K4-16
+  (Build-ID in Beleg-Schreibern, nach Kampagnen-Ende), D-K4-17 (CI-Parität-Restposten, Runner-Laufzeiten).
+- **Wie Runde 1/2:** Abnahme-Tier 0 — keine Version, keine klangwirksame Änderung, keine System-Abnahme.
 
 **Stand 2026-12-05 (Runde 3, Auftrag „weiter“ — Verzerrungs-Forensik kompression-Material, Fortsetzung
 der parallelen Hör-/Witness-Runde):**

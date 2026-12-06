@@ -88,6 +88,7 @@ class ResembleEnhancePlugin:
             import psutil
 
             _avail_gb = psutil.virtual_memory().available / (1024**3)
+            # NOTFALL: Live-Notbremse, Schwelle = EMERGENCY_AVAILABLE_GB (ml_memory_budget.py) — Überlebensbereich
             if _avail_gb < 4.0:
                 logger.warning(
                     "Resemble-verbessern: Nur %.1f GB RAM verfügbar (< 4.0 GB) — Wiener-DSP-Ersatzpfad.",

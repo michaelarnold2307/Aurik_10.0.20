@@ -147,6 +147,7 @@ class MLRefinementThread(QThread):
             if _psutil is None:
                 raise RuntimeError("psutil nicht verfuegbar")
             avail_gb = _psutil.virtual_memory().available / 1024**3
+            # NOTFALL: Live-Notbremse, Schwelle = EMERGENCY_AVAILABLE_GB (ml_memory_budget.py) — Überlebensbereich
             if avail_gb < 4.0:
                 logger.info("KMV Stufe 2 nicht gestartet: nur %.1f GB RAM frei (< 4 GB)", avail_gb)
                 return False

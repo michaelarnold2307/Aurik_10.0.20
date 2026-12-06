@@ -8,7 +8,7 @@ InpaintNet lernt im selben Lauf, grosse Luecken zu fuellen (ersetzt AR-Interpola
   python train.py --data ./clean_music --noise-bank ./groove_noise --preset base --epochs 200 --gan
 
 v4-Zusaetze:
-  * --seed / --threads fuer reproduzierbare Laeufe (§G5)
+  * --seed / --threads fuer reproduzierbare Laeufe (§G5 (copilot-instructions.md))
   * --pattern Dateifilter (z.B. mixture.wav bei MUSDB18-HQ)
   * Log-Mel-Loss (perzeptuelle Gewichtung im Gradienten, --mel-weight)
   * InpaintNet-Training (--inpaint-weight, Default an)

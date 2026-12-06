@@ -27,14 +27,18 @@ from typing import Any
 
 import numpy as np
 
+logger = logging.getLogger(__name__)
+
 try:
     import soundfile as sf
 except Exception:
+    logger.warning("soundfile nicht verfügbar — Audio-I/O über diesen Pfad eingeschränkt", exc_info=True)
     sf = None  # type: ignore[assignment]
 
 try:
     from tqdm import tqdm
 except ImportError:
+    logger.info("tqdm nicht installiert — Fortschrittsanzeige ohne Balken")
 
     def tqdm(iterable, **kw):
         """Fallback if tqdm is not installed."""
@@ -54,6 +58,7 @@ _validate_export_quality = _bridge.validate_export_quality
 try:
     _load_audio_file = _get_load_audio_fn()
 except Exception:
+    logger.warning("Bridge-Audio-Loader beim Import nicht verfügbar — Auflösung erst beim Laden", exc_info=True)
     _load_audio_file = None  # type: ignore[assignment]
 
 _get_aurik_denker = _get_aurik_denker_instance
@@ -61,6 +66,7 @@ _get_aurik_denker = _get_aurik_denker_instance
 try:
     from backend.api.bridge import get_album_consistency_pass
 except Exception:
+    logger.warning("Album-Konsistenz-Pass nicht verfügbar — Batch läuft ohne Album-Angleichung", exc_info=True)
     get_album_consistency_pass = None  # type: ignore[assignment]
 
 logging.basicConfig(
@@ -68,7 +74,6 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[logging.FileHandler("batch_processing.log"), logging.StreamHandler()],
 )
-logger = logging.getLogger(__name__)
 
 _TARGET_SR = 48_000
 
@@ -655,9 +660,7 @@ def process_album(track_paths, output_dir, mode="Restoration", album_title=None)
         print(f"  [{i + 1}/{len(track_paths)}] Analysiere: {os.path.basename(tp)}")
         # Kurz-Analyse durchführen
         try:
-            import soundfile as sf
-
-            audio, sr = sf.read(tp)
+            audio, sr, _audio_48k = _load_audio_pair(tp)  # R02: kanonischer Bridge-Loader statt sf.read()
             from backend.api.bridge import get_defect_scanner
 
             scanner_cls = get_defect_scanner()

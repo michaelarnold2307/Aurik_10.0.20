@@ -12,6 +12,7 @@ from typing import Any, cast
 import numpy as np
 import soundfile as sf
 
+from backend.core.dsp.powr_dither import deterministic_audio_seed
 from backend.core.metadata_preserver import get_metadata_preserver
 
 try:
@@ -153,7 +154,8 @@ def _apply_powr3_dither(
 
     # TPDF dither: two uniform RVs → triangular distribution centred on 0,
     # amplitude = ±1 LSB (spec §DSP: POW-r Typ 3 primär → TPDF Fallback).
-    rng = np.random.default_rng(seed) if seed is not None else np.random.default_rng()
+    # §G5 (copilot-instructions.md): ohne Seed ein inhaltsabhängiger, deterministischer Seed (kein Entropie-Generator).
+    rng = np.random.default_rng(seed if seed is not None else deterministic_audio_seed(audio))
     raw_dither = (rng.random((n_samples, n_ch)) + rng.random((n_samples, n_ch)) - 1.0) * lsb
 
     # Shape the dither with the POW-r Type 3 FIR response.
@@ -190,7 +192,7 @@ def _apply_tpdf_dither(
     lsb = 2.0 / (2**bit_depth)
     if cd_active:
         lsb *= 0.7071  # -3 dB (§V5 (copilot-instructions.md): Dither-Doppelung vermeiden)
-    rng = np.random.default_rng(seed) if seed is not None else np.random.default_rng()
+    rng = np.random.default_rng(seed if seed is not None else deterministic_audio_seed(audio))
     noise = (rng.random(audio.shape) + rng.random(audio.shape) - 1.0) * lsb
     out = np.clip((audio + noise).astype(np.float32), -1.0, 1.0)
     return cast(np.ndarray, out)

@@ -80,12 +80,17 @@ NW_TOL = 0.02
 logger = logging.getLogger(__name__)
 
 
-class _BestCheckpoint(TypedDict):
+class _BestCheckpointBase(TypedDict):
     score: float
     ep: int
     state: dict[str, torch.Tensor] | None
     mos: float | None
     nw: float | None
+
+
+class _BestCheckpoint(_BestCheckpointBase, total=False):
+    # Holdout-q (Q-nahe Auswahl, `--q-ziel`): nur gesetzt, wenn die Auswahl ihn liefert.
+    q: float | None
 
 
 def _seed_all(seed: int) -> None:
@@ -912,7 +917,8 @@ def trainiere(
             out_h,
             _db_roh_ausgabe(out_h, R_s_ho.to(device)) if w_skip else None,
         )
-        q_hold = _witness_q(ps_h, pc_h, pout_h)
+        # pc_h ist None, wenn der Kontroll-Pool leer ist — `_witness_q` würde dann an `ps - None` scheitern.
+        q_hold = _witness_q(ps_h, pc_h, pout_h) if pc_h is not None else None
 
     report = {
         "schema": SCHEMA,
@@ -942,7 +948,8 @@ def trainiere(
         if q_ziel is not None:
             report["q_ziel"] = q_ziel
             report["auswahl_modus"] = "nw_gefiltert_q_nahe" if nw_min is not None else "q_nahe"
-            report["holdout_q_gewaehlt"] = round(float(best["q"]), 4) if best.get("q") is not None else None
+            q_gewaehlt = best.get("q")
+            report["holdout_q_gewaehlt"] = round(float(q_gewaehlt), 4) if q_gewaehlt is not None else None
         if mos_proxy is not None:
             report["lambda_mos"] = lam_mos
             report["mos_ziel"] = mos_ziel

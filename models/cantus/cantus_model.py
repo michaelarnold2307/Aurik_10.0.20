@@ -33,8 +33,8 @@ ONNX-Schnittstelle (CantusExportWrapper, OpSet 14+, dynamische Achsen):
 
 Bedingungs-Dropout (p ≈ 0.1 im Training) trainiert den unbedingten Pfad mit —
 damit kann die Inferenz deterministisch zwischen bedingt/unbedingt wählen
-(classifier-free-guidance-fähig), wenn Feature-Extractor fehlen (§V6
-(VERBOTEN.md): dokumentierter Ersatzpfad statt Stillfehler).
+(classifier-free-guidance-fähig), wenn Feature-Extractor fehlen (§V6 (VERBOTEN.md):
+dokumentierter Ersatzpfad statt Stillfehler).
 """
 
 from __future__ import annotations

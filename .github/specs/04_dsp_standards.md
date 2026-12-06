@@ -749,9 +749,15 @@ audio_out = pghi_reconstruct_from_stft(Zxx, n_samples=len(audio_in))
 ### [RELEASE_MUST] Dithering (24→16 bit Export)
 
 ```text
-PRIMÄR: POW-r Typ 3 (Wannamaker et al. 1992) — ~+6 dB effektiver SNR
+PRIMÄR: POW-r Typ 3 (Wannamaker et al. 1992) — „~+6 dB effektiver SNR“ ist eine Literaturangabe, KEIN Messbeleg
 FALLBACK: TPDF-Dithering (±1 LSB)
 VERBOTEN: Truncation ohne Dithering
+GELTUNG: jedes hörbare Integer-Ausgabe-Signal (Export, GUI-A/B-Vorschau, Live-Vorschau) — EIN Quantisierer
+         (powr_dither.quantize_to_int), EIN Export-Kern (AudioExporter); Diagnose-Dumps schreiben 32-bit Float
+ABNAHME (report-only, scripts/dither_abnahme_messung.py --abnahme):
+         Kleinsignal-Gain (0,3-LSB-Sinus) ≥ 0,9 · ATH-gewichteter Fehler ≤ TPDF + 0,5 dB ·
+         deterministisch (gleicher Input ⇒ bit-identisch). Ein Kern, der sie verfehlt, ist offen
+         (D-K3-134), nicht „bestanden“; ein Kernwechsel ist klangwirksam und läuft über §4/Hör-Gate.
 ```
 
 ### [RELEASE_MUST] MP3-Export

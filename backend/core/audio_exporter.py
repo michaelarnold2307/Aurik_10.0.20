@@ -22,7 +22,6 @@ Features:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import threading
@@ -36,34 +35,15 @@ from backend.core.audio_layout import mono_mix
 from backend.core.audio_utils import apply_musical_gain_envelope as _amge
 from backend.core.audio_utils import limit_quiet_edge_boost as _limit_quiet_edge_boost
 
+# §G5/§G9 (copilot-instructions.md): der Dither-Seed hat EINE Quelle (powr_dither); der Name bleibt als Alias erhalten.
+from backend.core.dsp.powr_dither import deterministic_audio_seed as _deterministic_dither_seed
+
 try:
     import pyloudnorm as _pyln
 except ImportError:
     _pyln = None
 
 logger = logging.getLogger(__name__)
-
-
-_DITHER_SEED_HASH_SAMPLES: int = 65536
-
-
-def _deterministic_dither_seed(audio: np.ndarray) -> int:
-    """Inhaltsabhängiger, reproduzierbarer Dither-Seed (§G5 (GEBOTE.md)).
-
-    §G5 (copilot-instructions.md) verlangt: derselbe Input + dieselbe Version
-    ⇒ bit-identischer Output. Ein ungesäter ``np.random``-Aufruf bricht das und
-    koppelt überdies den globalen RNG-Zustand zwischen Songs (§V8-Geist).
-
-    Der Seed wird aus einem gleichmäßig über das GANZE Signal verteilten
-    Strided-Sample gebildet (nicht nur aus dem Intro), damit verschiedene
-    Songs bzw. verschiedene Regionen nicht denselben Dither-Stream erhalten.
-    """
-    flat = np.ascontiguousarray(audio, dtype=np.float32).ravel()
-    if flat.size == 0:
-        return 0
-    stride = max(1, flat.size // _DITHER_SEED_HASH_SAMPLES)
-    sampled = flat[::stride]
-    return int(hashlib.sha256(sampled.tobytes()).hexdigest()[:16], 16) % (2**31)
 
 
 def _meta_bool(metadata: dict[str, str] | None, key: str, default: bool = False) -> bool:

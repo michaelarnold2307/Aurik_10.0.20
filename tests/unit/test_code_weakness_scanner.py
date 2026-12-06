@@ -15,7 +15,7 @@ import pytest
 # Scanner liegt unter audit/ — für Import verfügbar machen
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "audit"))
 
-from code_weakness_scanner import scan_workspace
+from code_weakness_scanner import low_level_fallback_handlers, scan_workspace
 
 
 def _write(tmp: Path, rel: str, content: str) -> None:
@@ -398,15 +398,89 @@ def test_no_log_marker_requires_reason(tmp_path: Path) -> None:
 
 
 def test_dither_scope_and_cast_arguments(tmp_path: Path) -> None:
-    """§V5 (copilot-instructions.md) gilt auch in plugins/ und für `astype(np.int16, copy=False)`; die dokumentierte Ausnahme wirkt weiter."""
+    """§V5 (copilot-instructions.md) gilt auch in plugins/ und für `astype(np.int16, copy=False)`."""
     _write(tmp_path, "plugins/p.py", "x = (audio * 32767.0).astype(np.int16, copy=False)\n")
     assert "dither_missing_int_conversion" in _rules(tmp_path)
-    _write(
-        tmp_path,
-        "plugins/p.py",
-        "e = np.diff(m.astype(np.int8))  # §V5 (copilot-instructions.md): Masken-Cast, kein Audio — Dither entfällt\n",
-    )
+
+
+def test_v5_exempt_marker_with_category_and_reason_frees_the_cast(tmp_path: Path) -> None:
+    """N3: Nicht-Audio-Casts sind nur über geschlossene Kategorien mit Grund freigestellt."""
+    for category in ("index", "maske", "hash", "analyse"):
+        _write(
+            tmp_path,
+            "plugins/p.py",
+            f"e = np.diff(m.astype(np.int8))  # v5-exempt: {category} — kein Audio, nie hörbar\n",
+        )
+        assert "dither_missing_int_conversion" not in _rules(tmp_path), category
+
+
+@pytest.mark.parametrize(
+    "comment",
+    [
+        "# v5-exempt: laut — Kategorie existiert nicht",
+        "# v5-exempt: maske",
+        "# v5-exempt: maske —",
+        "# §V5 (copilot-instructions.md): Masken-Cast, kein Audio — Dither entfällt",
+    ],
+)
+def test_v5_exemption_needs_a_closed_category_and_a_reason(tmp_path: Path, comment: str) -> None:
+    """Freie Kommentare, unbekannte Kategorien und fehlende Gründe stellen den Cast NICHT mehr frei."""
+    _write(tmp_path, "plugins/p.py", f"e = np.diff(m.astype(np.int8))  {comment}\n")
+    assert "dither_missing_int_conversion" in _rules(tmp_path)
+
+
+def test_v5_exempt_marker_two_lines_away_counts_but_not_further(tmp_path: Path) -> None:
+    near = "# v5-exempt: maske — Binärmaske\nx = 1\ne = np.diff(m.astype(np.int8))\n"
+    far = "# v5-exempt: maske — Binärmaske\nx = 1\ny = 2\nz = 3\ne = np.diff(m.astype(np.int8))\n"
+    _write(tmp_path, "plugins/p.py", near)
     assert "dither_missing_int_conversion" not in _rules(tmp_path)
+    _write(tmp_path, "plugins/p.py", far)
+    assert "dither_missing_int_conversion" in _rules(tmp_path)
+
+
+def test_dither_word_in_comment_is_no_context_but_dither_code_is(tmp_path: Path) -> None:
+    """N3: Nur echter Dither-CODE im Fenster entlastet — das Wort „dither“ im Kommentar nicht."""
+    _write(tmp_path, "backend/core/dsp/x.py", "audio = audio.astype(np.int16)  # dither kommt später\n")
+    assert "dither_missing_int_conversion" in _rules(tmp_path)
+    _write(tmp_path, "backend/core/dsp/x.py", "audio = quantize_to_int(audio, 16)\nraw = audio.astype(np.int16)\n")
+    assert "dither_missing_int_conversion" not in _rules(tmp_path)
+
+
+def test_ritual_dither_comment_is_a_finding(tmp_path: Path) -> None:
+    """N3: Der Ritual-Kommentar ist verboten — er stand an 33 Stellen auch an Nicht-Export-Pfaden."""
+    _write(tmp_path, "plugins/p.py", "x = 1  # §V5 (copilot-instructions.md) Dither applied at export level\n")
+    assert "ritual_dither_comment" in _rules(tmp_path)
+    _write(tmp_path, "tests/t.py", "x = 1  # Dither applied at export level\n")  # Tests sind kein Produktionspfad
+    assert len(_rules(tmp_path)["ritual_dither_comment"]) == 1
+
+
+_LOW_LEVEL_HANDLER = (
+    "def f():\n    try:\n        g()\n    except Exception as exc:\n"
+    '        logger.{level}("Torch-Kern nicht verfügbar: %s — ONNX-CPU-Pfad", exc)\n'
+)
+
+
+@pytest.mark.parametrize(("level", "flagged"), [("debug", True), ("info", True), ("warning", False)])
+def test_fallback_message_logged_below_warning_is_listed(level: str, flagged: bool) -> None:
+    """N5: Ein Handler, der den Ersatzpfad nennt, ihn aber nur auf debug/info meldet, ist ein Pegel-Befund."""
+    import ast
+
+    source = _LOW_LEVEL_HANDLER.format(level=level)
+    hits = low_level_fallback_handlers(ast.parse(source), source.splitlines())
+    assert bool(hits) is flagged
+
+
+def test_fallback_log_level_marker_needs_a_reason() -> None:
+    import ast
+
+    with_reason = _LOW_LEVEL_HANDLER.replace(
+        "except Exception as exc:", "except Exception as exc:  # log-level: Best-Effort-Probe, kein Qualitätspfad"
+    ).format(level="debug")
+    without_reason = _LOW_LEVEL_HANDLER.replace(
+        "except Exception as exc:", "except Exception as exc:  # log-level:"
+    ).format(level="debug")
+    assert low_level_fallback_handlers(ast.parse(with_reason), with_reason.splitlines()) == []
+    assert low_level_fallback_handlers(ast.parse(without_reason), without_reason.splitlines()) != []
 
 
 def test_module_logger_required_in_plugins(tmp_path: Path) -> None:

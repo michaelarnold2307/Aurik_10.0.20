@@ -93,7 +93,7 @@ class SpectrogramSnapshotter:
         _mag = np.abs(Zxx)
         _mag_db = 20.0 * np.log10(_mag + 1e-10)
         _mag_db = np.clip(_mag_db, -80, 0)
-        _mag_norm = ((_mag_db + 80) / 80 * 255).astype(np.uint8)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+        _mag_norm = ((_mag_db + 80) / 80 * 255).astype(np.uint8)  # type: ignore[arg-type]  # v5-exempt: analyse — Spektrogramm-Bildwerte, kein Audio
 
         # Resize auf 256×256
         _img = Image.fromarray(_mag_norm.T, mode="L")

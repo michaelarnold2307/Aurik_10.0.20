@@ -47,9 +47,7 @@ normative Kette aus `AGENTS.md` §1 — in dieser Reihenfolge maßgeblich:
 - [Pipeline-Analyse](architecture/PIPELINE_FLOW_ANALYSIS.md)
 - [CI/CD](CI_CD.md)
 - [Testing Guide (inkl. Gate-Runbook)](development/TESTING.md)
-- [Worldclass Change Acceptance Protocol](archive/WORLDCLASS_CHANGE_ACCEPTANCE_PROTOCOL.md)
 - [Spec-Evidenzberichte](reports/spec_evidence/README.md)
-- [Historisches Archiv](archive/README.md) — UAT-Reports, Playbooks, alte Roadmaps
 
 ## Kanonischer Vertragsfluss (Kurz)
 

@@ -357,7 +357,7 @@ class RmvpePlugin:
             voiced = max_sal >= voiced_threshold  # [T] bool
 
             # Local weighted decode around argmax (±4 bins) to avoid low-frequency bias.
-            argmax_idx = np.argmax(salience, axis=1).astype(np.int32)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+            argmax_idx = np.argmax(salience, axis=1).astype(np.int32)  # type: ignore[arg-type]  # v5-exempt: index — Salienz-Bin-Index, kein Audio
             local_offsets = np.arange(-4, 5, dtype=np.int32)
             local_idx = np.clip(argmax_idx[:, None] + local_offsets[None, :], 0, _PITCH_BINS - 1)
             local_sal = salience[np.arange(salience.shape[0])[:, None], local_idx]

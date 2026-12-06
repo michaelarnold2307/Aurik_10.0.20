@@ -219,7 +219,7 @@ def compute_silence_mask(
         _mask_smooth = _mask_samples.copy()
 
         # Übergänge finden: 0→1 (Stille→Aktiv) und 1→0 (Aktiv→Stille)
-        _diff = np.diff(_mask_samples.astype(np.int8))  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+        _diff = np.diff(_mask_samples.astype(np.int8))  # type: ignore[arg-type]  # v5-exempt: maske — Flankenerkennung auf Binärmaske, kein Audio
         _rise = np.where(_diff > 0)[0] + 1  # Stille→Aktiv: Index des ersten aktiven Samples
         _fall = np.where(_diff < 0)[0] + 1  # Aktiv→Stille: Index des ersten stillen Samples
 

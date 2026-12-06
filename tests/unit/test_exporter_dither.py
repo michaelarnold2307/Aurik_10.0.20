@@ -231,12 +231,15 @@ class TestApplyDither:
         out = apply_dither(_sine(), 16)
         assert out.dtype == np.float32
 
-    def test_two_calls_not_identical(self):
-        # Dithering is stochastic — two independent calls should differ
+    def test_two_calls_with_the_same_input_are_identical(self):
+        # §G5 (copilot-instructions.md): derselbe Input ⇒ derselbe Dither (Seed aus dem Audio-Inhalt, keine Entropie);
+        # ein anderer Input bekommt einen anderen Dither-Strom.
         a = _sine()
         out1 = apply_dither(a, 16)
         out2 = apply_dither(a, 16)
-        assert not np.array_equal(out1, out2)
+        assert np.array_equal(out1, out2)
+        b = a * 0.5
+        assert not np.array_equal(out1 - a, apply_dither(b, 16) - b)
 
     def test_fallback_when_scipy_absent(self, monkeypatch):
         """When scipy is unavailable, route through TPDF fallback."""

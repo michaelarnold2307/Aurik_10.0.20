@@ -2888,7 +2888,7 @@ class DenoisePhase(PhaseInterface):
         # durchgelassen. In defektfreien/Gesangs-Regionen (Envelope→0.0)
         # bleibt das Original erhalten → kein unnötiger Kollateralschaden.
         _strength_env = kwargs.get("strength_envelope")
-        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13 (copilot-instructions.md) (copilot-instructions.md))
+        # D-K3-111: SMR-Feed-Forward — Dosierung VOR der Aktion (§G13 (copilot-instructions.md))
         _smr_db = kwargs.get("smr_db")
         _schutz = kwargs.get("schutz")
         if _strength_env is not None and _smr_db is not None and _schutz is not None:
@@ -4063,7 +4063,7 @@ class DenoisePhase(PhaseInterface):
         e_min = float(_hz_to_cam(np.array([100.0]))[0])
         e_max = float(_hz_to_cam(np.array([float(sr) / 2.0]))[0])
         erb_edges = np.linspace(e_min, e_max, N_ERB + 1)
-        band_idx = np.clip(np.searchsorted(erb_edges[1:], _hz_to_cam(freqs)), 0, N_ERB - 1).astype(np.int32)  # type: ignore[arg-type]  # §V5 (copilot-instructions.md) Dither applied at export level
+        band_idx = np.clip(np.searchsorted(erb_edges[1:], _hz_to_cam(freqs)), 0, N_ERB - 1).astype(np.int32)  # type: ignore[arg-type]  # v5-exempt: index — ERB-Band-Index, kein Audio
         return band_idx  # type: ignore[no-any-return]
 
     def _estimate_noise_profile_adaptive(  # pylint: disable=unused-argument

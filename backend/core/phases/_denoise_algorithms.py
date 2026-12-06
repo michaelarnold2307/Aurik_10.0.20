@@ -251,7 +251,7 @@ def compute_erb_bands(n_bins: int, sr: int) -> np.ndarray:
         np.searchsorted(erb_edges[1:], _hz_to_cam(freqs)),  # type: ignore[arg-type]
         0,
         N_ERB - 1,
-    ).astype(np.int32)  # Index-Array (ERB-Band), kein Audio-Dither nötig (§V5 (copilot-instructions.md))
+    ).astype(np.int32)  # v5-exempt: index — ERB-Band-Index, kein Audio
     return band_idx  # type: ignore[no-any-return]
 
 

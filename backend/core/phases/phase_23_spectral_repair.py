@@ -1980,6 +1980,7 @@ class SpectralRepair(PhaseInterface):
             try:
                 if _mrsa_ok:
                     _avail_gb = psutil.virtual_memory().available / (1024**3) if _PSUTIL_OK else 4.0
+                    # NOTFALL: Live-Notbremse, Schwelle = EMERGENCY_AVAILABLE_GB (ml_memory_budget.py) — Überlebensbereich
                     if _avail_gb < 4.0:
                         logger.warning(
                             "Verarbeitungsschritt_23: MRSA-OOM-Preflight fehlgeschlagen (%.1f GB < 4.0 GB) — Single-STFT-Ersatzpfad",
@@ -2605,8 +2606,7 @@ class SpectralRepair(PhaseInterface):
         if _mask.ndim != 2 or _mask.shape[1] <= max_run_frames:
             return _mask  # type: ignore[no-any-return]
         for _f in range(_mask.shape[0]):
-            # §V5 (copilot-instructions.md): bool→int8 nur für die Run-Length-Segmentierung
-            # (Masken-Index, keine Audio-Samples) — Dither erfolgt ausschließlich im Export.
+            # v5-exempt: maske — bool→int8 nur für die Run-Length-Segmentierung, keine Audio-Samples
             _row = _mask[_f, :].astype(np.int8)
             _padded = np.pad(_row, (1, 1), mode="constant")
             _starts = np.where((_padded[1:] == 1) & (_padded[:-1] == 0))[0]

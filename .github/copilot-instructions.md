@@ -69,6 +69,18 @@ Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehle
   (Beleg: `docs/reports/current/2026-11-25_d_k3_gonogo_drt12_bericht.md` §4b).
   Live-Notbremsen (z. B. available < 4.0 GB) sind als **Notfall** gekennzeichnet
   und nur im Überlebensbereich zulässig.
+  **Notbremsen-Konstante und Marker (2026-12-04, N6):** Eine Live-Notbremse
+  vergleicht den Live-Zustand ausschließlich gegen
+  `backend/core/ml_memory_budget.py::EMERGENCY_AVAILABLE_GB` und trägt im Code
+  den Marker `# NOTFALL: <Grund>`; jede andere Live-RAM-/Swap-Lesestelle im
+  Produktionspfad ist ein Verstoß (Ratchet `live_ram`, Bestand nur sinkend;
+  Pin `tests/normative/test_live_ram_notfall_marker.py`).
+- **Seed-Pflicht (2026-12-04, N6):** Jeder Zufallsgenerator im Produktionspfad
+  entsteht mit explizitem Seed (`np.random.default_rng(seed)`); der Seed ist
+  eine Funktion des Inputs (z. B. `powr_dither.deterministic_audio_seed`) oder
+  eine Session-Konstante — `default_rng()` ohne Argument ist verboten (Ratchet
+  `unseeded_rng` = 0, Compliance R20 für globale Draws). Dither-Zufall ist
+  input-abgeleitet: derselbe Input ergibt einen bit-identischen Export.
 - **Lauf-Unabhängigkeit (2026-11-25, D-K3-112):** Wiederholte Läufe desselben
   Inputs sind voneinander unabhängig — kein Analyse-/Cache-Leak zwischen
   Läufen (content-adressierter Pre-Analyse-Cache liefert jedem Lauf eine
@@ -103,6 +115,10 @@ Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehle
   Exporter-Export) und dieselben Bridge-Resolver (z. B. `normalize_user_mode()`)
   verwenden. Kein Parallelpfad darf eigene Mode-/Alias-Mappings definieren, die
   vom kanonischen Bridge-Vertrag abweichen (vgl. `tests/normative/test_canonical_contract_drift_gate.py`).
+- **Bridge-Alle-Pfade (2026-12-04, N11):** Öffentliche Bridge-Funktionen sind
+  eindeutig definiert (kein Doppel in `backend/api/bridge*.py`) und haben
+  mindestens einen Aufrufer in Produktionscode oder Test; doppelte und
+  verwaiste Funktionen dürfen nicht wachsen (Ratchet `bridge`).
 
 ### §G10 — Kategorie I: Defekt-Freiheit unter der Hörbarkeitsschwelle (universell)
 **Jeder Import-Song wird so restauriert, dass sämtliche Restdefekte unter der
@@ -229,6 +245,15 @@ korrekten Modulen, nie einzelne korrekte Module.**
 - **Ehrlichkeit (§V6/§G8):** Ein am System-Kriterium gescheiterter Fix bleibt
   im SOTA-Defizit-Register als offen geführt — er wird nicht durch
   Modul-Test-Erfolge kaschiert.
+- **Abnahme-Tiers (2026-12-04, N7):** Jeder Commit deklariert in der Nachricht
+  `Abnahme-Tier: 0|1`. **Tier 0** = Modul-/Gate-/Governance-Änderung, nicht
+  klangwirksam und bit-identisch belegt (Modul-Tests + Gates genügen).
+  **Tier 1** = klangwirksame oder pfadverändernde Änderung — die
+  System-Abnahme am Gesamtpfad ist Pflicht. Der Commit-Hook
+  `aurik-commit-msg-contract` warnt bei Produktionsänderungen ohne Tier
+  (Warnstufe; Härtung erst nach Kalibrierung) und verlangt für jedes mit
+  `SKIP=` ausgelassene Pre-Commit-Gate die begründete Zeile
+  `Pre-Commit-Auslassung (SKIP, begründet): <hook> (<Grund>)`.
 
 ---
 
@@ -265,6 +290,18 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 **VERBOTEN: Integer-Quantisierung ohne Dithering.**
 - Bei bit_depth < 32 MUSS POW-r Type 3 Dither (primär) oder TPDF (Fallback) angewandt werden.
 - Kein einfaches `astype(np.int16)` ohne vorheriges Dither.
+- **Geltung (2026-12-04, N3):** Das Verbot gilt für jedes HÖRBARE
+  Integer-Ausgabe-Signal im gesamten Produktionspfad (§III.16) — Export,
+  GUI-A/B-Vorschau, Live-Vorschau, temporäre Hörproben. Interne
+  Diagnose-Dumps schreiben 32-bit Float (kein Integer-Pfad). Es gibt EINEN
+  Quantisierer (`backend/core/dsp/powr_dither.py::quantize_to_int`) und EINEN
+  Export-Kern (`AudioExporter`); ein paralleler Integer-Ausgabe-Pfad mit
+  eigenem Dither ist verboten.
+- **Geschlossene Ausnahme-Kategorien:** Integer-Casts ohne Hörbarkeit tragen
+  `# v5-exempt: <index|maske|hash|analyse> — <Grund>` (Grund Pflicht;
+  Scanner `audit/code_weakness_scanner.py`). Ein Kommentar „Dither applied at
+  export“ o. ä. ist kein Beleg — ein solcher Ritual-Kommentar ist ein Befund
+  (Regel `ritual_dither_comment`).
 
 ### §V6 — Silent-Failure-Verbot
 **VERBOTEN: ML→DSP-Fallbacks ohne `logger.warning()`.**
@@ -273,9 +310,15 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 
 **§V6-Pegel-Klassen (D-K3-139, Norm-Vorschlag N5):**
 - `logger.warning()`: ML→DSP-Fallback, Modell-Load-Fehler, Ersatzpfad-aktivierung — jeder Qualitätsabfall.
-- `logger.info()`: Verfügbarkeits-Meldung eines Kerns (einmalig je Prozess), erfolgreicher Fallback-Wechsel.
+- `logger.info()`: Verfügbarkeits-Meldung eines Kerns (einmalig je Prozess), erfolgreicher Fallback-Wechsel
+  (die Aktivierung des Ersatzpfads selbst bleibt `warning`).
 - `logger.debug()`: Detail-Informationen ohne Qualitätsrelevanz.
 - Verfügbarkeits-Meldungen der fünf Torch-ROCm-Kerne (`fcpe_torch_rocm`, `banquet_torch_rocm`, `bsr317_torch_rocm`, `whisper_torch_rocm`, `muq_mulan_torch_rocm`) MÜSSEN `logger.info()` mit Hardware-Kontext sein.
+- **Handler-Regel (2026-12-04):** Ein Handler, der einen Fallback oder Ersatz ausführt, meldet auf `warning`
+  oder höher; `debug`/`info` ist nur für echte Optionalität zulässig (Cache-Miss, optionale Telemetrie) und
+  braucht `# log-level: <Grund>`. Ein Handler, der bewusst nichts meldet, trägt `# no-log: <Grund>`. Ohne
+  Pegel-Entscheidung ist der Handler ein Befund (AST-Ratchet `v6_pegel`, Bestand nur sinkend). Die Compliance-Regel
+  R22 meldet nur das WORT „fallback“ im Code (Warnstufe) — sie ersetzt die Handler-Prüfung nicht.
 
 ### §V7 — Workaround-Verbot
 **VERBOTEN: Symptombehandlung statt Ursachenbehebung.**
@@ -305,6 +348,13 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 6. **NaN/Inf-Schutz**: Jede Phase MUSS `np.nan_to_num()` oder `np.isfinite()` auf Ausgabe-Audio anwenden (§0a).
 7. **Logger-Pflicht**: Jede Python-Datei mit `logger` MUSS `import logging` und `logger = logging.getLogger(__name__)` definieren.
 8. **POW-r Type 3 Dither**: Primäres Dithering-Verfahren. Psychoakustisch optimiert für 48 kHz / 16-bit. 24-bit: reduziert wahrgenommenen Noise Floor ≥ 14 dB unter TPDF.
+   **Abnahme (2026-12-04, N4):** Der Dither-Kern wird messbar abgenommen
+   (`python scripts/dither_abnahme_messung.py --abnahme`, report-only):
+   Kleinsignal-Gain (0,3-LSB-Sinus) ≥ 0,9, ATH-gewichteter Fehler ≤ TPDF + 0,5 dB,
+   deterministisch (gleicher Input ⇒ bit-identisch). Die Aussage „≥ 14 dB unter
+   TPDF“ gilt als unbewiesen, bis die Messung sie trägt (Stand: Primär-Kern
+   `powr_dither` verfehlt den Gain, D-K3-134); ein Kernwechsel ist
+   klangwirksam und läuft über §4-Verfahren/Hör-Gate.
 9. **ML-GPU-Numerik-Parität (2026-09-18)**: Ein ONNX-EP außer CPU (ROCm/MIGraphX/CUDA)
    darf nur aktiv sein, wenn die Parität gegen die ONNX-CPU-Referenz mit
    strukturierten Feeds nachgewiesen ist (rel ≤ 1e-3; scripts/onnx_gpu_compat_scan.py
@@ -436,6 +486,44 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
     channels-first (C, N)). **Nachweis:** Stereo-Sinn-Beweis (`stereo_imbalance`-Rezept,
     `balance_besser`-Kriterium, JND 0,5 dB) + Never-worsen — die
     Paritäts-Register-Zeile „Stereo-Imaging/Azimuth“ wird nur mit diesem Beleg bewegt.
+16. **Produktionspfad (kanonisch) und Gate-Abdeckungs-Pflicht (2026-12-04, N1/N2/N9/N10)**:
+    Befund: sieben Gates prüften den „Produktionspfad“ auf sieben verschiedenen
+    Wurzelmengen, nur eine Handvoll der rund 55 Pre-Commit-Gates lief in CI, und
+    Gates lasen ungetrackte Arbeitsdateien einer parallelen Session.
+    - **Eine Liste:** Der Produktionspfad ist `scripts/gate_roots.py`
+      (`PRODUCTION_ROOTS` = backend/, denker/, forensics/, plugins/, Aurik10/,
+      cli/ — `backend/` als Ganzes, nie als Teilbaum; importabgeschlossene
+      Extras `policy/`, `chain_templates/`, `batch_processor.py`,
+      `start_aurik_90.py`). Die Aufzählung in Punkt 14 ist historisch und eine
+      Teilmenge. Jedes Gate, das den Produktionspfad prüft, leitet seinen Scope
+      aus dieser Liste ab (kein eigenes Literal) oder deckt sie vollständig ab.
+      Der Meta-Test `tests/normative/test_gate_scope_covers_production_roots.py`
+      misst die Abdeckung je Gate auf Dateiebene — Substring-Prüfungen auf
+      Wurzelnamen sind unzulässig (sie ließen die Verengung von `backend` auf
+      vier Unterpakete unbemerkt durch, 33 Dateien ungeprüft). Lücken stehen dort
+      in `KNOWN_GAPS` und im SOTA-Defizit-Register (D-K4-13); sie dürfen nur
+      schrumpfen. Derselbe Meta-Test prüft Importabschluss und die
+      Klassifikation aller Top-Level-Code-Verzeichnisse.
+    - **CI-Parität:** Jedes Pre-Commit-Gate hat eine Zeile in
+      `.github/CI_GATE_PARITY.md` (Tier `ci-lite`/`nightly`, oder `lokal` mit
+      Vokabel-Begründung; Anzahl nur sinkend). Ein nur lokal laufendes Gate ist
+      keine Norm. Runner: `scripts/ci_gate_parity_check.py --run --tier …`
+      (CI-Job `hook-parity`, `nightly-quality.yml`); `--check` prüft das Ledger.
+    - **Ratchets:** Bekannte Schulden (Live-RAM-Lesestellen, `type: ignore`
+      ohne Grund/`[misc]`, §V6-Pegel, Tests ohne Prüfung, doppelte/verwaiste
+      Bridge-Funktionen) stehen in `tests/normative/ratchet_baselines.json` und
+      dürfen nur sinken (`python scripts/ratchet_baselines.py --check`;
+      `--write` nur nach Abbau, im selben Commit).
+    - **`type: ignore`-Politik (N10):** Neue Unterdrückungen tragen Fehlercode
+      und Begründung (`# type: ignore[code]  # Grund`); `[misc]` ist zu
+      vermeiden — es verdeckt Vertragsfehler.
+    - **Beweislast (N9):** Gates lesen nur GETRACKTE Evidenz (`git ls-files`);
+      ungetrackte Arbeitsdateien einer parallelen Session färben ein Gate weder
+      grün noch rot (`AURIK_GATE_INCLUDE_UNTRACKED=1` nur lokal/Legacy).
+      Vergleichsläufe stehen im Manifest
+      `docs/reports/current/wohlklang_sweep_vergleichslaeufe.txt`. Jeder Agent
+      arbeitet in einem eigenen Git-Worktree; kein Commit über einen fremd
+      gestagten Index.
 
 ## [RELEASE_MUST] Referenz-Disziplin der Ziel-Messung (WO-Delta-Basis) — saubere Referenz oder referenzfrei, nie der Schaden
 
@@ -684,6 +772,12 @@ paritätsbewiesene Default.
   „gleiche Version ⇒ gleicher Output“ — Mess-Baselines (perf_session,
   A/B-Läufe) referenzieren die version.py-Nummer; ohne Bump wird die
   Reproduzierbarkeits-Kette gebrochen.
+- **Build-Identität (2026-12-04, N8):** Mess-Belege tragen neben der
+  Versionsnummer den Commit-Hash und das Dirty-Flag
+  (`scripts/build_identity.py::build_identity()`) — innerhalb einer Version
+  ändert sich der Code. Ein Beleg ohne Build-ID gilt für §G5-Vergleiche als
+  unbelegt; die Beleg-Schreiber der laufenden Kampagne übernehmen das nach
+  deren Abschluss (D-K4-13).
 
 Prüfung: `scripts/version_guard.py` — warnt bei feat-Commits ohne Minor-Bump
 bzw. fix/perf-Batches ohne Patch-Bump seit der letzten `version.py`-Änderung.
