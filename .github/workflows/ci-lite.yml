@@ -51,6 +51,7 @@ jobs:
     name: Snyk Guard (Security Scan)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-22.04
+    environment: Aurik_local
     timeout-minutes: 5
 
     steps:
