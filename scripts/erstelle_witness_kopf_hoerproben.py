@@ -68,6 +68,18 @@ MANIFEST = _ROOT / "data" / "klassen_paare" / "manifest.jsonl"
 AUSGANG_BASE = _ROOT / "study_stimuli" / "hoerproben" / "witness_kopf"
 # Voll-Song-Quellen der k398-Witness-Regionen: 10-s-Schadens-Fenster (48 kHz).
 VOLL_SONG_BASE = Path.home() / "Musik" / "schadens_proben_k398"
+# Rezept-Schaden für Kanäle, deren Witness-Modul auf clipping/kassette nicht
+# triggert (D-K3-151-Folge 2026-12-07): zusätzliche 10-s-Schadens-Fenster aus
+# `scripts/erstelle_schadens_proben.py --nur-schaden`.
+RECEPT_BASE = Path.home() / "Musik" / "schadens_proben_k398_rezepte"
+REZEPT_SUCHE: dict[str, tuple[str, ...]] = {
+    "transport_bump": ("verzerrung", "kammfilter", "kassette", "vinyl", "dropout"),
+    "tape_head_level_dip": ("amp_drift", "kassette", "vinyl"),
+    "dropout_head_contact": ("dropout", "vinyl", "kassette"),
+    "dropouts": ("dropout", "vinyl", "kassette"),
+    "dropout_oxide": ("dropout", "vinyl", "kassette"),
+    "tape_splice_artifact": ("dropout", "clicks", "kassette"),
+}
 SR = 44100
 SR_QUELLE = 48000
 SEED = 42
@@ -255,28 +267,48 @@ def main(argv: list[str] | None = None) -> int:
                     voll_pfad.name,
                     len(x),
                 )
-                fenster = x
-                schritt = SR // 2
-                mitte_off = max(0, min(len(x) - SR, len(x) // 2))
-                kandidaten = list(range(mitte_off, -1, -schritt)) + list(
-                    range(mitte_off + schritt, len(x) - SR + 1, schritt)
-                )
+                # Quellen-Reihenfolge deterministisch: zuerst der direkte
+                # 10-s-Ausschnitt des Manifest-Eintrags, dann die Rezept-Fenster
+                # der Klasse (REZEPT_SUCHE). Erste Quelle mit Trigger liefert das
+                # Paar; A = diese Quelle (Schadens-Kontext), B = Witness-Reparatur
+                # an der Trigger-Position (10-ms-Crossfade).
+                quellen: list[tuple[str, np.ndarray]] = [(voll_pfad.name, x)]
+                for rezept in REZEPT_SUCHE.get(klasse, ()):
+                    alt = RECEPT_BASE / f"{e['titel']} ({rezept}).wav"
+                    if not alt.is_file():
+                        continue
+                    try:
+                        _x48 = _lade_mono(str(alt))
+                        _x = np.asarray(resample_poly(_x48.astype(np.float64), SR, SR_QUELLE), dtype=np.float32)
+                    except Exception as _rezept_exc:
+                        logger.warning("Rezept-Quelle %s nicht ladbar: %s", alt, _rezept_exc)
+                        continue
+                    if len(_x) >= 2 * SR:
+                        quellen.append((alt.name, _x))
                 fund = None
-                for r0 in kandidaten:
-                    if r0 < 0 or r0 + SR > len(x):
-                        continue
-                    region = np.asarray(x[r0 : r0 + SR], dtype=np.float32)
-                    repariert = f(region, SR)
-                    if repariert is None:
-                        continue
-                    repariert = np.asarray(repariert, dtype=np.float32).reshape(-1)[:SR]
-                    if np.array_equal(repariert, region):
-                        continue
-                    fund = (r0, repariert)
-                    break
+                for _name, _x in quellen:
+                    _schritt = SR // 2
+                    _mitte = max(0, min(len(_x) - SR, len(_x) // 2))
+                    _kandidaten = list(range(_mitte, -1, -_schritt)) + list(
+                        range(_mitte + _schritt, len(_x) - SR + 1, _schritt)
+                    )
+                    for r0 in _kandidaten:
+                        if r0 < 0 or r0 + SR > len(_x):
+                            continue
+                        region = np.asarray(_x[r0 : r0 + SR], dtype=np.float32)
+                        repariert = f(region, SR)
+                        if repariert is None:
+                            continue
+                        repariert = np.asarray(repariert, dtype=np.float32).reshape(-1)[:SR]
+                        if np.array_equal(repariert, region):
+                            continue
+                        fund = (_x, r0, repariert)
+                        break
+                    if fund is not None:
+                        break
                 if fund is None:
                     continue
-                von, repariert = fund
+                fenster, von, repariert = fund
                 b = _splice(fenster, repariert, von, int(CROSSFADE_S * SR))
             # Gemeinsames Lautheits-Normalisieren BEIDER Seiten (Befund 28.11.):
             # A (Schaden-Fenster) ist teils vollgesättigt (rms ≈ 0,97, Peak 1,0)
