@@ -15,9 +15,15 @@ Manifest-Region (start/end-Offsets) und wendet das Modul nur auf das 1-s-
 Regions-Fenster an — exakt die Produktions-Semantik (gefensterte Anwendung).
 
 Verblindet über manifest.jsonl (Zuordnung A/B → Kondition, Seed 42) — die
-Hör-Instanz sieht nur die Nummern. p25-Pegelmatching B→A (Hörordnung §7
-(hoerordnung.instructions.md): Lautheit entscheidet nicht). CPU-only, Seed 42
-(§G5 (copilot-instructions.md)), kein Flag-Flip, keine Verdrahtung berührt.
+Hör-Instanz sieht nur die Nummern. Pegel-Ausgleich beider Seiten auf Ziel-RMS
+0,15 mit Peak-Deckel 0,95 (Hörordnung §7 (hoerordnung.instructions.md):
+Lautheit entscheidet nicht). CPU-only, Seed 42 (§G5 (copilot-instructions.md)),
+kein Flag-Flip, keine Verdrahtung berührt.
+
+Befund 2026-12-07 (D-K3-151): Die Voll-Song-Quellen der k398-Regionen existieren
+nicht mehr — VOLL_SONG_BASE enthält nur 10-s-Schadens-Fenster, die Manifest-
+Offsets liegen außerhalb. Fallback: Ausschnitt-Modus mit deterministischer
+Trigger-Suche (Mitte zuerst, dann aufsteigend), §V6-warning.
 """
 
 from __future__ import annotations
@@ -210,30 +216,68 @@ def main(argv: list[str] | None = None) -> int:
             skala = float(SR) / float(SR_QUELLE)
             start = int(round(int(e["start"]) * skala))
             end = int(round(int(e["end"]) * skala))
-            if end <= start or end > len(x):
-                continue
-            s0 = max(0, start - int(KONTEXT_S * SR))
-            s1 = min(len(x), end + int(KONTEXT_S * SR))
-            if s1 - s0 < 2 * SR:
-                continue
-            fenster = x[s0:s1]
-            # 1-s-Regions-Fenster (Produktions-Semantik: Modul arbeitet auf dem
-            # detektierten Regionen-Fenster, nicht auf dem Voll-Song).
-            mitte = (start + end) // 2
-            r0 = max(0, mitte - SR // 2)
-            r1 = min(len(x), mitte + SR // 2)
-            region = np.pad(x[r0:r1], (max(0, SR // 2 - mitte), max(0, mitte + SR // 2 - len(x))))
-            region = np.asarray(region[:SR], dtype=np.float32)
-            repariert = f(region, SR)
-            if repariert is None:
-                # Trigger ohne Gewinn/Never-worsen ⇒ nur WIRKSAME Paare.
-                continue
-            repariert = np.asarray(repariert, dtype=np.float32).reshape(-1)[:SR]
-            if np.array_equal(repariert, region):
-                continue
-            # Splice in das Kontext-Fenster (10-ms-Crossfade).
-            von = r0 - s0
-            b = _splice(fenster, repariert, von, int(CROSSFADE_S * SR))
+            if 0 < start < end <= len(x):
+                s0 = max(0, start - int(KONTEXT_S * SR))
+                s1 = min(len(x), end + int(KONTEXT_S * SR))
+                if s1 - s0 < 2 * SR:
+                    continue
+                fenster = x[s0:s1]
+                # 1-s-Regions-Fenster (Produktions-Semantik: Modul arbeitet auf dem
+                # detektierten Regionen-Fenster, nicht auf dem Voll-Song).
+                mitte = (start + end) // 2
+                r0 = max(0, mitte - SR // 2)
+                r1 = min(len(x), mitte + SR // 2)
+                region = np.pad(x[r0:r1], (max(0, SR // 2 - mitte), max(0, mitte + SR // 2 - len(x))))
+                region = np.asarray(region[:SR], dtype=np.float32)
+                repariert = f(region, SR)
+                if repariert is None:
+                    # Trigger ohne Gewinn/Never-worsen ⇒ nur WIRKSAME Paare.
+                    continue
+                repariert = np.asarray(repariert, dtype=np.float32).reshape(-1)[:SR]
+                if np.array_equal(repariert, region):
+                    continue
+                # Splice in das Kontext-Fenster (10-ms-Crossfade).
+                von = r0 - s0
+                b = _splice(fenster, repariert, von, int(CROSSFADE_S * SR))
+            else:
+                # Fallback (2026-12-07, D-K3-151): Voll-Song-Quellen der k398-
+                # Regionen fehlen; VOLL_SONG_BASE enthält nur 10-s-Schadens-Fenster,
+                # die Manifest-Offsets liegen außerhalb. Ausschnitt-Modus: der
+                # 10-s-Ausschnitt IST der Schadens-Kontext (A); das Witness-Modul
+                # wird deterministisch auf 1-s-Fenstern gesucht (Mitte zuerst,
+                # dann aufsteigend), gespleißt wird an der ersten Trigger-Position.
+                # §V6 (copilot-instructions.md): Fallback mit warning + Begründung.
+                logger.warning(
+                    "Voll-Song-Fenster %d..%d liegt ausserhalb der Quelle %s (%d Samples): "
+                    "Ausschnitt-Modus mit Trigger-Suche (D-K3-151)",
+                    start,
+                    end,
+                    voll_pfad.name,
+                    len(x),
+                )
+                fenster = x
+                schritt = SR // 2
+                mitte_off = max(0, min(len(x) - SR, len(x) // 2))
+                kandidaten = list(range(mitte_off, -1, -schritt)) + list(
+                    range(mitte_off + schritt, len(x) - SR + 1, schritt)
+                )
+                fund = None
+                for r0 in kandidaten:
+                    if r0 < 0 or r0 + SR > len(x):
+                        continue
+                    region = np.asarray(x[r0 : r0 + SR], dtype=np.float32)
+                    repariert = f(region, SR)
+                    if repariert is None:
+                        continue
+                    repariert = np.asarray(repariert, dtype=np.float32).reshape(-1)[:SR]
+                    if np.array_equal(repariert, region):
+                        continue
+                    fund = (r0, repariert)
+                    break
+                if fund is None:
+                    continue
+                von, repariert = fund
+                b = _splice(fenster, repariert, von, int(CROSSFADE_S * SR))
             # Gemeinsames Lautheits-Normalisieren BEIDER Seiten (Befund 28.11.):
             # A (Schaden-Fenster) ist teils vollgesättigt (rms ≈ 0,97, Peak 1,0)
             # und bis zu ~6 dB lauter als B — Lautheit entscheidet nicht

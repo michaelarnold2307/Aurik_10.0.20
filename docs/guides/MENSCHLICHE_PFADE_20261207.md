@@ -21,7 +21,7 @@ Agent auf Zuruf mit dem Verdikt-Beleg:
 
 | # | Sitzung | Kanäle (Flag → Register) | Empfehlung |
 | --- | --- | --- | --- |
-| A1 | Dynamik/Stereobild (6) | compression_artifacts (D-K3-114), dynamic_compression_excess (D-K3-115), phase_rotation (D-K3-118), sibilance Nachhörung (D-K3-119), tape_head_clog (D-K3-121), transport_bump (D-K3-122) | Offen bewerten; bisher 5/5 A ⇒ Flips nur bei klarem Qualitäts-Gewinn |
+| A1 | Dynamik/Stereobild (6) | compression_artifacts (D-K3-114), dynamic_compression_excess (D-K3-115), phase_rotation (D-K3-118), sibilance Nachhörung (D-K3-119), tape_head_clog (D-K3-121), transport_bump (D-K3-122) | Neu gerendert 2026-12-07 (D-K3-151): beide Seiten pegel-gematcht (RMS 0,15, Peak ≤ 0,95). Offen bewerten; bisher 5/5 A ⇒ Flips nur bei klarem Qualitäts-Gewinn |
 | A2 | Transport/Dropout (7) | wow (D-K3-123), tape_head_level_dip (D-K3-142), jitter_artifacts (D-K3-144), dropout_head_contact (D-K3-145), dropouts (D-K3-146), dropout_oxide (D-K3-147), tape_splice_artifact (D-K3-148) | wie A1 |
 | A3 | Musik-Declip-Kopf (1, größter Hebel) | use_aspade_declipper (D-K4-1); Proben `study_stimuli/hoerproben/declip_produktionspfad/`; Runbook `docs/guides/DECLIP_SIGNOFF_RUNBOOK.md` | Beste objektive Ausgangslage (ΔSDR +0,81 dB, never-worse 3/3) — hier ist ein Flip am wahrscheinlichsten |
 

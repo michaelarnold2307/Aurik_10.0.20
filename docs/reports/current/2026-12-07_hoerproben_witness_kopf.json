@@ -1,0 +1,11 @@
+{
+  "schema": "aurik.hoerproben_witness_kopf/1",
+  "datum": "2026-12-07",
+  "seed": 42,
+  "klassen": {
+    "compression_artifacts": {
+      "paare": 6,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/compression_artifacts"
+    }
+  }
+}
