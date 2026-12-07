@@ -10,6 +10,6 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
-    "es-toolkit": ">=1.44.1"
+    "es-toolkit": ">=1.53.1"
   }
 }

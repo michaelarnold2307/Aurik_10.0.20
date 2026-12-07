@@ -73,7 +73,7 @@ repos:
         entry: .venv_aurik/bin/python scripts/snyk_guard.py
         language: system
         pass_filenames: false
-        files: (\.py$|(^|/)(requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|setup\.cfg)$|^\.pre-commit-config\.yaml$)
+        files: (\.py$|(^|/)(requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|setup\.cfg|package(-lock)?\.json)$|^\.pre-commit-config\.yaml$)
 
   # ---------------------------------------------------------------------------
   # 2. Ruff — Schneller Linter + Formatter (ersetzt Black, isort, autoflake)

@@ -1,5 +1,6 @@
 """Snyk Guard for pre-commit.
-Runs `snyk test` and, if vulnerabilities are found, attempts an automatic fix with `snyk fix`.
+Runs `snyk test --all-projects` (alle Manifests, alle Severities — vollständige Issue-Ausgabe).
+If vulnerabilities are found, attempts an automatic fix with `snyk fix`.
 Scan errors block the commit. Automatic fixes must be reviewed and staged before retrying.
 """
 
@@ -24,12 +25,12 @@ def run(cmd: list[str], cwd: Path) -> tuple[int, str]:
 
 def main() -> int:
     cwd = Path.cwd()
-    test_command = ["snyk", "test", "--severity-threshold=high"]
+    test_command = ["snyk", "test", "--all-projects"]
     print("Snyk-Sicherheitspruefung wird ausgefuehrt.")
     ret, out = run(test_command, cwd)
     print(out)
     if ret == 0:
-        print("Keine hochgradigen Schwachstellen erkannt.")
+        print("Keine Schwachstellen erkannt.")
         return 0
     if ret != 1:
         print(f"Snyk-Pruefung nicht abgeschlossen (Exit {ret}); Commit blockiert.")
