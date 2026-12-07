@@ -217,3 +217,8 @@ Setupfile/aurik_modelle_*.tar.zst
 # Lauf-Artefakt-Ordner (von Skripten lokal erzeugt, nie versioniert)
 study_stimuli/
 .ohr_panel/
+
+# In-Progress-Sweep-Beleger: waehrend eines laufenden Sweeps nicht tracken
+# (Pre-Commit wuerde den fortlaufend wachsenden Beleg sonst als Hook-Modifikation sehen).
+# Finale Beleger werden mit `git add -f` eingecheckt.
+docs/reports/current/*_sweep.jsonl
