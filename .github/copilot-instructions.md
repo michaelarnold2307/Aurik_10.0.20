@@ -543,6 +543,47 @@ Folgende Phasen sind im Restoration-Modus normativ VERBOTEN (§0a/UV3-Forbidden-
 - `phase_35_multiband_compression`
 - `phase_42_vocal_enhancement`
 
+## §0b SOTA-Restaurations-Prinzipien R-1…R-7 (Literatur-Synthese 2026)
+
+Literatur-Synthese: `docs/reports/current/2026-12-10_sota_restaurations_prinzipien.md`;
+Spec-Evidenz: `docs/reports/spec_evidence/2026-12-10_s0b_sota_restaurations_prinzipien.md`.
+Hör-Befund der balancierten Preference-Sitzung (2026-12-10, 6a312f03eb48, Anker 8/8):
+**24× Schaden, 7× Restaurierung** (p=0,003) — rigide Ganz-Signal-Mappings entfernen
+subjektiv wichtigen Klang. Die folgenden Prinzipien sind deshalb normativ
+(Ergänzung zu §0a; die Vorrangregel Spec > Code > Kommentar bleibt):
+
+- **R-1 Minimal-Eingriff:** Bearbeitung nur in Regionen mit hörbarem Defekt der
+  eigenen Klasse (Audibility-Trigger, Maskierungsschwelle statt Mess-Null);
+  Standard-Eingriff = 0. Ganz-Signal-Mappings sind verboten, wo eine Zerlegung
+  möglich ist (Zielformel §G14 (copilot-instructions.md): mehr Bearbeitung als
+  nötig ist ein Verstoß, kein Optimum).
+- **R-2 Trennen statt Entfernen:** Vor jeder Entfernung separieren; als Musik
+  klassifizierte Anteile werden nie gedämpft, höchstens rekonstruiert
+  (§III.11 (copilot-instructions.md)-Domänen-Registry).
+- **R-3 Rekonstruieren statt interpolieren:** Lücken > 8 ms (Dropouts, Splices,
+  Bandlücken) über generatives Inpainting (SGMSE+-Basis, deterministisch gemäß
+  §G5 (copilot-instructions.md)); Interpolation ist nur §V6 (copilot-instructions.md)-Fallback.
+- **R-4 Hörgestützter Loss:** ML-Reparatur-Training trägt musik_mos bzw. das
+  Preference-Orakel (D-K4-11) als Ziel (MetricGAN+-Muster, Fu et al. 2021);
+  reiner L1/L2-Loss ist für Reparatur-Training unzulässig (DRT-8/10-Lehre,
+  D-K3-154).
+- **R-5 Simulation statt Größe:** Der Degradations-Simulator ist der Datenhebel
+  (NPU-ASLP-Muster: 2,95 M Parameter + 1 572 h challenge-kalibrierte
+  Degradations-Simulation); Parameterzahl ist kein Selbstzweck. Jede generative
+  Stufe wird gegen die einfachste strukturierte Baseline (Wiener bzw.
+  Latent-Vektor-Transport, Koops et al.) gemessen, bevor sie in Produktion darf
+  (§V7 (copilot-instructions.md)-Workaround-Verbot).
+- **R-6 Prior früh:** Strukturelle Prioren (Stems, Transkription) wirken als
+  Netz-Konditionierung, nie als Post-Filter (MiDiff-Muster).
+- **R-7 Zeugen-Kalibrierung:** Widerspricht eine Metrik der Hör-Instanz, wird
+  die Metrik kalibriert — nie das Ohr (Hörordnung §7; D-K3-154-Verfahren).
+
+Die klassischen Referenzen (Boll 1979; Ephraim & Malah 1984; Vaseghi & Rayner
+1990; Zwicker & Fastl; ITU-R BS.1534) bleiben als Schranken und
+Sicherheits-Boden gültig — §0b ersetzt sie nicht, sondern setzt die Moderne
+darüber. Jede Umsetzung von R-1…R-7 läuft über die geltenden §4/Hör-Gates und
+den Never-worsen-Boden (kein Flag-Flip ohne Abnahme).
+
 ## Performance-Budget (pro Minute Audio, synchron zu Spec 07 §9)
 
 | Operation | Limit / Minute Audio |

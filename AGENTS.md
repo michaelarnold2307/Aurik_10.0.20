@@ -237,6 +237,10 @@ Kollisions-Karte und Bereinigungsplan `docs/ID_COLLISION_MAP.md`.
 
 - Hör-Entscheidungen & Zielkonflikte: `.github/instructions/hoerordnung.instructions.md`
   (Rollen-Spitze über den Goal-Regeln)
+- SOTA-Restaurations-Prinzipien R-1…R-7 (normativ §0b in
+  `.github/copilot-instructions.md`): `docs/reports/current/2026-12-10_sota_restaurations_prinzipien.md`
+  (Literatur-Synthese 2026 + Hör-Befund 24:7) +
+  `docs/reports/spec_evidence/2026-12-10_s0b_sota_restaurations_prinzipien.md`
 - RX-12-Wettbewerbsparität: `.github/WETTBEWERBS_PARITAET.md` +
   `.github/specs/26_defekt_reparatur_trainingsvertrag.md` (DRT-16: gepaarter
   Referenzvergleich, Holdout, Nichtunterlegenheit, Panel und Belegvertrag)
