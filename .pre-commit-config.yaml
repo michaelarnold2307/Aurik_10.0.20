@@ -499,10 +499,10 @@ repos:
       # Gates (test_gpu_determinism_gate u. a.), nicht im Smoke (Spec 07, TEST-DESIGN).
       - id: aurik-unit-smoke
         name: "Aurik Unit-Smoke (tests/unit, maxfail=3)"
-        entry: bash -c 'AURIK_FORCE_CPU=1 AURIK_MEM_GB=12 AURIK_SWAP_MB=2048 AURIK_BATCH_FILES=12 AURIK_CHUNK_LIMIT=1 "${PWD}/run_tests_chunked_safe.sh" tests/unit --timeout=20 --tb=line -qq -o console_output_style=count --maxfail=3 -x'
+        entry: bash -c 'AURIK_FORCE_CPU=1 AURIK_MEM_GB=12 AURIK_SWAP_MB=2048 AURIK_BATCH_FILES=12 AURIK_CHUNK_LIMIT=1 "${PWD}/run_tests_chunked_safe.sh" tests/unit --timeout=20 --tb=line -qq -o console_output_style=count --maxfail=3 -x && "${PWD}/.venv_aurik/bin/python" -m pytest tests/normative/test_bridge_single_definition.py -q --timeout=20 --tb=line'
         language: system
         pass_filenames: false
-        files: ^(backend|plugins|denker|Aurik10|cli|tests/unit)/.*\.py$
+        files: ^(backend|plugins|denker|Aurik10|cli|tests/unit)/.*\.py$|^tests/normative/test_bridge_single_definition\.py$
 
       # Flag-Wirkungs-Gate (2026-11-10, D-K3-92): Jeder use_*-Schalter in
       # backend/core/music_model_flags.py MUSS im Produktionspfad gelesen werden.
