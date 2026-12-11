@@ -104,6 +104,19 @@ from backend.api.bridge_infrastructure import (
     warmup_rocm,
 )
 
+# N11-Konsolidierung 2026-12-11: AST-identische Re-Exports aus bridge_audio (D-K3-153)
+from .bridge_audio import (
+    get_audio_exporter_class,
+    get_audio_exporter_status,
+    get_cleanup_after_file_fn,
+    get_clipping_classifier,
+    get_load_audio_fn,
+    get_lyrics_guided_enhancement_fn,
+    get_pipeline_health_state_enum,
+    get_stem_remix_balancer_fn,
+    limit_quiet_edge_boost,
+    normalize_pipeline_health_state,
+)
 from .bridge_cache import (
     _AnalysisLruCache,
     cache_defect_result,
@@ -138,6 +151,34 @@ from .bridge_core import (
     get_restorer_classes,
     get_unified_restorer_v3_instance,
     is_preview_mode,
+)
+
+# N11-Konsolidierung 2026-12-11: AST-identische Re-Exports aus bridge_export (D-K3-153)
+from .bridge_export import (
+    build_export_metadata,
+    export_guard,
+)
+
+# N11-Konsolidierung 2026-12-11: AST-identische Re-Exports aus bridge_pipeline (D-K3-153)
+from .bridge_pipeline import (
+    get_guard_report,
+    get_new_crash_reports,
+    get_pipeline_ab_snapshots,
+    get_pipeline_trace,
+    get_repair_plan_consent,
+    get_restoration_bericht,
+    install_crash_handler,
+    mark_crash_reports_seen,
+)
+
+# N11-Konsolidierung 2026-12-11: AST-identische Re-Exports aus bridge_quality (D-K3-153)
+from .bridge_quality import (
+    get_adaptive_goals_fn,
+    get_mushra_evaluator,
+    get_musical_goals_checker,
+    get_perceptual_quality_scorer,
+    record_goal_feedback,
+    resolve_pipeline_fail_reason,
 )
 
 # ---------------------------------------------------------------------------
@@ -484,90 +525,6 @@ def _build_bridge_calibration_dict() -> dict:
 # Core functions — extracted to bridge_core.py (re-exported above)
 # All get_* enum/core/analysis functions live in bridge_core.py
 # ---------------------------------------------------------------------------
-
-
-def get_audio_exporter_class() -> type | None:
-    """Gibt ``AudioExporter``-Klasse zurück (lazy import).
-
-    Gibt ``None`` zurück wenn ``backend.core.audio_exporter`` nicht verfügbar
-    ist — Aufrufer muss dann ``soundfile.write()`` als Fallback verwenden.
-    Spec §11.3: Kein Hard-Fail bei optionalen Export-Modulen.
-    """
-    try:
-        from backend.core.audio_exporter import AudioExporter  # type: ignore[import]
-
-        with _audio_exporter_status_lock:
-            _audio_exporter_status["available"] = True
-            _audio_exporter_status["last_error"] = ""
-
-        return AudioExporter  # type: ignore[no-any-return]
-    except ImportError as exc:
-        _err = f"{type(exc).__name__}: {exc}"
-        with _audio_exporter_status_lock:
-            _audio_exporter_status["available"] = False
-            _audio_exporter_status["failures"] = int(_audio_exporter_status.get("failures", 0)) + 1
-            _audio_exporter_status["last_error"] = _err
-        logger.warning("bridge: AudioExporter nicht verfügbar — sf.write als Ersatzpfad (%s)", _err)
-        return None
-
-
-def get_audio_exporter_status() -> dict[str, Any]:
-    """Liefert Bridge-Telemetrie für AudioExporter-Importstatus."""
-    with _audio_exporter_status_lock:
-        return dict(_audio_exporter_status)
-
-
-def get_lyrics_guided_enhancement_fn():
-    """Gibt ``LyricsGuidedEnhancement``-Singleton zurück (lazy import, §2.36).
-
-    Rückgabe: ``LyricsGuidedEnhancement``-Instanz mit ``.enhance(audio, sr)``
-    und ``.get_timeline()``.
-
-    Pflicht ab 9.10.x (§2.36): Wird im Frontend für L-Shortcut-Overlay und
-    im BatchProcessingThread für ContentAwareProcessor-Integration verwendet.
-    """
-    from backend.core.lyrics_guided_enhancement import get_lyrics_guided_enhancement  # type: ignore[import]
-
-    return get_lyrics_guided_enhancement()
-
-
-def get_cleanup_after_file_fn():
-    """Gibt ``cleanup_after_file``-Funktion zurück (lazy import)."""
-    from backend.core.plugin_lifecycle_manager import cleanup_after_file  # type: ignore[import]
-
-    return cleanup_after_file
-
-
-def get_pipeline_health_state_enum() -> type:
-    """Gibt ``PipelineHealthState``-Enum zurück (lazy import)."""
-    from backend.core.pipeline_health_state import PipelineHealthState  # type: ignore[import]
-
-    return PipelineHealthState  # type: ignore[no-any-return]
-
-
-def normalize_pipeline_health_state(raw):
-    """Normalisiert Pipeline-Health-State auf kanonische Enum-Werte (lazy import)."""
-    from backend.core.pipeline_health_state import normalize_pipeline_health_state as _normalize  # type: ignore[import]
-
-    return _normalize(raw)
-
-
-def resolve_pipeline_fail_reason(
-    *,
-    typed_fail_reason=None,
-    metadata: dict | None = None,
-    stage_notes: dict | None = None,
-    fail_reasons: list[dict] | None = None,
-) -> str:
-    """Löst ``fail_reason`` aus typed Feld, Metadata und Stage-Notes auf (lazy import)."""
-    from backend.core.pipeline_health_state import resolve_fail_reason as _resolve  # type: ignore[import]
-
-    return _resolve(  # type: ignore[no-any-return]
-        typed_fail_reason=typed_fail_reason,
-        metadata=metadata,
-        stage_notes=stage_notes,
-        fail_reasons=fail_reasons,
-    )
 
 
 # ── §D-K3-105: EINE Ableitung des Export-Gate-Kontexts ───────────────────────
@@ -980,38 +937,6 @@ def get_experience_insights(result: Any) -> dict[str, Any]:
     }
 
 
-def record_goal_feedback(
-    winning_goals: list[str],
-    failing_goals: list[str],
-    rating_thumbs_up: bool = True,
-    genre: str = "",
-    material: str = "",
-    era: str = "",
-) -> None:
-    """§C10 Record listener thumbs-up/down feedback for Bayesian EMA calibration.
-
-    Stores a UserFeedbackEntry and updates per-goal EMA nudges in
-    sessions/goal_feedback.json (non-blocking — errors are logged, not raised).
-    """
-    try:
-        from backend.core.song_goal_importance import (  # type: ignore[import]
-            UserFeedbackEntry,
-            get_feedback_store,
-        )
-
-        entry = UserFeedbackEntry(
-            genre=str(genre or ""),
-            material=str(material or ""),
-            era=str(era or ""),
-            rating_thumbs_up=bool(rating_thumbs_up),
-            winning_goals=list(winning_goals or []),
-            failing_goals=list(failing_goals or []),
-        )
-        get_feedback_store().record_feedback(entry)
-    except Exception as _fb_exc:
-        logger.warning("§C10 aufzeichnen_goal_feedback fehlgeschlagen: %s", _fb_exc)
-
-
 def get_reflective_listening_pass():
     """§v10 Gibt ReflectiveListeningPass-Klasse zurück (lazy import)."""
     from backend.core.reflective_listening_pass import ReflectiveListeningPass
@@ -1034,122 +959,9 @@ def get_album_consistency_pass():
     return AlbumConsistencyPass
 
 
-def get_stem_remix_balancer_fn():
-    """Gibt ``StemRemixBalancer.balance_remix``-Funktion zurück (lazy import, §1.4).
-
-    Signatur: ``balance_remix(vocals, instruments, original, sr, vocal_weight) -> np.ndarray``
-    Verwendet ITU-R BS.1770-5 K-gewichtete LUFS-Messung für Gain-Korrektur.
-    LUFS-Differenz nach Re-Mix ≤ 0.3 LU gegenüber Original (§1.4 Spec).
-    """
-    from backend.core.stem_remix_balancer import StemRemixBalancer  # type: ignore[import]
-
-    return StemRemixBalancer().balance_remix
-
-
-def get_clipping_classifier():
-    """Gibt ``ClippingClassifier``-Singleton zurück (lazy import, §6.3).
-
-    Rückgabe: ``ClippingClassifier``-Instanz.
-    Verwende ``classify_clipping(audio, sr)`` (Convenience-Funktion) für
-    direkten Aufruf ohne Singleton-Handle.
-
-    §6.3 CLIPPING vs SOFT_SATURATION: THD-basierte Diskriminierung.
-    SOFT_SATURATION (gerade Harmonische — Röhre/Tape) → bewahren.
-    CLIPPING (ungerade Harmonische + flat_tops > 0.1 %) → reparieren.
-    """
-    from backend.core.clipping_detection import get_clipping_classifier as _get  # type: ignore[import]
-
-    return _get()
-
-
 # ---------------------------------------------------------------------------
 # Qualitätsbewertung  (Musical Goals, PQS, OQS/MUSHRA — §8.1)
 # ---------------------------------------------------------------------------
-
-
-def get_musical_goals_checker() -> type:
-    """Gibt ``MusicalGoalsChecker``-Klasse zurück (lazy import, §8.1).
-
-    Die zurückgegebene **Klasse** kann instanziiert werden::
-
-        checker = get_musical_goals_checker()()
-        scores = checker.measure_all(audio, sr)  # Dict[str, float]
-
-    15 Musical Goals mit AMRB-kalibrierten Schwellwerten (§8.1).
-    Adaptive Schwellwerte via ``get_adaptive_goals_fn()`` — nicht statisch!
-    """
-    from backend.core.musical_goals.musical_goals_metrics import MusicalGoalsChecker  # type: ignore[import]
-
-    return MusicalGoalsChecker  # type: ignore[no-any-return]
-
-
-def get_adaptive_goals_fn():
-    """Gibt ``get_adaptive_goals_and_config``-Funktion zurück (lazy import, §2.31).
-
-    Signatur::
-
-        get_adaptive_goals_and_config(
-            audio: np.ndarray,
-            sr: int,
-        ) -> tuple[AdaptiveGoalThresholds, dict, MaterialQualityAssessment]
-
-    **Pflicht vor jeder Restaurierung**: statische Schwellwerte sind verboten
-    als alleinige Entscheidungsbasis (§2.31 AdaptiveGoalThresholds).
-    Schwellwerte werden material-, ära- und restorability-adaptiv skaliert.
-    """
-    from backend.core.musical_goals.adaptive_goals_system import (  # type: ignore[import]
-        get_adaptive_goals_and_config,
-    )
-
-    return get_adaptive_goals_and_config
-
-
-def get_mushra_evaluator():
-    """Gibt den ``MushraEvaluator``-Singleton zurück (lazy import, §8.1.1 OQS).
-
-    OQS = algorithmische PEAQ-Approximation (kein ITU-R-MUSHRA).
-    In externen Berichten stets "OQS (algorithmisch)" schreiben.
-
-    Schwellwerte::
-
-        OQS ≥ 91  → Excellent (A)
-        OQS ≥ 80  → Good (B)  — Pflicht für jede neue Phase / jedes Plugin
-        OQS ≥ 60  → Fair (C)
-
-    Verwendung::
-
-        evaluator = get_mushra_evaluator()
-        result = evaluator.evaluate(audio, sr)
-        assert result.oqs >= 80, f"OQS unter Good-Schwelle: {result.oqs}"
-    """
-    from backend.core.mushra_evaluator import get_mushra_evaluator as _get  # type: ignore[import]
-
-    return _get()
-
-
-def get_perceptual_quality_scorer():
-    """Gibt den ``PerceptualQualityScorer``-Singleton zurück (lazy import, §8.1 PQS).
-
-    Prüft **alle vier PQS-Metriken** — nie nur MOS allein (§8.1)::
-
-        PQS MOS            ≥ 3.8 (generell) / ≥ 4.5 (nur cd_digital/dat/mp3_high/aac)
-        PQS NSIM           ≥ 0.70
-        MCD (dB)           ≤ 8.0
-        Spectral Coherence ≥ 0.60
-
-    ABSOLUT VERBOTEN als Musikmetrik: klassische Sprachqualitaets-Metriken und CDPAM.
-
-    Verwendung::
-
-        pqs = get_perceptual_quality_scorer()
-        result = pqs.score(audio, sr)
-        assert result.mos >= 3.8, f"PQS MOS zu niedrig: {result.mos}"
-    """
-    from backend.core.perceptual_quality_scorer import (  # type: ignore[import]
-        get_perceptual_quality_scorer as _get,
-    )
-
-    return _get()
 
 
 # ---------------------------------------------------------------------------
@@ -1174,24 +986,6 @@ def normalize_frontend_audio(audio: np.ndarray) -> np.ndarray:
     audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
     begrenzt: np.ndarray = np.clip(audio, -0.98, 0.98)
     return begrenzt
-
-
-def export_guard(audio: np.ndarray) -> np.ndarray:
-    """Stellt sicher, dass Audio NaN/Inf-frei und auf [-1, 1] geclippt ist.
-
-    Muss vor jedem ``sf.write()`` oder ``AudioExporter.export()`` aufgerufen
-    werden. Entspricht der Numerischen Robustheit-Pflicht (§3.1 Spec 08).
-
-    Args:
-        audio: Audio-Array (float32 oder float64).
-
-    Returns:
-        Bereinigtes Audio (float32, kein NaN/Inf, Werte ∈ [-1, 1]).
-    """
-    audio = np.asarray(audio, dtype=np.float32)
-    audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
-    audio = np.clip(audio, -1.0, 1.0)
-    return audio
 
 
 def get_export_transparency(
@@ -1552,68 +1346,6 @@ def build_export_quality_gate_payload(
     return payload
 
 
-def build_export_metadata(result: object, **tag_kwargs):
-    """Erstellt an ExportMetadata instance populated with fidelity-guard telemetry.
-
-    Reads ``spectral_tilt_guard`` and ``hf_hallucination_guard`` from
-    ``result.metadata`` (both written by UV3) and stores them under the
-    ``fidelity_guards`` field so they appear in the JSON sidecar written by
-    ``backend.core.export_workflow._write_metadata_sidecar``.
-
-    Args:
-        result: RestorationResult (or any object with a ``.metadata`` dict).
-        **tag_kwargs: Optional id-tag overrides forwarded to ExportMetadata
-                      (title, artist, album, …).
-
-    Returns:
-        Populated ExportMetadata instance (``fidelity_guards`` is None when
-        both guards are absent from result metadata).
-    """
-    from backend.core.export_workflow import ExportMetadata
-
-    meta = getattr(result, "metadata", None)
-    if not isinstance(meta, dict):
-        meta = {}
-
-    def _safe_guard(raw: object) -> dict | None:
-        """Gibt guard dict with only JSON-safe numeric / list values, or None zurück."""
-        if not isinstance(raw, dict):
-            return None
-        out: dict = {}
-        for k, v in raw.items():
-            if isinstance(v, (int, float, str, bool)):
-                try:
-                    import math
-
-                    out[k] = 0.0 if isinstance(v, float) and (math.isnan(v) or math.isinf(v)) else v
-                except Exception:
-                    logger.warning("bridge.py::_safe_guard Ersatzpfad", exc_info=True)
-            elif isinstance(v, (list, tuple)):
-                out[k] = [str(x) for x in v]
-        return out or None
-
-    _stg = _safe_guard(meta.get("spectral_tilt_guard"))
-    _hfg = _safe_guard(meta.get("hf_hallucination_guard"))
-    _guards: dict | None = None
-    if _stg is not None or _hfg is not None:
-        _guards = {}
-        if _stg is not None:
-            _guards["spectral_tilt_guard"] = _stg
-        if _hfg is not None:
-            _guards["hf_hallucination_guard"] = _hfg
-
-    em = ExportMetadata(
-        title=tag_kwargs.get("title") or None,
-        artist=tag_kwargs.get("artist") or None,
-        album=tag_kwargs.get("album") or None,
-        date=tag_kwargs.get("date") or None,
-        genre=tag_kwargs.get("genre") or None,
-        comment=tag_kwargs.get("comment") or None,
-        fidelity_guards=_guards,
-    )
-    return em
-
-
 # ---------------------------------------------------------------------------
 # Warmup  (Modell-Vorinitialisierung im Hintergrund, §9.7.4)
 # ---------------------------------------------------------------------------
@@ -1910,22 +1642,6 @@ PreAnalysisResult = _resolve_pre_analysis_result_type()  # type: ignore[assignme
 # ---------------------------------------------------------------------------
 # Audio-Import — Kaskade soundfile → pedalboard/FFmpeg → pydub
 # ---------------------------------------------------------------------------
-
-
-def get_load_audio_fn():
-    """Gibt ``load_audio_file`` from backend.file_import (lazy) zurück.
-
-    The returned function signature::
-
-        load_audio_file(filepath, target_sr=None, mono=False) -> dict | None
-
-    The dict contains keys ``audio`` (np.ndarray float32) and ``sr`` (int).
-    Falls back to ``None`` when the import chain fails so callers can degrade
-    gracefully.
-    """
-    from backend.file_import import load_audio_file  # type: ignore[import]
-
-    return load_audio_file
 
 
 # ---------------------------------------------------------------------------
@@ -2576,138 +2292,6 @@ def get_layman_summary(result: Any) -> dict[str, Any]:
     }
 
 
-def get_pipeline_trace(result: Any) -> dict[str, Any]:
-    """Gibt vollständigen Pipeline-Trace als Dict zurück (für Frontend/CLI/Debug).
-
-    Delegiert an backend.api.debug_api.get_debug_summary() und ergänzt Goal-Timeline.
-    Benötigt enable_debug_trace=True beim restore()-Aufruf für vollständige Goal-Daten.
-    """
-    try:
-        from backend.api.debug_api import get_debug_summary, get_goal_fails, get_goals_timeline, get_worst_phases
-
-        summary = _coerce_dict_str_any(get_debug_summary(result))
-        summary["goal_timeline"] = get_goals_timeline(result)
-        summary["worst_phases"] = get_worst_phases(result, n=5)
-        summary["goal_fails"] = get_goal_fails(result)
-        return summary
-    except Exception as e:
-        logger.debug("get_pipeline_trace fehlgeschlagen: %s", e)
-        return {"error": str(e)}
-
-
-def limit_quiet_edge_boost(
-    reference_audio: Any,
-    candidate_audio: Any,
-    sr: int,
-    *,
-    material_key: str | None = None,
-    max_edge_boost_db: float = 2.0,
-) -> Any:
-    """Bridge-Wrapper für backend.core.audio_utils.limit_quiet_edge_boost (§11 Spec 08).
-
-    Skaliert quiet intro/outro regions back toward the original edge level.
-    """
-    try:
-        from backend.core.audio_utils import limit_quiet_edge_boost as _fn
-
-        return _fn(
-            reference_audio,
-            candidate_audio,
-            sr,
-            material_key=material_key,
-            max_edge_boost_db=max_edge_boost_db,
-        )
-    except Exception as _e:
-        logger.warning("§G23 bridge: limit_quiet_edge_boost DSP-Ersatzpfad (passthrough): %s", _e, exc_info=True)
-        return candidate_audio
-
-
-def get_pipeline_ab_snapshots(*, include_audio: bool = True, max_duration_s: float = 5.0) -> list[dict]:
-    """§v10 A/B-Vergleichs-Snapshots für den GUI-Player.
-
-    Liefert Vorher/Nachher-Audio-Snippets pro Phase als Base64-kodiertes WAV.
-    Der GUI-Player kann diese direkt dekodieren und abspielen.
-
-    Args:
-        include_audio: Wenn True, Base64-WAV-Audio einbetten (größer aber direkt abspielbar)
-        max_duration_s: Maximale Dauer pro Snippet in Sekunden (Default 5s)
-
-    Returns:
-        Liste von dicts mit phase, pre_audio_b64, post_audio_b64, sample_rate, duration_s
-    """
-    try:
-        import base64
-        import io
-
-        import numpy as np
-
-        from backend.core.sota_improvements import get_ab_comparison_state
-
-        ab = get_ab_comparison_state()
-        if not ab.ab_snippets:
-            return []
-
-        snippets = []
-        for s in ab.ab_snippets[-10:]:
-            pre = np.asarray(s.get("pre", s.get("pre_phase_audio", np.zeros(1))), dtype=np.float32)
-            post = np.asarray(s.get("post", s.get("post_phase_audio", np.zeros(1))), dtype=np.float32)
-            phase = str(s.get("phase", "unknown"))
-
-            # Limit duration
-            sr = 48000
-            max_samples = int(max_duration_s * sr)
-            if pre.ndim >= 1 and len(pre) > max_samples:
-                mid = len(pre) // 2
-                pre = pre[mid - max_samples // 2 : mid + max_samples // 2]
-            if post.ndim >= 1 and len(post) > max_samples:
-                mid = len(post) // 2
-                post = post[mid - max_samples // 2 : mid + max_samples // 2]
-
-            # Ensure mono for smaller payload
-            if pre.ndim > 1 and pre.shape[-1] <= 2:
-                pre = pre.mean(axis=-1) if pre.shape[-1] == 2 else pre
-            if post.ndim > 1 and post.shape[-1] <= 2:
-                post = post.mean(axis=-1) if post.shape[-1] == 2 else post
-
-            entry = {
-                "phase": phase,
-                "sample_rate": sr,
-                "duration_s": float(min(len(pre), len(post))) / sr if len(pre) > 0 and len(post) > 0 else 0.0,
-            }
-
-            if include_audio:
-                # Encode as 16-bit PCM WAV → Base64
-                import wave as _wave
-
-                from backend.core.dsp.powr_dither import quantize_to_int
-
-                for key, arr in [("pre_audio_b64", pre), ("post_audio_b64", post)]:
-                    if len(arr) == 0:
-                        entry[key] = ""
-                        continue
-                    # §V5 (copilot-instructions.md): A/B-Snippets werden gehört (kein Export) → Dither
-                    arr_16 = quantize_to_int(arr, 16, sr)
-                    buf = io.BytesIO()
-                    with _wave.open(buf, "wb") as wf:
-                        wf.setnchannels(1)
-                        wf.setsampwidth(2)  # 16-bit
-                        wf.setframerate(sr)
-                        wf.writeframes(arr_16.tobytes())
-                    entry[key] = base64.b64encode(buf.getvalue()).decode("ascii")
-            else:
-                entry["pre_shape"] = list(pre.shape) if hasattr(pre, "shape") else [len(pre)]
-                entry["post_shape"] = list(post.shape) if hasattr(post, "shape") else [len(post)]
-
-            snippets.append(entry)
-
-        return snippets
-    except Exception as _snap_exc:
-        logger.warning(
-            "§G93 bridge: get_pipeline_ab_snapshots DSP-Ersatzpfad → returning []: %s", _snap_exc, exc_info=True
-        )
-        return []
-
-
 def get_phase_display_formatter_fns() -> dict[str, object]:
     """§v10.70 Bridge: Phase-Display-Formatter-Funktionen fürs Frontend.
 
@@ -3063,206 +2647,14 @@ def _severity_word(value: float) -> str:
     return "Leicht"
 
 
-def get_repair_plan_consent(defect_result: object) -> dict:
-    """§v10.992: Laienverständliche Einwilligungs-Ansicht des automatischen Plans.
-
-    Aus DefektErgebnis (_consensus_manifest, repair_plan) entstehen:
-      found:   [{"label": "Knistern", "severity": "Stark"}, …]  — sortiert nach Schwere
-      will_do: ["Knistern entfernen", "Rauschen reduzieren", …]  — Plan-Reihenfolge
-
-    KEINE Entscheidungs-Oberfläche: reine Transparenz, was Aurik tun wird.
-    """
-    if defect_result is None:
-        return {}
-    try:
-        found: list[dict[str, str]] = []
-        manifest = getattr(defect_result, "_consensus_manifest", None)
-        if manifest is not None:
-            by_cat: dict[str, float] = {}
-            for d in list(getattr(manifest, "defects", []) or []):
-                _cat = getattr(d, "category", "unknown")
-                # Enum-Member (DefectCategory.CLICK) → reiner Wert ("click")
-                cat = str(getattr(_cat, "value", None) or _cat or "unknown")
-                sev = float(getattr(d, "severity", 0.0) or 0.0)
-                by_cat[cat] = max(by_cat.get(cat, 0.0), sev)
-            for cat, sev in sorted(by_cat.items(), key=lambda kv: -kv[1]):
-                found.append(
-                    {
-                        "label": _DEFECT_LAYMAN_LABELS.get(cat, cat.replace("_", " ")),
-                        "severity": _severity_word(sev),
-                    }
-                )
-        elif hasattr(defect_result, "defect_scores"):
-            scores = dict(getattr(defect_result, "defect_scores", {}) or {})
-            for key, val in sorted(scores.items(), key=lambda kv: -float(kv[1] or 0.0)):
-                found.append(
-                    {
-                        "label": _DEFECT_LAYMAN_LABELS.get(str(key), str(key).replace("_", " ")),
-                        "severity": _severity_word(float(val or 0.0)),
-                    }
-                )
-
-        will_do: list[str] = []
-        plan = getattr(defect_result, "repair_plan", None)
-        if plan is not None:
-            from backend.core.phase_display_formatter import get_phase_display
-
-            for pid in list(getattr(plan, "phase_order", []) or []):
-                pid_str = str(pid)
-                action = _PHASE_ACTIONS.get(pid_str)
-                if not action:
-                    action = str(get_phase_display(pid_str) or pid_str)
-                    parts = action.split(" ", 1)
-                    if len(parts) == 2 and any(ord(c) > 127 for c in parts[0]):
-                        action = parts[1]  # Emoji-Präfix entfernen
-                will_do.append(action)
-        if not found and not will_do:
-            return {}  # Kein Analyse-Material → Frontend blendet die Zeile aus
-        return {"found": found, "will_do": will_do}
-    except Exception as exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) get_repair_plan_consent fehlgeschlagen — leeres Dict zurückgegeben: %s", exc
-        )
-        return {}
-
-
 # ---------------------------------------------------------------------------
 # §v10.993: Crash-Report-Sichtbarkeit — Live-Fehler erreichen den Nutzer
 # ---------------------------------------------------------------------------
 
 
-def get_new_crash_reports() -> list[dict]:
-    """Unbehandelte Fehler der letzten Sitzung(en) — für die GUI-Anzeige beim Start."""
-    try:
-        from backend.core.crash_reporter import get_new_reports as _new
-
-        return list(_new() or [])
-    except Exception as exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) crash_reporter.get_new_reports fehlgeschlagen — leere Liste zurückgegeben: %s",
-            exc,
-        )
-        return []
-
-
-def mark_crash_reports_seen() -> None:
-    """Setzt die Basislinie: Reports gelten als gesehen (keine erneute Anzeige)."""
-    try:
-        from backend.core.crash_reporter import mark_reports_seen as _mark
-
-        _mark()
-    except Exception as _mark_exc:
-        logger.debug("bridge: Markierung nicht möglich: %s", _mark_exc)
-
-
-def install_crash_handler() -> None:
-    """Installiert den globalen Exception-Hook (Spec 08 §11: UI via Bridge)."""
-    try:
-        from backend.core.crash_reporter import install_crash_handler as _install
-
-        _install()
-    except Exception as _inst_exc:
-        logger.debug("bridge: Installation nicht möglich: %s", _inst_exc)
-
-
-def get_guard_report(result: object) -> dict:
-    """Guard-Telemetrie (4-Schicht) + UTMOS-Loop aus einem Restorations-Ergebnis.
-
-    Liest §v10.990 RepairReport-Felder (guard_violations, utmos_*) — defensiv:
-    jedes fehlende Feld ergibt 0/leer.
-    """
-    if result is None:
-        return {}
-    try:
-        report = getattr(result, "repair_report", None) or result
-        violations = getattr(report, "guard_violations", None) or {}
-        meta = getattr(result, "metadata", None) or {}
-
-        def _int(d: dict, key: str) -> int:
-            return int(d.get(key, 0) or 0)
-
-        return {
-            "guards": {
-                "truepeak": int(violations.get("truepeak", 0) or 0),
-                "pumping": int(violations.get("pumping", 0) or 0),
-                "formant": int(violations.get("formant", 0) or 0),
-                "spectral": int(violations.get("spectral", 0) or 0),
-                "peak_delta_db": float(getattr(report, "guard_peak_delta_db", 0.0) or 0.0),
-            },
-            "utmos_loop": {
-                "iterations": int(getattr(report, "utmos_iterations", 0) or 0),
-                "mos_before": float(getattr(report, "utmos_mos_before", 0.0) or 0.0),
-                "mos_after": float(getattr(report, "utmos_mos_after", 0.0) or 0.0),
-                "blend_back": int(getattr(report, "utmos_blend_count", 0) or 0) > 0,
-            },
-            "legacy_meta": {
-                "hf_hallucination_fired": _int(meta, "hf_hallucination_guard_fired"),
-                "spectral_tilt_fired": _int(meta, "spectral_tilt_guard_fired"),
-            },
-        }
-    except Exception as exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) get_guard_report fehlgeschlagen — leeres Dict zurückgegeben: %s", exc
-        )
-        return {}
-
-
 # ---------------------------------------------------------------------------
 # §v10.996: Konsolidierter Restaurierungs-Bericht — der Kreis schließt sich
 # ---------------------------------------------------------------------------
-
-
-def get_restoration_bericht(result: object, defect_result: object = None) -> dict:
-    """§v10.996: Der EINE Abschluss-Bericht: Plan → Ausführung → Beweis.
-
-    Verbindet die Einwilligungs-Ansicht (§v10.992, Plan) mit der Ausführung
-    (Ergebnis-Metadaten) und dem Sicherheitsnetz (§v10.990 Guards):
-
-      found          — was wurde erkannt (laienverständlich, nach Schwere)
-      planned        — was sollte Aurik tun (Handlungssätze in Reihenfolge)
-      done_count     — wie viele Schritte tatsächlich ausgeführt wurden
-      skipped_count  — übersprungen (kein Effekt / nicht nötig)
-      deferred_count — verschoben (ML-Veredelung)
-      no_effect_count— liefen, änderten aber nichts
-      guards         — Guard-Eingriffe + UTMOS-Kontrolle (get_guard_report)
-      proof          — Qualität vorher/nachher, MUSHRA, HPI, Narrator-Verdict
-      was_reverted   — Do-No-Harm hat zurückgerollt
-    """
-    if result is None:
-        return {}
-    try:
-        # Kein Restorations-Ergebnis (kein metadata, kein quality_estimate) → {}
-        if not hasattr(result, "metadata") and not hasattr(result, "quality_estimate"):
-            return {}
-        consent = get_repair_plan_consent(defect_result) if defect_result is not None else {}
-        meta = getattr(result, "metadata", None) or {}
-        _q_raw = float(getattr(result, "quality_estimate", 0.0) or 0.0)
-        _mushra = float((meta.get("mushra") or {}).get("mushra_score", 0.0) or 0.0)
-        _hpi = float(meta.get("hpi_score", 0.0) or 0.0)
-        _narrator = meta.get("narrator", {}) or {}
-        return {
-            "found": list((consent.get("found") or [])[:4]),
-            "planned": list((consent.get("will_do") or [])[:8]),
-            "done_count": int(meta.get("phases_total", 0) or 0),
-            "skipped_count": len(getattr(result, "phases_skipped", None) or []),
-            "deferred_count": len(getattr(result, "deferred_phases", None) or []),
-            "no_effect_count": int(meta.get("no_effect_phase_count", 0) or 0),
-            "guards": get_guard_report(result),
-            "proof": {
-                "quality_before": float(meta.get("restorability_score", 0.0) or 0.0) or None,
-                "quality_after": round(_q_raw * 100, 1) if _q_raw > 0 else None,
-                "mushra": round(_mushra, 1) if _mushra > 0 else 0.0,
-                "hpi": round(_hpi, 4) if _hpi > 0 else 0.0,
-                "verdict": str(_narrator.get("verdict", "") or ""),
-                "emotional": str(_narrator.get("emotional_summary", "") or ""),
-            },
-            "was_reverted": bool((meta.get("do_no_harm") or {}).get("reverted", False)),
-        }
-    except Exception as exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) get_restoration_bericht fehlgeschlagen — leeres Dict zurückgegeben: %s", exc
-        )
-        return {}
 
 
 def evaluate_export_gate(result: Any, audio: Any = None) -> Any:

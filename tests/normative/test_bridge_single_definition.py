@@ -16,46 +16,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Ist-Zählung 2026-12-11 (D-K3-153-Korrektur): 34 Drift-Namen sind in der
-# Bridge-Modulfamilie weiterhin doppelt definiert — die frühere Buchung
-# ("8 Paare, Konsolidierung 2026-12-09") war falsch; die Test-Doku behauptete
-# eine leere Allowlist, während der Ist-Zustand 34 Duplikate trug. Die
-# Konsolidierung je Paar bleibt die §G15-Verhaltensentscheidung (Tier 0 nur,
-# wenn bit-identisch). Jedes NEUE Duplikat über diese 34 hinaus blockt.
+# Ist-Zählung 2026-12-11 (D-K3-153): 26 AST-identische Paare wurden als
+# Re-Exports konsolidiert (Tier 0, bit-identisch); die verbleibenden 8
+# Drift-Paare tragen UNTERSCHIEDLICHE Körper — ihre Vereinheitlichung ist
+# die §G15-Verhaltensentscheidung (Abnahme je Paar: welche Fassung trägt
+# CLI/GUI heute). Jedes NEUE Duplikat blockt.
 GEBUCHTE_DRIFT_PAARE: frozenset[str] = frozenset(
     {
-        "build_export_metadata",
         "build_export_quality_gate_payload",
-        "export_guard",
-        "get_adaptive_goals_fn",
-        "get_audio_exporter_class",
-        "get_audio_exporter_status",
-        "get_cleanup_after_file_fn",
-        "get_clipping_classifier",
         "get_experience_insights",
         "get_export_transparency",
-        "get_guard_report",
         "get_live_preview",
-        "get_load_audio_fn",
-        "get_lyrics_guided_enhancement_fn",
-        "get_mushra_evaluator",
-        "get_musical_goals_checker",
-        "get_new_crash_reports",
-        "get_perceptual_quality_scorer",
-        "get_pipeline_ab_snapshots",
-        "get_pipeline_health_state_enum",
-        "get_pipeline_trace",
-        "get_repair_plan_consent",
-        "get_restoration_bericht",
-        "get_stem_remix_balancer_fn",
         "inject_cd_noise_profile",
-        "install_crash_handler",
-        "limit_quiet_edge_boost",
-        "mark_crash_reports_seen",
-        "normalize_pipeline_health_state",
         "normalize_user_mode",
-        "record_goal_feedback",
-        "resolve_pipeline_fail_reason",
         "run_album_consistency_pass",
         "validate_export_quality",
     }

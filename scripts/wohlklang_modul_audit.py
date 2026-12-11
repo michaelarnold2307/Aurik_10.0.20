@@ -48,6 +48,85 @@ def _rezept_aus_namen(name: str) -> str:
     return "unbekannt"
 
 
+def waehle_titel(verzeichnis: Path, rezepte: set[str], paare: int, seed: int) -> list[Path]:
+    """Deterministische Titelauswahl (Seed) — eine Quelle für Audit UND Paar-Ablation."""
+    wavs = sorted(Path(verzeichnis).glob("*.wav"))
+    if rezepte:
+        wavs = [w for w in wavs if _rezept_aus_namen(w.name) in rezepte]
+    rng = np.random.default_rng(seed)
+    idx = rng.choice(len(wavs), size=min(paare, len(wavs)), replace=False)
+    return [wavs[int(i)] for i in sorted(idx)]
+
+
+def messe_titel(pfad: Path, fenster: float) -> dict | None:
+    """Misst EINEN Titel über den Produktionspfad und liefert die Ergebnis-Zeile
+    (phase_deltas flach, wohlklang_ordnung, enforcement, violiert, voll_rollback).
+    `AURIK_PHASE_AUSLASSEN` aus der Umgebung wirkt (Paar-Ablation D-K4-14)."""
+    from backend.api.bridge import get_aurik_denker_instance, normalize_user_mode, run_pre_analysis
+    from backend.core.librosa_bootstrap import ensure_librosa_ready
+
+    try:
+        ensure_librosa_ready()
+    except Exception:
+        logger.debug("librosa/numba-Bootstrap nicht verfügbar — Ersatzpfade aktiv")
+    stamm = pfad.name
+    try:
+        roh = wavfile.read(str(pfad))
+        sr = int(roh[0])
+        _roh_d = roh[1]
+        if np.issubdtype(np.asarray(_roh_d).dtype, np.integer):
+            d = np.asarray(_roh_d, np.float32) / 32768.0
+        else:
+            d = np.asarray(_roh_d, np.float32)
+        if d.ndim == 2:
+            d = d.mean(axis=1)
+        if fenster > 0:
+            start = int(len(d) // 2)
+            d = d[start : start + int(fenster * sr)]
+        pre = run_pre_analysis(
+            audio_native=d, sr_native=sr, audio_48k=d, file_path=str(pfad), store_in_bridge_cache=True
+        )
+        denker = get_aurik_denker_instance()
+        result = denker.denke(
+            d,
+            sr=sr,
+            mode=normalize_user_mode("balanced"),
+            no_rt_limit=True,
+            input_path=f"{pfad}#modul_audit",
+            output_path="",
+            pre_analysis_result=pre,
+        )
+        meta = dict(getattr(result, "metadata", None) or {})
+        phasen_deltas = dict(meta.get("phase_deltas") or {})
+        # Schema §v10.14 P3: {phase_id: {"delta": {goal: float}, …}} —
+        # robust auch gegen flaches {phase_id: {goal: float}}.
+        flach: dict[str, dict[str, float]] = {}
+        for pid, dvals in phasen_deltas.items():
+            if not isinstance(dvals, dict):
+                continue
+            inner = dvals.get("delta") if isinstance(dvals.get("delta"), dict) else dvals
+            flach[str(pid)] = {
+                str(g): float(v) for g, v in inner.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+            }
+        wo = dict(meta.get("wohlklang_ordnung") or {})
+        woe = dict(meta.get("wohlklang_ordnung_enforcement") or {})
+        violiert = str(wo.get("status", "")) == "VIOLATION"
+        rollback = str(woe.get("action", "")) == "ROLLBACK" and float(woe.get("blend_factor", 1.0)) == 0.0
+        return {
+            "stamm": stamm,
+            "rezept": _rezept_aus_namen(stamm),
+            "material": str(getattr(result, "material", "")),
+            "phase_deltas": flach,
+            "wohlklang_ordnung": wo,
+            "wohlklang_ordnung_enforcement": woe,
+            "violiert": violiert,
+            "voll_rollback": rollback,
+        }
+    except Exception as exc:
+        logger.warning("Modul-Audit: Titel %s fehlgeschlagen (%s) — übersprungen", stamm, exc)
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--paare", type=int, default=10, help="Zahl der Titel (deterministische Auswahl)")
@@ -66,14 +145,9 @@ def main(argv: list[str] | None = None) -> int:
         )
     ausgang = Path(args.ausgang)
 
-    wavs = sorted(Path(args.verzeichnis).glob("*.wav"))
     rezepte = {r.strip() for r in args.rezepte.split(",") if r.strip()}
-    if rezepte:
-        wavs = [w for w in wavs if _rezept_aus_namen(w.name) in rezepte]
-    rng = np.random.default_rng(args.seed)
-    idx = rng.choice(len(wavs), size=min(args.paare, len(wavs)), replace=False)
-    auswahl = [wavs[int(i)] for i in sorted(idx)]
-    print(f"MODUL-AUDIT: {len(auswahl)} Titel ausgewählt (von {len(wavs)})", flush=True)
+    auswahl = waehle_titel(Path(args.verzeichnis), rezepte, args.paare, args.seed)
+    print(f"MODUL-AUDIT: {len(auswahl)} Titel ausgewählt", flush=True)
 
     fertig: set[str] = set()
     if ausgang.exists():
@@ -88,15 +162,6 @@ def main(argv: list[str] | None = None) -> int:
     if fertig:
         print(f"MODUL-AUDIT-RESUME: {len(fertig)} Titel bereits fertig", flush=True)
 
-    from backend.api.bridge import get_aurik_denker_instance, normalize_user_mode, run_pre_analysis
-    from backend.core.librosa_bootstrap import ensure_librosa_ready
-
-    try:
-        ensure_librosa_ready()
-    except Exception:
-        logger.debug("librosa/numba-Bootstrap nicht verfügbar — Ersatzpfade aktiv")
-
-    denker = get_aurik_denker_instance()
     phasen_beitrag: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     verletzungs_phasen: dict[str, int] = defaultdict(int)
     verletzungen = 0
@@ -105,77 +170,28 @@ def main(argv: list[str] | None = None) -> int:
         stamm = pfad.name
         if stamm in fertig:
             continue
-        try:
-            roh = wavfile.read(str(pfad))
-            sr = int(roh[0])
-            _roh_d = roh[1]
-            if np.issubdtype(np.asarray(_roh_d).dtype, np.integer):
-                d = np.asarray(_roh_d, np.float32) / 32768.0
-            else:
-                d = np.asarray(_roh_d, np.float32)
-            if d.ndim == 2:
-                d = d.mean(axis=1)
-            if args.fenster > 0:
-                start = int(len(d) // 2)
-                d = d[start : start + int(args.fenster * sr)]
-            pre = run_pre_analysis(
-                audio_native=d, sr_native=sr, audio_48k=d, file_path=str(pfad), store_in_bridge_cache=True
-            )
-            result = denker.denke(
-                d,
-                sr=sr,
-                mode=normalize_user_mode("balanced"),
-                no_rt_limit=True,
-                input_path=f"{pfad}#modul_audit",
-                output_path="",
-                pre_analysis_result=pre,
-            )
-            meta = dict(getattr(result, "metadata", None) or {})
-            phasen_deltas = dict(meta.get("phase_deltas") or {})
-            # Schema §v10.14 P3: {phase_id: {"delta": {goal: float}, …}} —
-            # robust auch gegen flaches {phase_id: {goal: float}}.
-            flach: dict[str, dict[str, float]] = {}
-            for pid, dvals in phasen_deltas.items():
-                if not isinstance(dvals, dict):
-                    continue
-                inner = dvals.get("delta") if isinstance(dvals.get("delta"), dict) else dvals
-                flach[str(pid)] = {
-                    str(g): float(v)
-                    for g, v in inner.items()
-                    if isinstance(v, (int, float)) and not isinstance(v, bool)
-                }
-            wo = dict(meta.get("wohlklang_ordnung") or {})
-            woe = dict(meta.get("wohlklang_ordnung_enforcement") or {})
-            violiert = str(wo.get("status", "")) == "VIOLATION"
-            rollback = str(woe.get("action", "")) == "ROLLBACK" and float(woe.get("blend_factor", 1.0)) == 0.0
-            zeile = {
-                "stamm": stamm,
-                "rezept": _rezept_aus_namen(stamm),
-                "material": str(getattr(result, "material", "")),
-                "phase_deltas": flach,
-                "wohlklang_ordnung": wo,
-                "wohlklang_ordnung_enforcement": woe,
-                "violiert": violiert,
-                "voll_rollback": rollback,
-            }
-            with ausgang.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(zeile, ensure_ascii=False) + "\n")
-            for pid, goals in flach.items():
-                for goal, val in goals.items():
-                    phasen_beitrag[str(pid)][str(goal)].append(float(val))
-            if violiert:
-                verletzungen += 1
-                for pid in phasen_deltas:
-                    verletzungs_phasen[str(pid)] += 1
-            if rollback:
-                rollbacks += 1
-            print(
-                f"[{n + 1}/{len(auswahl)}] {stamm} — {len(phasen_deltas)} Phasen mit Deltas | "
-                f"VIOLATION={violiert} ROLLBACK={rollback}",
-                flush=True,
-            )
-        except Exception as exc:
-            logger.warning("Modul-Audit: Titel %s fehlgeschlagen (%s) — übersprungen", stamm, exc)
+        zeile = messe_titel(pfad, args.fenster)
+        if zeile is None:
+            continue
+        flach = dict(zeile.get("phase_deltas") or {})
+        violiert = bool(zeile.get("violiert"))
+        rollback = bool(zeile.get("voll_rollback"))
+        with ausgang.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(zeile, ensure_ascii=False) + "\n")
+        for pid, goals in flach.items():
+            for goal, val in goals.items():
+                phasen_beitrag[str(pid)][str(goal)].append(float(val))
+        if violiert:
+            verletzungen += 1
+            for pid in flach:
+                verletzungs_phasen[str(pid)] += 1
+        if rollback:
+            rollbacks += 1
+        print(
+            f"[{n + 1}/{len(auswahl)}] {stamm} — {len(flach)} Phasen mit Deltas | "
+            f"VIOLATION={violiert} ROLLBACK={rollback}",
+            flush=True,
+        )
 
     print("MODUL-AUDIT AGGREGAT (Mittel |Δ| je Phase über die wichtigsten Ziele):", flush=True)
     for pid in sorted(phasen_beitrag):
