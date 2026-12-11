@@ -580,6 +580,13 @@ repos:
         pass_filenames: false
         files: ^((backend|plugins|denker|Aurik10|cli|scripts|tests|audit|forensics)/.*\.py|scripts/file_registry_check\.py|\.github/FILE_REGISTRY\.md|\.pre-commit-config\.yaml)$
 
+      - id: aurik-doc-consistency
+        name: "Doc-Consistency (N12: tote Links in der Dokumentation, Ratchet fail-closed)"
+        entry: .venv_aurik/bin/python scripts/check_doc_consistency.py
+        language: system
+        pass_filenames: false
+        files: ^(docs/.*\.md|\.github/.*\.md|README\.md|AGENTS\.md|CLAUDE\.md|scripts/check_doc_consistency\.py|reports/doc_links_baseline\.json)$
+
       # §v10.802 Version-Guard — Bump-Konsistenz (Warnstufe, kein Fail)
       - id: aurik-version-guard
         name: "Version-Guard (§v10.802 Bump-Konsistenz, Warnstufe)"
@@ -680,4 +687,14 @@ repos:
         stages: [commit-msg]
         args: [--negate]
         pass_filenames: false
+        always_run: true
+
+      # N7 Abnahme-Tier-Deklaration (§G15 System-Abnahme vor Modul-Abnahme)
+      # pass_filenames bleibt AKTIV: pre-commit übergibt im commit-msg-Stage
+      # die Commit-Message-Datei als Argument (sonst: Usage-Abbruch).
+      - id: aurik-abnahme-tier
+        name: "Abnahme-Tier-Deklaration (§G15, N7) — Tier 0 bit-identisch / Tier 1 mit System-Abnahme-Zeile"
+        entry: .venv_aurik/bin/python scripts/check_abnahme_tier.py
+        language: system
+        stages: [commit-msg]
         always_run: true

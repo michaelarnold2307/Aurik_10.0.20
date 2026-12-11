@@ -317,6 +317,11 @@ _CONSUMER_ROOTS = ("backend", "plugins", "denker", "cli", "Aurik10")
 # Bewusst ohne Konsumenten — JEDER Eintrag ist ein Entscheid mit Begründung
 # und Aufgabenziel, kein vergessener Rest (§G8 copilot-instructions.md, Transparenz).
 _WIRING_ALLOWLIST: dict[str, str] = {
+    "witness_kanon_backup_20261210": (
+        "Sicherheits-Backup (.pt.bak-Kopien) vor dem Witness-Kanon-Re-Train 2026-12-10 (D-K3-154-Kette) — "
+        "kein Laufzeitverzeichnis; dient der Reversibilität des Kanon-Checkpoints. "
+        "Entfernen erst nach bestandenem Re-Train-Gate und Hör-Abnahme des Nachfolgers."
+    ),
     "klassen_koepfe": (
         "Experimentelle, defektklassenspezifische Reparatur-Checkpoints aus der Hör-zentrierten "
         "Trainingsstrategie; für groove_echo liegt der §G13 (copilot-instructions.md)-Q-/Never-worsen-Nachweis "

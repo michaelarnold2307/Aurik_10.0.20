@@ -219,6 +219,7 @@ ONNX-Artefakte (Encoder, Decoder, Ende-zu-Ende) — deckungsgleich mit
 | `hifi_gan` | HiFi-GAN-**Topologie** lokal gemessen (80 Mel-Bänder, [8,8,2,2]/[16,16,4,4] = 256×, Kanäle 128/64 ⇒ 0,93 M Parameter, 22 050 Hz; s. Mess-Block §4a); **kein offizieller Checkpoint** (V1: 512 Kanäle/13,9 M; V2: [4,4,2,2]/[8,8,4,4]) ⇒ §III.13 (copilot-instructions.md): `unbekannt`; die Zuordnung „UNIVERSAL_V1" ist architektur-**widerlegt** | Vocoder-Fallback, `sota_speech_superres.py` — Signalpfad mit **unbelegter** Domäne (Risiko bleibt; §V6 (copilot-instructions.md)-Fallback + §III.13-Beleg offen) |
 | `panns` | AudioSet (PANNs CNN14) | Liefert die 527 Tags für BEATs-Ersatz |
 | `rt60_regressor` | Raumakustik, **weder Musik- noch Sprachkorpus**: `models/rt60_regressor/manifest.json` (`n_rirs` = 1, DFN-Asset `rir_sim_1001_…`, GT-RT60 aus dem Dateinamen) + deterministische synthetische RIRs (`scripts/train_rt60_regressor.py`) | Kandidat hinter `use_rt60_regressor` (Default AUS); Datenbasis dünn (1 RIR, Muster D-K2-5) |
+| `rt60` | Raumakustik (RIR-Messungen, **weder Musik- noch Sprachkorpus**): `models/rt60/rir_manifest.json` (`n_rirs` = 311, alle mit GT-RT60; 260 echte RIRs OpenAIR/MIT IR Survey via `scripts/erstelle_echt_rir_korpus.py` + synthetische; Tool `scripts/train_rt60_regressor.py`, SOTA-M15 KP-10) | Checkpoint `rt60_regressor_v1.npz` AKTIV via Produktions-Guard `backend/core/dsp/rt60_regressor.py` (`R2_HOLDOUT_MIN` = 0,5; Re-Lauf R² Train 0,927 / Holdout 0,865); Einsatz: Musikrestaurierung (Raumakustik-Schätzung) |
 
 ---
 

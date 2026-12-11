@@ -1,0 +1,80 @@
+{
+  "schema": "aurik.hoerproben_gegenprobe/1",
+  "build": {
+    "commit": "4fe75faf177d49b61c11404322c82dd2d56df4c7",
+    "dirty": true
+  },
+  "datum": "2026-12-08",
+  "seed": 42,
+  "quelle": "/media/michael/Software 4TB/Aurik_Standalone/data/wohlklang_sweep_volltitel_20261206/Secretariat - Borderline (kassette).wav",
+  "klassen": {
+    "clicks": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/clicks_gegenprobe"
+    },
+    "compression_artifacts": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/compression_artifacts_gegenprobe"
+    },
+    "dropout_head_contact": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dropout_head_contact_gegenprobe"
+    },
+    "dropout_oxide": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dropout_oxide_gegenprobe"
+    },
+    "dropouts": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dropouts_gegenprobe"
+    },
+    "dynamic_compression_excess": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/dynamic_compression_excess_gegenprobe"
+    },
+    "groove_echo": {
+      "paare": 1,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/groove_echo_gegenprobe"
+    },
+    "hum": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/hum_gegenprobe"
+    },
+    "jitter_artifacts": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/jitter_artifacts_gegenprobe"
+    },
+    "phase_rotation": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/phase_rotation_gegenprobe"
+    },
+    "sibilance": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/sibilance_gegenprobe"
+    },
+    "sticky_shed_residue": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/sticky_shed_residue_gegenprobe"
+    },
+    "tape_head_clog": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/tape_head_clog_gegenprobe"
+    },
+    "tape_head_level_dip": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/tape_head_level_dip_gegenprobe"
+    },
+    "tape_splice_artifact": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/tape_splice_artifact_gegenprobe"
+    },
+    "transport_bump": {
+      "paare": 0,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/transport_bump_gegenprobe"
+    },
+    "wow": {
+      "paare": 2,
+      "ziel": "study_stimuli/hoerproben/witness_kopf/wow_gegenprobe"
+    }
+  }
+}

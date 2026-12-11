@@ -67,7 +67,7 @@
 | `panns` | 1 | 627.1 MB | — |
 | `resemblyzer` | 5 | 48.9 MB | LICENSE, README.md |
 | `rmvpe` | 1 | 344.9 MB | — |
-| `rt60_regressor` | 1 | 2.5 KB | — |
+| `rt60` | 1 | 3.1 KB | — |
 | `rvc` | 2 | 353.5 MB | — |
 | `scnet_4stems` | 1 | 377.3 MB | README.md |
 | `sgmse_plus` | 6 | 2.9 GB | LICENSE, README.md |
@@ -946,11 +946,11 @@
 | --- | --- | --- | --- |
 | `rmvpe.onnx` | 344.9 MB | `5370e71ac80af8b4…` | 90.40 M Params; IN [1, 128, 'time']; OUT ['Sigmoidoutput_dim_0', 'Sigmoidoutput_dim_1', 'time']; ops: Conv×124, Relu×117, Add×57, Constant×8 |
 
-### `rt60_regressor`
+### `rt60`
 
 | Artefakt | Größe | SHA-256 | Gemessener Fingerabdruck |
 | --- | --- | --- | --- |
-| `rt60_regressor.joblib.npz` | 2.5 KB | `cb63c5672eaee470…` | 4 Zip-Einträge |
+| `rt60_regressor_v1.npz` | 3.1 KB | `f128c6c729391c32…` | 4 Zip-Einträge |
 
 ### `rvc`
 

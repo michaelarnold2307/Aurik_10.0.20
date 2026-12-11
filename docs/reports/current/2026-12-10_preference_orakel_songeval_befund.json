@@ -1,0 +1,35 @@
+{
+  "schema": "aurik.preference_orakel/1",
+  "datum": "2026-12-05",
+  "zweck": "D-K4-11 (F15) Erstbeleg: Bradley-Terry auf MuQ-MuLan vs. MOS-Proxy",
+  "daten": {
+    "urteile": "/media/michael/Software 4TB/Aurik_Standalone/docs/reports/current/2026-11-28_ohr_urteile_mushra150.json",
+    "paare": 2000,
+    "paare_mit_embedding": 1419,
+    "paare_ohne_embedding": 581,
+    "wahl_a_anteil": 0.5018
+  },
+  "baseline_mos_proxy": {
+    "n": 1418,
+    "accuracy": 0.4803,
+    "max_paare": 0
+  },
+  "baseline_mehrheit_cv": {
+    "folds": 5,
+    "fold_accuracies": [0.4965, 0.4859, 0.4965, 0.4965, 0.5053],
+    "mean_accuracy": 0.4961,
+    "brier_mean": 0.5039
+  },
+  "bradley_terry_cv": {
+    "folds": 5,
+    "fold_accuracies": [0.9014, 0.8662, 0.8979, 0.9014, 0.8869],
+    "mean_accuracy": 0.8908,
+    "se_accuracy": 0.0067,
+    "brier_mean": 0.0793
+  },
+  "gate": {
+    "kriterium": "Uebereinstimmung mit gehoerten Praeferenzen >= MOS-Proxy UND > Mehrheits-Baseline + 0,05 UND Brier <= Mehrheits-Brier (D-K4-11, ehrliche Untergrenze inkl. Kalibrierungs-Maß)",
+    "erfuellt": true,
+    "hinweis": "Erstbeleg auf n≈149 Paaren; A-Verzerrung macht die Mehrheits-Baseline zur Pflicht-Hürde. Belastbarkeits-Schwelle und Rollout bleiben §4/Hör-Instanz — das Orakel ist Vorfilter, kein Entscheider (Hörordnung: Metriken sind Zeugen)."
+  }
+}

@@ -1,0 +1,783 @@
+{
+  "schema": "aurik.preference_urteile/2",
+  "quelle": "ODAQ-Collection (Fraunhofer IIS, lokal data/odaq/)",
+  "jnd": 10.0,
+  "seed": 42,
+  "n_paare": 95,
+  "verworfen_fehlende_wav": 0,
+  "choice_a_anteil": 0.5157894736842106,
+  "musik_trials": [
+    "DE_CosmosLandromat_remix1_LD6",
+    "DE_CosmosLandromat_remix3_LD3",
+    "DE_ElephantsDream_LD0",
+    "DE_Meridian_remix1_LD3",
+    "DE_Meridian_remix2_LD6",
+    "DE_SitaSings_remix1_LD0",
+    "DE_SitaSings_remix2_LD6"
+  ],
+  "ausgeschlossen_speech": ["SH_", "speech"],
+  "xml_sha256": "587720dcb48b16f855d8e6355a0bfb90b94aa92d067f51bdde66d3910d0bffee",
+  "generiert": "2026-12-10",
+  "pairs": [
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__Cocktail_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__Cocktail_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__PSM_quantize_mask.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__PSM_quantize_mask.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__PSM_quantize_mask.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__PSM_quantize_mask.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix1_LD3__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix1_LD3",
+      "trial": "DE_Meridian_remix1_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__DeepFilterNet2_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__TFC_TDF_U_Net_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_Meridian_remix2_LD6__Cocktail_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_Meridian_remix2_LD6",
+      "trial": "DE_Meridian_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__TFC_TDF_U_Net_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix1_LD0__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix1_LD0",
+      "trial": "DE_SitaSings_remix1_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__PSM_quantize_mask.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__DeepFilterNet2_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__reference.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__reference.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__Cocktail_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__Cocktail_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__OpenUnmix_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_ElephantsDream_LD0__PSM_quantize_mask.wav",
+      "choice": "B",
+      "titel": "odaq_DE_ElephantsDream_LD0",
+      "trial": "DE_ElephantsDream_LD0",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__TFC_TDF_U_Net_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix1_LD6__Cocktail_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix1_LD6",
+      "trial": "DE_CosmosLandromat_remix1_LD6",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_CosmosLandromat_remix3_LD3__DeepFilterNet2_mid.wav",
+      "choice": "B",
+      "titel": "odaq_DE_CosmosLandromat_remix3_LD3",
+      "trial": "DE_CosmosLandromat_remix3_LD3",
+      "quelle": "ODAQ-JND"
+    },
+    {
+      "a": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__Cocktail_mid.wav",
+      "b": "/media/michael/Software 4TB/Aurik_Standalone/data/odaq_segmente/odaq_DE_SitaSings_remix2_LD6__OpenUnmix_mid.wav",
+      "choice": "A",
+      "titel": "odaq_DE_SitaSings_remix2_LD6",
+      "trial": "DE_SitaSings_remix2_LD6",
+      "quelle": "ODAQ-JND"
+    }
+  ]
+}

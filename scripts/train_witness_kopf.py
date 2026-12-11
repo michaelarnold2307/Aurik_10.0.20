@@ -288,6 +288,35 @@ def _q_nahe_auswahl(
     return min(pool, key=lambda k: abs(float(k["q"]) - float(q_ziel)))
 
 
+def _mos_delta_auswahl(
+    kandidaten: list[dict[str, Any]],
+    mos_basis: float | None,
+    mos_delta_min: float,
+    q_fenster: tuple[float, float] = (0.7, 1.3),
+) -> dict[str, Any] | None:
+    """Variante C (D-K3-154, 2026-12-09): Epochenauswahl nach musik_mos-DELTA
+    gegen den Schaden-Input (hörgestütztes Primärziel) im Q-Fenster
+    (Anti-Überrestauration).
+
+    - Nur Epochen mit messbarem mos UND q zählen.
+    - Q-Fenster [0,7; 1,3]: außerhalb ⇒ kein Kandidat (Über-/Unterrestauration).
+    - Gewinnt die Epoche mit dem größten delta = mos − mos_basis, sofern
+      delta ≥ mos_delta_min; sonst None (fail-closed — kein Checkpoint
+      gewählt, der Aufrufer bleibt beim Bestand).
+    """
+    if mos_basis is None or not kandidaten:
+        return None
+    messbar = [k for k in kandidaten if k.get("mos") is not None and k.get("q") is not None]
+    im_fenster = [k for k in messbar if q_fenster[0] <= float(k["q"]) <= q_fenster[1]]
+    if not im_fenster:
+        return None
+    deltas = {id(k): float(k["mos"]) - float(mos_basis) for k in im_fenster}
+    beste = [k for k in im_fenster if deltas[id(k)] >= float(mos_delta_min)]
+    if not beste:
+        return None
+    return max(beste, key=lambda k: deltas[id(k)])
+
+
 def _kombinierter_loss(
     l1: torch.Tensor,
     pen: torch.Tensor,
@@ -588,6 +617,7 @@ def trainiere(
     mos_ziel: float = MOS_ZIEL,
     nw_min: float | None = None,
     q_ziel: float | None = None,
+    mos_delta_min: float | None = None,
     lam_nor: float = 0.0,
     init_von: str | None = None,
 ) -> dict[str, Any]:
@@ -658,12 +688,19 @@ def trainiere(
     mos_proxy: MusikMOSProxy | None = None
     mos_opt: torch.optim.Adam | None = None
     kandidaten: list[dict[str, Any]] = []
+    mos_basis: float | None = None  # musik_mos des Schaden-Inputs (Variante C)
     if lam_mos > 0.0:
         _seed_all(SEED)  # deterministische Proxy-Initialisierung (§G5 (GEBOTE.md))
         mos_proxy = MusikMOSProxy().to(device)
         mos_opt = torch.optim.Adam(mos_proxy.parameters(), lr=1e-3)
     batch = 8
     for ep in range(epochen):
+        # Variante C: einmalige mos_basis-Messung am Holdout-SCHADEN (Hs_t) —
+        # der Referenzpunkt für das musik_mos-Delta (hörgestütztes Primärziel).
+        if mos_delta_min is not None and mos_basis is None and len(Hs_t):
+            _basis_lehrer = _mos_teacher_werte(Hs_t.detach().cpu().numpy())
+            mos_basis = float(np.mean(_basis_lehrer)) if _basis_lehrer else None
+            logger.info("Witness-Kopf %s: mos_basis=%.4f (Holdout-Schaden, Variante C)", klasse, mos_basis or 0.0)
         model.train()
         perm = torch.randperm(len(Xs_t))
         total = 0.0
@@ -827,7 +864,13 @@ def trainiere(
                     f"geeignete Epochen={sum(value >= nw_min for value in nw_werte)}/{len(kandidaten)}; "
                     "der vorhandene Checkpoint bleibt unverändert."
                 )
-        gewaehlt = _q_nahe_auswahl(pool, q_ziel) if q_ziel is not None else _zwei_metrik_auswahl(pool, nw_min=None)
+        gewaehlt = None
+        if mos_delta_min is not None:
+            gewaehlt = _mos_delta_auswahl(pool, mos_basis, mos_delta_min)
+        elif q_ziel is not None:
+            gewaehlt = _q_nahe_auswahl(pool, q_ziel)
+        else:
+            gewaehlt = _zwei_metrik_auswahl(pool, nw_min=None)
         if gewaehlt is not None:
             best = {
                 "score": float(gewaehlt["score"]),
@@ -996,6 +1039,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stufen", type=int, default=4)
     ap.add_argument("--lambda-witness", type=float, default=0.1)
     ap.add_argument(
+        "--mos-delta-min",
+        type=float,
+        default=None,
+        help="Variante C (D-K3-154): Epochenauswahl nach musik_mos-DELTA gegen den Schaden-Input im Q-Fenster [0,7; 1,3]; ohne passende Epoche bleibt der Bestand unverändert (fail-closed).",
+    )
+    ap.add_argument(
         "--lambda-id", type=float, default=0.5, help="Identitäts-Anker-Gewicht (Never-worsen-Schutz im Loss)"
     )
     ap.add_argument(
@@ -1061,6 +1110,10 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.nw_min is not None and not 0.0 <= args.nw_min <= 1.0:
         ap.error("--nw-min muss zwischen 0 und 1 liegen")
+    if args.q_ziel is not None and not 0.5 <= args.q_ziel <= 2.0:
+        ap.error("--q-ziel muss zwischen 0,5 und 2,0 liegen")
+    if args.mos_delta_min is not None and args.mos_delta_min < 0.0:
+        ap.error("--mos-delta-min darf nicht negativ sein")
     report = trainiere(
         args.klasse,
         args.epochen,
@@ -1076,6 +1129,7 @@ def main(argv: list[str] | None = None) -> int:
         args.mos_ziel,
         nw_min=args.nw_min,
         q_ziel=args.q_ziel,
+        mos_delta_min=args.mos_delta_min,
         init_von=args.init_von,
         lam_nor=args.lambda_nor,
     )
