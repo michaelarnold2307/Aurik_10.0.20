@@ -1,0 +1,278 @@
+{
+  "schema": "aurik.schadensiege_delta/1",
+  "n": 16,
+  "paare": [
+    {
+      "rezept": "vinyl",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.87,
+      "aenderung_crest": 5.29,
+      "flaechigkeit": 0.69,
+      "env_korrelation": 0.1711,
+      "bandanteile": {
+        "lf": 0.991,
+        "mitten": 0.009,
+        "praesenz": 0.0,
+        "hf": 0.0
+      }
+    },
+    {
+      "rezept": "dropout",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.71,
+      "aenderung_crest": 16.77,
+      "flaechigkeit": 0.71,
+      "env_korrelation": 0.2162,
+      "bandanteile": {
+        "lf": 0.9512,
+        "mitten": 0.0226,
+        "praesenz": 0.0195,
+        "hf": 0.0067
+      }
+    },
+    {
+      "rezept": "mp3_128",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.68,
+      "aenderung_crest": 16.45,
+      "flaechigkeit": 0.71,
+      "env_korrelation": 0.2494,
+      "bandanteile": {
+        "lf": 0.9509,
+        "mitten": 0.022,
+        "praesenz": 0.0197,
+        "hf": 0.0074
+      }
+    },
+    {
+      "rezept": "verzerrung",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.54,
+      "aenderung_crest": 17.89,
+      "flaechigkeit": 0.71,
+      "env_korrelation": 0.2624,
+      "bandanteile": {
+        "lf": 0.9209,
+        "mitten": 0.0348,
+        "praesenz": 0.0332,
+        "hf": 0.011
+      }
+    },
+    {
+      "rezept": "kammfilter",
+      "titel": "Alexander Ross - Goodbye Bolero",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -18.07,
+      "aenderung_crest": 6.84,
+      "flaechigkeit": 0.49,
+      "env_korrelation": 0.2768,
+      "bandanteile": {
+        "lf": 0.9831,
+        "mitten": 0.0169,
+        "praesenz": 0.0,
+        "hf": 0.0
+      }
+    },
+    {
+      "rezept": "pitch_drift",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.66,
+      "aenderung_crest": 16.47,
+      "flaechigkeit": 0.7,
+      "env_korrelation": 0.2646,
+      "bandanteile": {
+        "lf": 0.9533,
+        "mitten": 0.0219,
+        "praesenz": 0.0183,
+        "hf": 0.0064
+      }
+    },
+    {
+      "rezept": "wowflutter",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.66,
+      "aenderung_crest": 16.75,
+      "flaechigkeit": 0.72,
+      "env_korrelation": 0.2265,
+      "bandanteile": {
+        "lf": 0.9534,
+        "mitten": 0.0218,
+        "praesenz": 0.0185,
+        "hf": 0.0062
+      }
+    },
+    {
+      "rezept": "kammfilter",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -15.5,
+      "aenderung_crest": 19.52,
+      "flaechigkeit": 0.65,
+      "env_korrelation": 0.2374,
+      "bandanteile": {
+        "lf": 0.9484,
+        "mitten": 0.0278,
+        "praesenz": 0.0184,
+        "hf": 0.0054
+      }
+    },
+    {
+      "rezept": "amp_drift",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.5,
+      "aenderung_crest": 18.82,
+      "flaechigkeit": 0.73,
+      "env_korrelation": 0.2739,
+      "bandanteile": {
+        "lf": 0.9146,
+        "mitten": 0.0407,
+        "praesenz": 0.0347,
+        "hf": 0.0101
+      }
+    },
+    {
+      "rezept": "lautheit",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.7,
+      "aenderung_crest": 16.72,
+      "flaechigkeit": 0.7,
+      "env_korrelation": 0.2115,
+      "bandanteile": {
+        "lf": 0.9534,
+        "mitten": 0.0219,
+        "praesenz": 0.0183,
+        "hf": 0.0063
+      }
+    },
+    {
+      "rezept": "mp3_128",
+      "titel": "Snowmine - Curfews",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -14.49,
+      "aenderung_crest": 3.86,
+      "flaechigkeit": 0.78,
+      "env_korrelation": -0.1103,
+      "bandanteile": {
+        "lf": 0.9885,
+        "mitten": 0.0115,
+        "praesenz": 0.0,
+        "hf": 0.0
+      }
+    },
+    {
+      "rezept": "clicks",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.69,
+      "aenderung_crest": 16.83,
+      "flaechigkeit": 0.71,
+      "env_korrelation": 0.2124,
+      "bandanteile": {
+        "lf": 0.9505,
+        "mitten": 0.0232,
+        "praesenz": 0.0197,
+        "hf": 0.0067
+      }
+    },
+    {
+      "rezept": "pitch_drift",
+      "titel": "Alexander Ross - Goodbye Bolero",
+      "choice": "B",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -15.36,
+      "aenderung_crest": 5.5,
+      "flaechigkeit": 0.81,
+      "env_korrelation": 0.1331,
+      "bandanteile": {
+        "lf": 0.9916,
+        "mitten": 0.0084,
+        "praesenz": 0.0,
+        "hf": 0.0
+      }
+    },
+    {
+      "rezept": "raum",
+      "titel": "Snowmine - Curfews",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.59,
+      "aenderung_crest": 9.1,
+      "flaechigkeit": 1.0,
+      "env_korrelation": -0.0024,
+      "bandanteile": {
+        "lf": 0.3892,
+        "mitten": 0.427,
+        "praesenz": 0.1348,
+        "hf": 0.049
+      }
+    },
+    {
+      "rezept": "kompression",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -13.7,
+      "aenderung_crest": 16.72,
+      "flaechigkeit": 0.71,
+      "env_korrelation": 0.2107,
+      "bandanteile": {
+        "lf": 0.9537,
+        "mitten": 0.0218,
+        "praesenz": 0.0182,
+        "hf": 0.0063
+      }
+    },
+    {
+      "rezept": "hum",
+      "titel": "Music Delta - Rock",
+      "choice": "A",
+      "sekunden": 10.0,
+      "best_lag_samples": 0,
+      "aenderung_rms_db": -12.4,
+      "aenderung_crest": 13.89,
+      "flaechigkeit": 0.99,
+      "env_korrelation": 0.3119,
+      "bandanteile": {
+        "lf": 0.9665,
+        "mitten": 0.0158,
+        "praesenz": 0.013,
+        "hf": 0.0047
+      }
+    }
+  ]
+}
