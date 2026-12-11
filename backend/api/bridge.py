@@ -110,10 +110,12 @@ from .bridge_audio import (
     get_audio_exporter_status,
     get_cleanup_after_file_fn,
     get_clipping_classifier,
+    get_live_preview,
     get_load_audio_fn,
     get_lyrics_guided_enhancement_fn,
     get_pipeline_health_state_enum,
     get_stem_remix_balancer_fn,
+    inject_cd_noise_profile,
     limit_quiet_edge_boost,
     normalize_pipeline_health_state,
 )
@@ -151,12 +153,15 @@ from .bridge_core import (
     get_restorer_classes,
     get_unified_restorer_v3_instance,
     is_preview_mode,
+    normalize_user_mode,
 )
 
 # N11-Konsolidierung 2026-12-11: AST-identische Re-Exports aus bridge_export (D-K3-153)
 from .bridge_export import (
     build_export_metadata,
     export_guard,
+    get_export_transparency,
+    validate_export_quality,
 )
 
 # N11-Konsolidierung 2026-12-11: AST-identische Re-Exports aus bridge_pipeline (D-K3-153)
@@ -184,20 +189,6 @@ from .bridge_quality import (
 # ---------------------------------------------------------------------------
 # Canonical Contract — Mode-Normalisierung (§11 Spec 08)
 # ---------------------------------------------------------------------------
-
-
-def normalize_user_mode(mode: str | None) -> str:
-    """Normalisiert Nutzer-Mode-Aliase auf die kanonischen Release-Modi.
-
-    Canonical Contract:
-      - ``"Restoration"``
-      - ``"Studio 2026"``
-
-    Unbekannte Eingaben fallen fail-safe auf ``"Restoration"`` zurück.
-    """
-    from .bridge_core import normalize_user_mode as _core_normalize
-
-    return _core_normalize(mode)
 
 
 def _coerce_dict_str_any(raw: Any) -> dict[str, Any]:
@@ -986,88 +977,6 @@ def normalize_frontend_audio(audio: np.ndarray) -> np.ndarray:
     audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
     begrenzt: np.ndarray = np.clip(audio, -0.98, 0.98)
     return begrenzt
-
-
-def get_export_transparency(
-    input_path: str = "",
-    output_path: str = "",
-    output_audio: np.ndarray | None = None,
-    output_sr: int = 48000,
-    original_audio: np.ndarray | None = None,
-    original_sr: int = 48000,
-    export_bit_depth: int = 24,
-    export_format: str = "FLAC",
-    dither_method: str = "POW-r 3",
-) -> dict[str, Any]:
-    """§v10.700 A5: Export-Transparenz — berechnet Export-Metadaten für die GUI.
-
-    Liefert: Resample-Kette, True-Peak, LUFS, Dateigröße vorher/nachher, Dither.
-    Kann von CLI und GUI nach dem Export aufgerufen werden.
-    """
-    from pathlib import Path
-
-    _report: dict[str, Any] = {
-        "resample_chain": f"{original_sr} Hz → {output_sr} Hz"
-        if original_sr != output_sr
-        else f"{original_sr} Hz (kein Resampling)",
-        "resample_method": "Lanczos-4 (scipy.signal.resample_poly)" if original_sr != output_sr else "—",
-        "export_format": export_format,
-        "export_bit_depth": export_bit_depth,
-        "dither_method": dither_method if export_bit_depth < 32 else "— (32-bit, kein Dither nötig)",
-    }
-
-    # True-Peak
-    if output_audio is not None:
-        try:
-            from backend.core.audio_exporter import _approx_true_peak
-
-            _tp_db = float(_approx_true_peak(output_audio, output_sr))
-            _report["true_peak_dbtp"] = round(_tp_db, 2)
-            _report["true_peak_ok"] = _tp_db <= -1.0  # EBU R128: ≤ -1 dBTP
-        except Exception as _tp_exc:
-            logger.warning("§G93 bridge: True-Peak-Messung fehlgeschlagen → None: %s", _tp_exc, exc_info=True)
-            _report["true_peak_dbtp"] = None
-            _report["true_peak_ok"] = None
-
-    # LUFS
-    if output_audio is not None:
-        try:
-            mono = output_audio if output_audio.ndim == 1 else output_audio.mean(axis=-1)
-            rms = float(np.sqrt(np.mean(mono.astype(np.float64) ** 2)) + 1e-12)
-            _lufs_approx = float(20.0 * np.log10(rms)) - 0.0  # RMS ≈ LUFS für stationäre Signale
-            _report["integrated_lufs"] = round(_lufs_approx, 1)
-        except Exception as _lufs_exc:
-            logger.warning("§G93 bridge: LUFS-Messung fehlgeschlagen → None: %s", _lufs_exc, exc_info=True)
-            _report["integrated_lufs"] = None
-
-    # Dateigröße
-    if input_path and Path(input_path).exists():
-        _report["input_size_mb"] = round(os.path.getsize(input_path) / (1024 * 1024), 2)
-        _report["input_size_label"] = f"{_report['input_size_mb']:.1f} MB"
-    if output_path and Path(output_path).exists():
-        _report["output_size_mb"] = round(os.path.getsize(output_path) / (1024 * 1024), 2)
-        _report["output_size_label"] = f"{_report['output_size_mb']:.1f} MB"
-        if "input_size_mb" in _report:
-            _delta = _report["output_size_mb"] - _report["input_size_mb"]
-            _report["size_delta_label"] = f"{_report['input_size_label']} → {_report['output_size_label']}"
-
-    return _report
-
-
-def validate_export_quality(result: object) -> tuple[bool, list[str]]:
-    """Validiert export quality based on RestorationResult fields.
-
-    Delegates to :func:`backend.exporter.validate_export_quality`.
-    Returns ``(passed, warnings)`` — *passed* is False only on catastrophic
-    tonal shift (chroma < 0.80).
-    """
-    try:
-        from backend.exporter import validate_export_quality as _veq
-
-        return _veq(result)  # type: ignore[no-any-return]
-    except Exception as exc:
-        logger.warning("validieren_Ausgabe_quality nicht verfuegbar -> fail-closed: %s", exc)
-        return False, ["Bridge-Export-Gate nicht verfügbar (fail-closed)"]
 
 
 def build_export_quality_gate_payload(
@@ -2318,57 +2227,6 @@ def get_phase_display_formatter_fns() -> dict[str, object]:
         return {}
 
 
-def get_live_preview(seek_s: float = 0.0, duration_s: float = 5.0) -> dict | None:
-    """§v10.101 Live-Preview: Aktuelles Pipeline-Audio an beliebiger Position.
-
-    Der User kann waehrend der Restaurierung an JEDE Stelle springen
-    und hoeren, wie der aktuelle Stand klingt.
-    """
-    try:
-        import base64
-        import io
-        import os
-        import tempfile
-
-        import numpy as np
-        import soundfile as sf
-
-        _path = os.path.join(tempfile.gettempdir(), "aurik_live_preview.wav")
-        if not os.path.exists(_path):
-            return None
-
-        from backend.file_import import load_audio_file
-
-        # load_audio_file liefert ein Dict (audio/sr/…) oder None — kein (audio, sr)-Tupel; das frühere
-        # Entpacken `audio, sr = load_audio_file(...)` warf ValueError und machte die Vorschau wirkungslos.
-        _loaded = load_audio_file(_path, do_carrier_analysis=False)
-        if not _loaded or _loaded.get("audio") is None:
-            return None
-        audio, sr = _loaded["audio"], int(_loaded["sr"])
-        n_total = len(audio)
-        start = max(0, min(int(seek_s * sr), n_total - 1))
-        end = min(start + int(duration_s * sr), n_total)
-        snippet = audio[start:end]
-
-        from backend.core.dsp.powr_dither import quantize_to_int
-
-        buf = io.BytesIO()
-        # §V5 (copilot-instructions.md): der Snippet wird gehört (kein Export) → 16 bit nur mit Dither
-        sf.write(buf, quantize_to_int(snippet, 16, sr), sr, format="WAV", subtype="PCM_16")
-        buf.seek(0)
-
-        return {
-            "audio_b64": base64.b64encode(buf.read()).decode("ascii"),
-            "sample_rate": sr,
-            "duration_s": float(len(snippet) / sr),  # type: ignore[operator]
-            "seek_s": float(seek_s),
-            "total_s": float(n_total / sr),  # type: ignore[operator]
-        }
-    except Exception as _prev_exc:
-        logger.warning("§G93 bridge: get_live_preview fehlgeschlagen → returning None: %s", _prev_exc, exc_info=True)
-        return None
-
-
 # ---------------------------------------------------------------------------
 # Donation Reminder — Spenden-Erinnerung (via bridge)
 # ---------------------------------------------------------------------------
@@ -2437,24 +2295,6 @@ def get_donation_reminder_info() -> dict:
 # ---------------------------------------------------------------------------
 # CD-Noise-Profile — via bridge
 # ---------------------------------------------------------------------------
-
-
-def inject_cd_noise_profile(
-    audio,
-    sample_rate: int,
-    *,
-    mode: str = "restoration",
-    bit_depth: int = 16,
-    seed: int | None = None,
-) -> object:
-    """Injiziert CD-Rauschprofil. Wrapper für backend.core.cd_noise_profile (§G4 (GEBOTE.md)/§G63)."""
-    try:
-        from backend.core.cd_noise_profile import inject_cd_noise_profile as _inject
-
-        return _inject(audio, sample_rate, mode=mode, bit_depth=bit_depth, seed=seed)  # type: ignore[misc]
-    except ImportError:
-        logger.debug("§V6 (copilot-instructions.md) CD-Rauschprofil nicht verfügbar — Audio unverändert zurückgegeben")
-        return audio
 
 
 # ---------------------------------------------------------------------------
