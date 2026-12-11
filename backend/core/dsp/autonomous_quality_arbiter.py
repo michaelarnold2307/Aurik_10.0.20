@@ -74,6 +74,11 @@ class LadderResolution:
     retry_score: float | None = None
     reasons: list[str] = field(default_factory=list)
     note: str = ""
+    # D-K3-164-Instrumentierung (2026-12-11): Scorer-Pass-Zählung + Rechenzeit
+    # (perf_counter um die Schätzer-Aufrufe, KEIN Zusatz-Aufruf). Ergebnis-
+    # neutral — verhaltensgleich zum Vorzustand (§G5 (copilot-instructions.md)).
+    arbiter_pass_count: int = 0
+    arbiter_compute_s: float = 0.0
 
     @property
     def metadata(self) -> dict[str, float | str]:
@@ -82,6 +87,8 @@ class LadderResolution:
             "status": self.status,
             "input": float(self.input_score),
             "first_out": float(self.first_score),
+            "arbiter_pass_count": int(self.arbiter_pass_count),
+            "arbiter_compute_s": round(float(self.arbiter_compute_s), 6),
         }
         if self.retry_score is not None:
             md["retry_out"] = float(self.retry_score)
@@ -236,8 +243,13 @@ def resolve_never_worsen(
         estimator = BlindQualityEstimator(sr=sr, material_key=material_key, era_decade=era_decade)
         scorer = estimator.estimate
 
+    from time import perf_counter as _perf
+
+    _t_arbiter = _perf()
+    _passes = 1
     in_score = scorer(_to_mono(input_audio))
     first_score = scorer(_to_mono(first_audio))
+    _passes = 2
     first_reasons = _compare(in_score, first_score, margin)
 
     # Forensik-Dump (2026-11-20, Stereo/Spectral-Kollaps-Befund): nur aktiv
@@ -279,6 +291,8 @@ def resolve_never_worsen(
             input_score=float(in_score.overall),
             first_score=float(first_score.overall),
             note="Never-worsen-Arbiter: Ausgabe akzeptiert.",
+            arbiter_pass_count=_passes,
+            arbiter_compute_s=round(_perf() - _t_arbiter, 6),
         )
 
     logger.warning(
@@ -292,6 +306,7 @@ def resolve_never_worsen(
         if _candidate is not None:
             retry_audio = np.asarray(_candidate, dtype=np.float32)
             retry_score = scorer(_to_mono(retry_audio))
+            _passes = 3
             if _dump_dir:
                 try:
                     from pathlib import Path as _PathDump2
@@ -330,6 +345,8 @@ def resolve_never_worsen(
                 "Never-worsen-Arbiter: Verschlechterung autonom erkannt — "
                 "Balanced-Retry lieferte das bessere Resultat (aus eigener Kraft)."
             ),
+            arbiter_pass_count=_passes,
+            arbiter_compute_s=round(_perf() - _t_arbiter, 6),
         )
 
     logger.warning(
@@ -347,4 +364,6 @@ def resolve_never_worsen(
         note=(
             f"Never-worsen-Arbiter: Verschlechterung autonom erkannt ({first_reasons[0]}) — auf Eingabe zurückgesetzt."
         ),
+        arbiter_pass_count=_passes,
+        arbiter_compute_s=round(_perf() - _t_arbiter, 6),
     )
