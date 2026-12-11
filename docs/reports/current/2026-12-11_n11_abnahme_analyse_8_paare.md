@@ -26,19 +26,25 @@ je Paar eine §G15-Entscheidung.
    get_experience_insights, run_album_consistency_pass — je Paar: Feld-Differenz,
    CLI/GUI-Verhalten, Entscheidung dokumentiert.
 
-## Feld-Befund build_export_quality_gate_payload (2026-12-11)
+## Stand 2026-12-11 (Welle 3): run_album_consistency_pass konsolidiert — 32/34 erledigt
 
-Key-Vergleich der Rückgabe-Dicts (String-Keys): 72 gemeinsame Felder, aber
-**keine Obermengen-Beziehung**:
-- bridge.py (CLI-Träger): `muq_mos_in/out/delta/witness` + `available` — der
-  MuQ-MOS-Zeuge (Preference-Orakel-adjacent).
-- bridge_export.py: `fidelity_score`, `go_nogo`, `error_code`, `detail`,
-  `pearson_attack/note/syllable`, `micro_temporal_envelope_fidelity`,
-  `stereo_collapse`, `noise_reintroduced`, `energy_jumps`, `temporal_consistency` —
-  die zeitliche Treue-/Sicherheits-Suite.
-- modern_window.py trägt eine DRITTE Fassung.
+**run_album_consistency_pass ist KEIN echtes Drift-Paar:** bridge.py ruft die
+NEUE API `_pass.process_output_files(output_files, sr=…, dry_run=…)`, die
+Schwester bridge_pipeline.py eine veraltete `_pass.analyze(audios=…)`-API —
+und niemand ruft die Schwester-Fassung direkt. **Tier-0-Fix:** kanonischer
+bridge.py-Körper nach bridge_pipeline.py verschoben, bridge.py re-exportiert
+(Identitäts-Nachweis OK, Normativ-Test 4/4, Ruff/Flake8/py_compile grün).
 
-**Empfehlung (Tier-1-Entscheidung, nach Sweep-Green):** Vereinigung — das
-§0c-Export-Gate soll BEIDE Suiten auswerten (Sicherheit/Treue + perzeptiver
-Zeuge), als EINE Quelle in bridge_export.py, GUI-Fassung entfernt. Klangwirksam
-(Gate-Verhalten) ⇒ gebündelt in die Tier-1-Welle mit System-Abnahme.
+## Feld-Befund der verbleibenden 2 Tier-1-Paare
+
+1. `build_export_quality_gate_payload` — 72 gemeinsame Keys, KEINE Obermengen-
+   Beziehung: bridge.py (CLI-Träger) trägt den MuQ-MOS-Zeugen
+   (`muq_mos_in/out/delta/witness`), bridge_export.py die Treue-/Sicherheits-
+   Suite (`fidelity_score`, `go_nogo`, `pearson_*`, `stereo_collapse`, …),
+   modern_window.py eine DRITTE Fassung. **Empfehlung (Tier 1):** Vereinigung
+   beider Suiten als EINE Quelle in bridge_export.py, GUI-Fassung entfernt.
+2. `get_experience_insights` — 82 gemeinsame Keys; bridge_quality.py fokussiert
+   Goals/Aktionen (`action/attempt/candidate/focus/priority/phase_id`),
+   bridge.py Kalibrierung/Quellen (`_bridge_calibration/material_source/…`);
+   GUI-Wrapper ruft bridge.py. **Empfehlung (Tier 1):** Vereinigung mit dem
+   Goals-Fokus der Schwester; §G15-Abnahme.

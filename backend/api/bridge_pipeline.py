@@ -80,8 +80,6 @@ def get_pipeline_ab_snapshots(*, include_audio: bool = True, max_duration_s: flo
         import base64
         import io
 
-        import numpy as np
-
         from backend.core.sota_improvements import get_ab_comparison_state
 
         ab = get_ab_comparison_state()
@@ -154,6 +152,7 @@ def get_pipeline_ab_snapshots(*, include_audio: bool = True, max_duration_s: flo
 # ---------------------------------------------------------------------------
 
 
+# Kanonische Fassung (2026-12-11, N11): API process_output_files — aus bridge.py übernommen.
 def run_album_consistency_pass(
     output_files: list[str],
     sr: int = 48000,
@@ -173,58 +172,39 @@ def run_album_consistency_pass(
     Returns:
         Serializable dict with album-level stats and per-song correction report.
     """
-    import time as _time
-
     from backend.core.album_consistency import get_album_consistency_pass as _get
 
     _pass = _get()
-
-    # Lade Audio-Daten (defensiv: leere Arrays bei fehlenden Dateien)
-    audios: list[np.ndarray] = []
-    srs: list[int] = []
-    paths: list[str] = []
-    for fp in output_files:
-        try:
-            import soundfile as _sf
-
-            data, file_sr = _sf.read(fp)
-            audios.append(np.asarray(data, dtype=np.float32))
-            srs.append(file_sr)
-            paths.append(fp)
-        except Exception:
-            # Defensiv: leeres Array statt Crash
-            audios.append(np.zeros(48000, dtype=np.float32))
-            srs.append(sr)
-            paths.append(fp)
-
-    _start = _time.time()
-    _report = _pass.analyze(audios=audios, srs=srs, file_paths=paths)  # type: ignore[attr-defined]
-    _elapsed = float(_time.time() - _start)
+    _report = _pass.process_output_files(output_files, sr=sr, dry_run=dry_run)  # type: ignore[attr-defined]
 
     songs_out = []
-    for _sp in _report.songs or []:
+    for _sp in _report.songs:
         songs_out.append(
             {
-                "file": getattr(_sp, "file_path", ""),
-                "lufs": float(getattr(_sp, "lufs", 0.0)),
-                "spectral_tilt": float(getattr(_sp, "spectral_tilt", 0.0)),
-                "dynamic_range_db": float(getattr(_sp, "dynamic_range_db", 12.0)),
-                "lufs_correction_db": float(getattr(_sp, "lufs_correction_db", 0.0)),
-                "tilt_correction_db": float(getattr(_sp, "tilt_correction_db", 0.0)),
+                "file": _sp.file_path,
+                "lufs": float(_sp.lufs),
+                "spectral_tilt": float(_sp.spectral_tilt),
+                "dynamic_range_db": float(_sp.dynamic_range_db),
+                "lufs_correction_db": float(_sp.lufs_correction_db),
+                "tilt_correction_db": float(_sp.tilt_correction_db),
+                "correction_applied": bool(_sp.correction_applied),
             }
         )
 
     return {
-        "n_songs": int(getattr(_report, "n_songs", 0)),
-        "album_lufs_median": float(getattr(_report, "album_lufs_median", -23.0))
-        if getattr(_report, "album_lufs_median", -23.0) == getattr(_report, "album_lufs_median", -23.0)
+        "n_songs": _report.n_songs,
+        "album_lufs_median": float(_report.album_lufs_median)
+        if _report.album_lufs_median == _report.album_lufs_median
         else None,
-        "album_tilt_median": float(getattr(_report, "album_tilt_median", 0.0))
-        if getattr(_report, "album_tilt_median", 0.0) == getattr(_report, "album_tilt_median", 0.0)
+        "album_tilt_median": float(_report.album_tilt_median)
+        if _report.album_tilt_median == _report.album_tilt_median
         else None,
-        "corrections_applied": int(getattr(_report, "corrections_applied", 0)),
-        "skipped_insufficient_songs": bool(getattr(_report, "skipped_insufficient_songs", False)),
-        "elapsed_seconds": _elapsed,
+        "album_dr_median": float(_report.album_dr_median)
+        if _report.album_dr_median == _report.album_dr_median
+        else None,
+        "corrections_applied": _report.corrections_applied,
+        "skipped_insufficient_songs": _report.skipped_insufficient_songs,
+        "elapsed_seconds": float(_report.elapsed_seconds),
         "dry_run": dry_run,
         "songs": songs_out,
     }

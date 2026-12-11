@@ -16,16 +16,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Ist-Zählung 2026-12-11 (D-K3-153): 31 Paare sind konsolidiert (26
-# AST-identisch + 5 Delegations-/Trivial-Paare, alles Tier 0); die
-# verbleibenden 3 Drift-Paare tragen substantiell unterschiedliche Körper —
-# ihre Vereinheitlichung ist die §G15-Verhaltensentscheidung (Abnahme je
-# Paar: welche Fassung trägt CLI/GUI heute). Jedes NEUE Duplikat blockt.
+# Ist-Zählung 2026-12-11 (D-K3-153): 32 Paare sind konsolidiert (26
+# AST-identisch + 5 Delegations-/Trivial-Paare + run_album_consistency_pass
+# = API-Drift, kanonische Fassung nach bridge_pipeline verschoben — alles
+# Tier 0); die verbleibenden 2 Drift-Paare tragen substantiell unterschiedliche
+# Körper — ihre Vereinheitlichung ist die §G15-Tier-1-Entscheidung. Jedes
+# NEUE Duplikat blockt.
 GEBUCHTE_DRIFT_PAARE: frozenset[str] = frozenset(
     {
         "build_export_quality_gate_payload",
         "get_experience_insights",
-        "run_album_consistency_pass",
     }
 )
 
