@@ -1,0 +1,412 @@
+{
+  "seed": 42,
+  "gap_ms": 300.0,
+  "tracks": [
+    {
+      "track": "BKS - Bulldozer",
+      "gaps": [
+        {
+          "pos_s": 0.55,
+          "sdr_dsp_db": -3.97,
+          "sdr_diffwave_db": -1.25,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.02,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.97,
+          "delta_diffwave_db": -1.25,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.19
+        },
+        {
+          "pos_s": 5.55,
+          "sdr_dsp_db": -4.27,
+          "sdr_diffwave_db": -0.27,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": 0.01,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.27,
+          "delta_diffwave_db": -0.27,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 9.55,
+          "sdr_dsp_db": -4.09,
+          "sdr_diffwave_db": -0.73,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.04,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.09,
+          "delta_diffwave_db": -0.73,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 10.15,
+          "sdr_dsp_db": -3.19,
+          "sdr_diffwave_db": -0.8,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.02,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.19,
+          "delta_diffwave_db": -0.8,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        }
+      ]
+    },
+    {
+      "track": "Lyndsey Ollard - Catching Up",
+      "gaps": [
+        {
+          "pos_s": 1.25,
+          "sdr_dsp_db": -4.49,
+          "sdr_diffwave_db": -5.24,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.13,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.49,
+          "delta_diffwave_db": -5.24,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 3.75,
+          "sdr_dsp_db": -7.59,
+          "sdr_diffwave_db": -20.99,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -6.16,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -7.59,
+          "delta_diffwave_db": -20.99,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 8.25,
+          "sdr_dsp_db": -2.95,
+          "sdr_diffwave_db": -8.32,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.5,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -2.95,
+          "delta_diffwave_db": -8.32,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 9.35,
+          "sdr_dsp_db": -3.65,
+          "sdr_diffwave_db": -6.29,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.4,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.65,
+          "delta_diffwave_db": -6.29,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 10.95,
+          "sdr_dsp_db": -9.06,
+          "sdr_diffwave_db": -19.69,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -3.85,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -9.06,
+          "delta_diffwave_db": -19.69,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        }
+      ]
+    },
+    {
+      "track": "Raft Monk - Tiring",
+      "gaps": [
+        {
+          "pos_s": 3.25,
+          "sdr_dsp_db": -6.42,
+          "sdr_diffwave_db": -1.67,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.0,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -6.42,
+          "delta_diffwave_db": -1.67,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 6.35,
+          "sdr_dsp_db": -4.44,
+          "sdr_diffwave_db": -1.43,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.05,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.44,
+          "delta_diffwave_db": -1.43,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 8.25,
+          "sdr_dsp_db": -3.16,
+          "sdr_diffwave_db": -1.28,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": 0.09,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.16,
+          "delta_diffwave_db": -1.28,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 9.35,
+          "sdr_dsp_db": -5.88,
+          "sdr_diffwave_db": -1.83,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": 0.0,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -5.88,
+          "delta_diffwave_db": -1.83,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 11.65,
+          "sdr_dsp_db": -11.06,
+          "sdr_diffwave_db": -6.46,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.06,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -11.06,
+          "delta_diffwave_db": -6.46,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        }
+      ]
+    },
+    {
+      "track": "Signe Jakobsen - What Have You Done To Me",
+      "gaps": [
+        {
+          "pos_s": 1.35,
+          "sdr_dsp_db": -3.73,
+          "sdr_diffwave_db": -0.88,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.04,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.73,
+          "delta_diffwave_db": -0.88,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 5.05,
+          "sdr_dsp_db": -5.62,
+          "sdr_diffwave_db": -3.25,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": 0.06,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -5.62,
+          "delta_diffwave_db": -3.25,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 7.35,
+          "sdr_dsp_db": -6.63,
+          "sdr_diffwave_db": -3.02,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.12,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -6.63,
+          "delta_diffwave_db": -3.02,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 8.55,
+          "sdr_dsp_db": -3.09,
+          "sdr_diffwave_db": -1.33,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": 0.0,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.09,
+          "delta_diffwave_db": -1.33,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        }
+      ]
+    },
+    {
+      "track": "The Long Wait - Dark Horses",
+      "gaps": [
+        {
+          "pos_s": 5.05,
+          "sdr_dsp_db": -3.83,
+          "sdr_diffwave_db": -30.95,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -14.54,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -3.83,
+          "delta_diffwave_db": -30.95,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 7.35,
+          "sdr_dsp_db": -4.03,
+          "sdr_diffwave_db": -33.73,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -17.4,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.03,
+          "delta_diffwave_db": -33.73,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 9.55,
+          "sdr_dsp_db": -2.26,
+          "sdr_diffwave_db": -23.82,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -9.33,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -2.26,
+          "delta_diffwave_db": -23.82,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 10.15,
+          "sdr_dsp_db": -0.47,
+          "sdr_diffwave_db": -17.02,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -3.44,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -0.47,
+          "delta_diffwave_db": -17.02,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        }
+      ]
+    },
+    {
+      "track": "We Fell From The Sky - Not You",
+      "gaps": [
+        {
+          "pos_s": 9.75,
+          "sdr_dsp_db": -0.15,
+          "sdr_diffwave_db": -1.27,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.07,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -0.15,
+          "delta_diffwave_db": -1.27,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 10.35,
+          "sdr_dsp_db": -4.08,
+          "sdr_diffwave_db": -1.49,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.03,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.08,
+          "delta_diffwave_db": -1.49,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 10.65,
+          "sdr_dsp_db": -4.32,
+          "sdr_diffwave_db": -1.44,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.0,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -4.32,
+          "delta_diffwave_db": -1.44,
+          "dsp_s": 0.34,
+          "diffwave_s": 0.08
+        },
+        {
+          "pos_s": 10.75,
+          "sdr_dsp_db": -5.1,
+          "sdr_diffwave_db": -1.79,
+          "sdr_silence_db": 0.0,
+          "sdr_cqtdiff_db": -0.05,
+          "sdr_consistency_db": null,
+          "sdr_dac_db": null,
+          "sdr_gacela_db": null,
+          "delta_dsp_db": -5.1,
+          "delta_diffwave_db": -1.79,
+          "dsp_s": 0.33,
+          "diffwave_s": 0.08
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "audio_ldm2_zero_shot": "entfällt — plugins/audiolm2_plugin.py ist ein Dateisystem-Artefakt (listdir ohne stat)",
+    "dsp_mean_delta_vs_silence_db": -4.5217979364769345,
+    "dsp_min_delta_vs_silence_db": -11.063473864164672,
+    "dsp_better_than_silence_always": false,
+    "n_gaps": 26,
+    "n_diffwave": 26,
+    "diffwave_mean_delta_vs_silence_db": -7.546986341883951,
+    "diffwave_min_delta_vs_silence_db": -33.73049329682204,
+    "diffwave_better_than_silence_always": false,
+    "diffwave_minus_dsp_mean_db": -3.0251884054070164
+  }
+}

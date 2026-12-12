@@ -1,0 +1,284 @@
+{
+  "seed": 42,
+  "gap_ms": 300.0,
+  "witness_cos_min": 0.92,
+  "tracks": [
+    {
+      "track": "BKS - Bulldozer",
+      "gaps": [
+        {
+          "pos_s": 0.55,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.02,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.02,
+          "witness_cos": 0.96
+        },
+        {
+          "pos_s": 5.55,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": 0.01,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": 0.01,
+          "witness_cos": 0.8282
+        },
+        {
+          "pos_s": 9.55,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.04,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.04,
+          "witness_cos": 0.9647
+        },
+        {
+          "pos_s": 10.15,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.02,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.02,
+          "witness_cos": 0.978
+        }
+      ]
+    },
+    {
+      "track": "Lyndsey Ollard - Catching Up",
+      "gaps": [
+        {
+          "pos_s": 1.25,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.13,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.13,
+          "witness_cos": 0.8105
+        },
+        {
+          "pos_s": 3.75,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -6.16,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -6.16,
+          "witness_cos": 0.9808
+        },
+        {
+          "pos_s": 8.25,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.5,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.5,
+          "witness_cos": 0.806
+        },
+        {
+          "pos_s": 9.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.4,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.4,
+          "witness_cos": 0.915
+        },
+        {
+          "pos_s": 10.95,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -3.85,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -3.85,
+          "witness_cos": 0.8559
+        }
+      ]
+    },
+    {
+      "track": "Raft Monk - Tiring",
+      "gaps": [
+        {
+          "pos_s": 3.25,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.0,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.0,
+          "witness_cos": 0.9474
+        },
+        {
+          "pos_s": 6.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.05,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.05,
+          "witness_cos": 0.928
+        },
+        {
+          "pos_s": 8.25,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": 0.09,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": 0.09,
+          "witness_cos": 0.9182
+        },
+        {
+          "pos_s": 9.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": 0.0,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": 0.0,
+          "witness_cos": 0.9186
+        },
+        {
+          "pos_s": 11.65,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.06,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.06,
+          "witness_cos": 0.9292
+        }
+      ]
+    },
+    {
+      "track": "Signe Jakobsen - What Have You Done To Me",
+      "gaps": [
+        {
+          "pos_s": 1.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.04,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.04,
+          "witness_cos": 0.9135
+        },
+        {
+          "pos_s": 5.05,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": 0.06,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": 0.06,
+          "witness_cos": 0.9604
+        },
+        {
+          "pos_s": 7.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.12,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.12,
+          "witness_cos": 0.8785
+        },
+        {
+          "pos_s": 8.55,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": 0.0,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": 0.0,
+          "witness_cos": 0.9462
+        }
+      ]
+    },
+    {
+      "track": "The Long Wait - Dark Horses",
+      "gaps": [
+        {
+          "pos_s": 5.05,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -14.54,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -14.54,
+          "witness_cos": 0.5266
+        },
+        {
+          "pos_s": 7.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -17.4,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -17.4,
+          "witness_cos": 0.7459
+        },
+        {
+          "pos_s": 9.55,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -9.33,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -9.33,
+          "witness_cos": 0.8424
+        },
+        {
+          "pos_s": 10.15,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -3.44,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -3.44,
+          "witness_cos": 0.966
+        }
+      ]
+    },
+    {
+      "track": "We Fell From The Sky - Not You",
+      "gaps": [
+        {
+          "pos_s": 9.75,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.07,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.07,
+          "witness_cos": 0.9562
+        },
+        {
+          "pos_s": 10.35,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.03,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.03,
+          "witness_cos": 0.9491
+        },
+        {
+          "pos_s": 10.65,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.0,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.0,
+          "witness_cos": 0.9572
+        },
+        {
+          "pos_s": 10.75,
+          "arm": "cqtdiff",
+          "bit_identical": true,
+          "sdr_fill_db": -0.05,
+          "sdr_silence_db": 0.0,
+          "delta_vs_silence_db": -0.05,
+          "witness_cos": 0.8847
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "n_gaps": 26,
+    "mean_delta_vs_silence_db": -2.157846477994837,
+    "min_delta_vs_silence_db": -17.399264136393864,
+    "delta_ge_0_per_segment": false,
+    "witness_cos_min_measured": 0.526585858962667,
+    "witness_cos_ge_0_92": false,
+    "determinism_bit_identical": true,
+    "arms_used": {
+      "cqtdiff": 26
+    },
+    "verdict": "S4-NICHT-BESTANDEN"
+  }
+}

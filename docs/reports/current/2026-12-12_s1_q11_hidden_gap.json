@@ -1,8 +1,8 @@
 {
   "schema": "aurik.short_gap_probe/3",
   "build": {
-    "commit": "a8182d6bad3cf7471a3b95cd43d868654c06beba",
-    "dirty": true
+    "commit": "d2d360d56c6dfb21f277d173010fc948630d8fe4",
+    "dirty": false
   },
   "version": "10.15.0",
   "burg_order": 64,
@@ -31,7 +31,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -0.24577983504287262,
       "burg_high_order_db": 1.7169891872638334,
-      "janssen_seconds": 1.01093609794043
+      "janssen_seconds": 1.0135751420166343
     },
     {
       "track": "BKS - Bulldozer",
@@ -45,7 +45,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 0.21761464745194442,
       "burg_high_order_db": 1.2562048816448732,
-      "janssen_seconds": 3.539179272018373
+      "janssen_seconds": 3.468630642979406
     },
     {
       "track": "BKS - Bulldozer",
@@ -59,7 +59,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -0.9710731186595427,
       "burg_high_order_db": 0.36898611740321335,
-      "janssen_seconds": 31.710577929974534
+      "janssen_seconds": 31.76783531892579
     },
     {
       "track": "BKS - Bulldozer",
@@ -73,7 +73,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -0.8712417831687671,
       "burg_high_order_db": 0.0743082741229253,
-      "janssen_seconds": 101.9543773549376
+      "janssen_seconds": 101.57455559400842
     },
     {
       "track": "BKS - Bulldozer",
@@ -115,7 +115,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 21.226630521818226,
       "burg_high_order_db": 17.48381108599801,
-      "janssen_seconds": 0.996099145966582
+      "janssen_seconds": 1.00331143301446
     },
     {
       "track": "Lyndsey Ollard - Catching Up",
@@ -129,7 +129,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 12.852883503517685,
       "burg_high_order_db": 11.206103912162263,
-      "janssen_seconds": 3.5186157489661127
+      "janssen_seconds": 3.5309521390590817
     },
     {
       "track": "Lyndsey Ollard - Catching Up",
@@ -143,7 +143,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 6.494734083994858,
       "burg_high_order_db": 5.088548411240686,
-      "janssen_seconds": 31.838447549031116
+      "janssen_seconds": 31.78803938999772
     },
     {
       "track": "Lyndsey Ollard - Catching Up",
@@ -157,7 +157,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 3.333185391281005,
       "burg_high_order_db": 1.0298758657962912,
-      "janssen_seconds": 101.84914081695024
+      "janssen_seconds": 101.86154382803943
     },
     {
       "track": "Lyndsey Ollard - Catching Up",
@@ -199,7 +199,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 4.9164414404864365,
       "burg_high_order_db": 4.705560455579469,
-      "janssen_seconds": 1.0323601990239695
+      "janssen_seconds": 1.0081827869871631
     },
     {
       "track": "Raft Monk - Tiring",
@@ -213,7 +213,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 2.5185432541445882,
       "burg_high_order_db": 2.736972666188082,
-      "janssen_seconds": 3.5597876160172746
+      "janssen_seconds": 3.5174494709353894
     },
     {
       "track": "Raft Monk - Tiring",
@@ -227,7 +227,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 3.7782663674507235,
       "burg_high_order_db": 2.333024164647731,
-      "janssen_seconds": 32.14396828401368
+      "janssen_seconds": 31.78321213205345
     },
     {
       "track": "Raft Monk - Tiring",
@@ -241,7 +241,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 1.6104611846926633,
       "burg_high_order_db": 1.2682679276006823,
-      "janssen_seconds": 101.9328141650185
+      "janssen_seconds": 101.72511202399619
     },
     {
       "track": "Raft Monk - Tiring",
@@ -283,7 +283,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 10.828762901839754,
       "burg_high_order_db": 9.408986314569043,
-      "janssen_seconds": 0.9967868350213394
+      "janssen_seconds": 1.007213857024908
     },
     {
       "track": "Signe Jakobsen - What Have You Done To Me",
@@ -297,7 +297,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 9.30244043787406,
       "burg_high_order_db": 7.508999961160257,
-      "janssen_seconds": 3.51743146404624
+      "janssen_seconds": 3.5255829480011016
     },
     {
       "track": "Signe Jakobsen - What Have You Done To Me",
@@ -311,7 +311,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 4.4248249761519425,
       "burg_high_order_db": 5.692677048564239,
-      "janssen_seconds": 31.557082387036644
+      "janssen_seconds": 31.972105136024766
     },
     {
       "track": "Signe Jakobsen - What Have You Done To Me",
@@ -325,7 +325,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 0.43682296983985236,
       "burg_high_order_db": 0.19336191151802654,
-      "janssen_seconds": 101.9755290709436
+      "janssen_seconds": 102.23629770800471
     },
     {
       "track": "Signe Jakobsen - What Have You Done To Me",
@@ -367,7 +367,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 0.5698357959900747,
       "burg_high_order_db": 7.761856954615633,
-      "janssen_seconds": 0.9997503330232576
+      "janssen_seconds": 1.0169650840107352
     },
     {
       "track": "The Long Wait - Dark Horses",
@@ -381,7 +381,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -0.8882366487438648,
       "burg_high_order_db": 1.262220033564222,
-      "janssen_seconds": 3.5001274310052395
+      "janssen_seconds": 3.492303119972348
     },
     {
       "track": "The Long Wait - Dark Horses",
@@ -395,7 +395,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -1.5800664979094856,
       "burg_high_order_db": -0.2954874799429357,
-      "janssen_seconds": 31.86873690900393
+      "janssen_seconds": 31.820398839074187
     },
     {
       "track": "The Long Wait - Dark Horses",
@@ -409,7 +409,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 1.2731698401798863,
       "burg_high_order_db": 0.6806843939580997,
-      "janssen_seconds": 101.84099415398668
+      "janssen_seconds": 102.1261683809571
     },
     {
       "track": "The Long Wait - Dark Horses",
@@ -451,7 +451,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 1.808967022242232,
       "burg_high_order_db": 3.93801901195306,
-      "janssen_seconds": 1.0176093169720843
+      "janssen_seconds": 0.9998511209851131
     },
     {
       "track": "We Fell From The Sky - Not You",
@@ -465,7 +465,7 @@
       "flow_control_max": 0.0,
       "janssen_db": 3.394850014119867,
       "burg_high_order_db": 0.24880358405493397,
-      "janssen_seconds": 3.4905629699351266
+      "janssen_seconds": 3.5450918149435893
     },
     {
       "track": "We Fell From The Sky - Not You",
@@ -479,7 +479,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -1.9834431679757392,
       "burg_high_order_db": 0.19445517902804466,
-      "janssen_seconds": 31.72344473900739
+      "janssen_seconds": 31.796636146027595
     },
     {
       "track": "We Fell From The Sky - Not You",
@@ -493,7 +493,7 @@
       "flow_control_max": 0.0,
       "janssen_db": -0.23996352091948517,
       "burg_high_order_db": 0.3487999003484049,
-      "janssen_seconds": 101.80144891189411
+      "janssen_seconds": 101.7939109429717
     },
     {
       "track": "We Fell From The Sky - Not You",

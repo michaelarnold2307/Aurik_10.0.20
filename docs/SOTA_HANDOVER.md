@@ -88,7 +88,13 @@ trägt einen separaten Cent-Zeugen. Historische Träger-Schwellen bleiben
 unverändert, echte Trägerpaare, Polyphonie und Vibrato sind noch zu
 qualifizieren. Kandidatenstatus im Register nach Messbelegen korrigiert:
 TF-GridNet, WF4 und andere gescheiterte Varianten sind nicht bloß
-„freigabewartend“. Der 10-Titel-Volltitellauf bleibt der vereinbarte
+„freigabewartend“. **D-K3-173 geschlossen 2026-12-12:** S1/Q11/S4 auf
+verdeckten Lücken mit Identitätszeugen neu gemessen (dirty: false,
+`2026-12-12_gesangsluecken_neumessung_s1_q11_s4.md`): Q11 — Janssen 8–80 ms
+einziger Arm mit Vorteil (+6,5/+4,6/+1,7/+0,9 dB, bleibt `production_enabled:
+false`); S1 — DiffWave-Zero-Shot −3,0 dB unter DSP-Messlatte; S4 —
+`NICHT-BESTANDEN` (min Δ −17,4 dB, Witness-Cos 0,53 < 0,92, deterministisch ✓).
+Kein Flip, keine Aktivierung. Der 10-Titel-Volltitellauf bleibt der vereinbarte
 letzte Schritt im eigenen Rechenfenster.
 [Belege und offene Freigaben](reports/spec_evidence/2026-12-12_sota_literatur_audit.md).
 
