@@ -15,21 +15,25 @@
 ## Teil 1 — 65 DefectTypes: Abdeckungs- und Reparaturbelege
 
 ### 1.1 Enum-Wahrheit
+
 - `backend/core/defect_scanner.py:171` — `class DefectType(Enum)`: **62 kanonische Typen + 3 Aliasse** (HISS→HIGH_FREQ_NOISE, DISTORTION→COMPRESSION_ARTIFACTS, DROPOUT→DROPOUTS; alias-Markierung im Enum) = **65 Mitglieder**. „65 DefectTypes" ist damit korrekt.
 - **Doku-Drift (Befund):** Modul-Docstring sagt „62 Defekttypen", Klassen-Docstring sagt „54 Defekttypen" (`defect_scanner.py` Kopfzeilen bzw. :171) — beide stale. `scripts/defect_coverage_check.py:88-120` prüft dokumentierte Zählwerte nur für eine hartkodierte Doku-Liste; die Docstrings sind nicht erfasst.
 
 ### 1.2 Abdeckungs-Gate (was tatsächlich enforced wird)
+
 - `scripts/defect_coverage_check.py:120-157` prüft fail-closed: (1) jeder Enum-Typ hat einen Harness-CASE in `scripts/defect_evidence_harness.py`, (2) jeder Typ hat einen `PhaseAssignment` im `defect_phase_mapper` (nur Dict-Key-Präsenz), (3) Doku-Zählwerte == Code.
 - Verkabelt: `.pre-commit-config.yaml:543-546` (`aurik-defect-coverage`, fail-closed).
 - **Statisch verifiziert 65/65:** Harness-Fälle für alle 65 (u. a. `defect_evidence_harness.py:876` HISS, `:882` MODULATION_NOISE, `:1203` TAPE_HEAD_CLOG, `:1335` DISTORTION, `:1341` DROPOUT); Phase-Mapper-Einträge für alle 65 (`defect_phase_mapper.py`).
 - **Gate-Lücke (Befund):** Es wird **nicht** geprüft, ob das zugewiesene Phasen-Modul existiert, ob es einen Reparatur-Test gibt oder ob die Reparatur messbar wirkt. „Abgedeckt" heißt derzeit nur: Detektion erwartbar + Routing vorhanden.
 
 ### 1.3 Reparatur-Evidenz je Stufe
+
 - **Stufe A (alle 65):** Detektions-Harness-Fall + PhaseAssignment ✓ (maschinell erzwungen).
 - **Stufe B (fast alle):** Zielphasen-Modul existiert + hat einen Unit-Test — 71+ `tests/unit/test_phase_*.py`. **Aber** `tests/unit/test_new_defect_types_12.py:303-361` prüft für Phasen 59–64 nur **Importierbarkeit + Interface-Konformität** — kein Reparatur-Assert.
 - **Stufe C (nur Teilmenge):** quantitative Wirkungs-Messung: `scripts/measure_all_defects.py` (12 Defekt-Familien) + Modus-B-Modul-Audit (6 Titel, 52 Phasen, D-K3-110).
 
 ### 1.4 „Nur geclaimt" — Typen ohne Wirkungs-Beleg
+
 - **Register-Selbstbefund D-K3-110 (`SOTA_DEFICIT_REGISTER.md:166`):** 16 Phasen exakt 0.000 Delta auf dem 6-Titel-Korpus — u. a. `phase_57_print_through_reduction` (PRINT_THROUGH), `phase_61_groove_echo_cancellation` (GROOVE_ECHO), `phase_25_azimuth_correction` (AZIMUTH_ERROR), `phase_65_vocal_naturalness_restoration` (VOCAL_HARSHNESS), `phase_02_hum_removal` (HUM), `phase_07_declipper` (CLIPPING), `phase_05_rumble_filter` (LOW_FREQ_RUMBLE), `phase_14_phase_correction` (PHASE_ISSUES/PHASE_ROTATION). Einschränkung: korpusbedingter Befund, kein Universalbeweis der Wirkungslosigkeit.
 - **INTERMODULATION_DISTORTION:** D-K3-150 (`SOTA_DEFICIT_REGISTER.md:402`) offen — reale Reparaturwirkung von phase_63 unbewiesen, trotz `test_phase_63_intermodulation_reduction.py`.
 - **Übrige ~45 Typen:** Reparaturbeleg nur strukturell (Modul + Unit-Test), kein quantitativer Delta-Nachweis.
@@ -42,18 +46,22 @@
 ## Teil 2 — Modellbehauptungen (Registry ↔ models/ ↔ Lade-Stellen)
 
 ### 2.1 Kopfzahlen und Drift
+
 - `.github/ML_MODEL_DOMAIN_REGISTRY.md:25-35`: **62 Verzeichnisse** — 38 Musik (≈61 %), 4 gemischt, 11 Sprache, 8 audio-allgemein, 1 unüberwacht. Kuratiertes Produktions-Manifest (`:40-46`): **32** Modelle — 22 Musik, 3 Sprache, 5 audio-allgemein, 2 bewusst unbelegbar (bigvgan, hifi_gan).
 - **Befund (Low):** `AGENTS.md` §3 behauptet „61 Verzeichnisse … 37 musik-trainiert (≈61 %), nur 11 sprach-trainiert" — Drift zur Registry (62/38). AGENTS.md nachziehen.
 - **Befund (Info):** `.github/ML_ARTIFACT_FINGERPRINTS.md` nennt 95 Verzeichnisse/495 Artefakte/60 GB (inkl. Archive) — anderer Scope als die 62 Domänen-Einträge.
 
 ### 2.2 Worktree-Bestand vs. Registry
+
 - `models/` im Worktree: **26 Verzeichnisse** + `defect_crnn.pt` + `manifest.json`. Ursache: `.gitignore:35-37` — `/models/*` ist ignoriert; die 60-GB-Artefakte existieren nur auf der Produktionsmaschine.
 - **Konsequenz:** Fingerabdruck-Abdeckung „am Artefakt gemessen" ist aus einem frischen Clone **nicht reproduzierbar**. Verifikation nur via `scripts/model_artifact_probe.py` auf der Maschine möglich.
 
 ### 2.3 Lade-Stellen (statisch verifiziert für vorhandene Modelle)
+
 Produktions-Verdrahtung vorhanden u. a. für: fcpe/rmvpe/crepe (Pitch), banquet/bs_roformer (Separation), aspade (Deklipper), demucs/scnet_4stems, muq_mulan, whisper — via `backend/gpu_model_registry.py`, `gpu_model_registry.json`, `backend/core/dsp/sota_vocal_separator.py`, `aspade_declipper.py`. Domain-Zuordnungen plausibel und mit Code-Wiring hinterlegt.
 
 ### 2.4 Behauptungen ohne Beleg / offene Punkte
+
 - **FCPE (`ML_MODEL_DOMAIN_REGISTRY.md:85`):** „Musik/Vokal-Pitch → Pitch (Wow/Flutter)" — FCPE ist laut Paper-Design für **monophones** Audio ausgelegt; Einsatz auf Vollmischung ist nicht belegt. Offene Frage.
 - **BigVGAN (`:145`):** aktiver Pfad = Basis-ONNX; **F3-Finetune nicht verdrahtet** (Budget-Sperre 13,2× RT) trotz `BIGVGAN_V2_HR_ACTIVATED = True` — D-K0-2.
 - **Vocoder-Domänen bigvgan/hifi_gan:** bewusst „unbelegbar" (`:43-44`) — ehrlich dokumentiert, aber beide liegen im aktiven Signalpfad → Risiko bleibt (dokumentiert).
