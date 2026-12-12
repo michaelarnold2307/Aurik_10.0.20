@@ -65,11 +65,12 @@ print(f"{config.material}, {config.era}: {config.defects} → {config.recommende
 ### §16.2.1 Zweck
 
 Verhindert AKTIV Hörmüdung durch automatische Korrektur des 2–5 kHz-Bereichs.
-Basiert auf ISO 532-B Zwicker Sharpness (vereinfacht).
+Basiert auf einem **Energie-Anteil-Proxy** des 2–5-kHz-Bands (keine Zwicker-
+Schärfe in acum, DIN 45692:2009; Details und Messfenster-Befund C7 in Spec 04 §4.11).
 
 ### §16.2.2 Algorithmus
 
-1. Berechne gewichtete Energie-Ratio im 2–5 kHz-Bereich (Bark-Gewichtung)
+1. Berechne gewichtete Energie-Ratio im 2–5 kHz-Bereich (lineare Frequenz-Gewichtung f/5 kHz; gemittelt über alle 8192-Sample-Frames des ganzen Titels, Befund C7 behoben)
 2. Wenn Sharpness > 12%: Berechne proportionale Dämpfung (max −3 dB)
 3. Wende sanften High-Shelf-Filter an (fc=2,5 kHz, Q=0,5)
 4. Validiere: Neue Sharpness < 9%

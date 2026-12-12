@@ -209,7 +209,12 @@ def main() -> int:
     try:
         manifest, rows = read_sweep_evidence(neuester)
         if manifest["aurik_version"] != AURIK_VERSION:
-            raise ValueError(f"Belegversion {manifest['aurik_version']} ist nicht {AURIK_VERSION}")
+            raise ValueError(
+                f"VERSION GEÄNDERT: Beleg stammt von {manifest['aurik_version']}, aktuell ist {AURIK_VERSION} "
+                "(D-K3-159: der Sweep-Beleg ist versionsgebunden, §G5 (copilot-instructions.md)). "
+                "Gegenmaßnahme: Neu-Sweep unter der neuen Version einplanen "
+                "(scripts/wohlklang_ordnungs_sweep.py) — der Beleg bleibt bis dahin offen, nie bestanden."
+            )
         if manifest["window_seconds"] != 0:
             raise ValueError("Fenster-Messung ersetzt keinen Ganz-Titel-Sweep")
         missing = set(manifest["titles"]) - rows.keys()

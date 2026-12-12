@@ -25,6 +25,22 @@ from forensics.medium_detector import (
 )
 
 
+def test_fingerprint_distinguishes_pitch_variation_from_envelope_modulation():
+    sr = 48000
+    t = np.arange(4 * sr) / sr
+    carrier = 0.4 * np.sin(2 * np.pi * 1000 * t)
+    am = carrier * (1 + 0.5 * np.sin(2 * np.pi * 2 * t))
+    fm = 0.4 * np.sin(2 * np.pi * 1000 * t - 2 * np.cos(2 * np.pi * 2 * t))
+    detector = MediumDetector()
+    fp_am = detector._compute_fingerprint(am, sr)
+    fp_fm = detector._compute_fingerprint(fm, sr)
+    assert fp_am.wow_flutter_index > fp_fm.wow_flutter_index
+    assert fp_am.pitch_variation_cents_rms is not None and fp_am.pitch_variation_cents_rms < 0.1
+    assert fp_fm.pitch_variation_cents_rms is not None and fp_fm.pitch_variation_cents_rms > 4.0
+    assert fp_fm.as_dict()["pitch_variation_cents_rms"] == fp_fm.pitch_variation_cents_rms
+    assert detector._compute_fingerprint(np.zeros(sr), sr).pitch_variation_cents_rms is None
+
+
 @pytest.mark.unit
 class TestMediumDetector:
     """Tests für MediumDetector-Klasse."""

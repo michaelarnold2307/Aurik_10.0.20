@@ -11,9 +11,21 @@
 
 ## §4.11 ComfortGuard (v10.0.0-Phantom)
 
-Psychoakustische Hörmüdungs-Prävention nach ISO 532-B (Zwicker Sharpness).
-High-Shelf-Filter (fc=2.5 kHz, Q=0.5, max −3 dB) wird automatisch nach
-JEDER Phase angewendet wenn die Sharpness im 2–5 kHz-Bereich >12% beträgt.
+Hörmüdungs-Prävention auf Basis eines **Energie-Anteil-Proxys** (nicht
+Zwicker-/Aures-Schärfe in acum — diese ist nach DIN 45692:2009 definiert, ISO 532
+enthält keine Schärfe). Der Proxy ist das bark-gewichtete Betragsspektrum-Verhältnis
+des 2–5-kHz-Bands zur Gesamtsumme; er misst den **Anteil** des Bands, nicht die
+spektrale Helligkeit (ein dunkles Signal mit Band-Konzentration kann höher liegen
+als weißes Rauschen: gemessen 0,119 vs. 0,087). High-Shelf-Filter (fc=2.5 kHz,
+Q=0.5, max −3 dB; wirkt auf **alle** Frequenzen oberhalb fc, nicht nur 2–5 kHz)
+wird nach JEDER Phase angewendet, wenn der Proxy >12% beträgt.
+**Messfenster (Befund C7, D-K3-169, behoben 2026-12-12):** Der Proxy mittelt das
+Betragsspektrum über **alle** 8192-Sample-Frames des ganzen Titels (§G2
+(copilot-instructions.md)); vorher las er nur die ersten 8192 Samples (≈0,17 s @ 48 kHz).
+Die Hörkalibrierung der Schwellen (12 %/9 %) am Ganzsignal bleibt Panel-Arbeit
+(`vorbelegung_hoerpanel_offen`).
+Der ComfortGuard ist ein Zeuge/Heuristik-Eingriff, kein
+Schärfe-Nachweis nach Zwicker/DIN 45692.
 
 Implementiert in `backend/core/comfort_guard.py`, integriert in
 `PhaseInterface._safe_process()`.
@@ -30,7 +42,7 @@ Referenz-Implementierung: `backend.core.dsp.bark_lufs_util.split_into_bark_bands
 
 ### §4.10.2 LUFS-Lautheitsmessung
 
-Dynamik-Entscheidungen MÜSSEN ITU-R BS.1770-4 LUFS verwenden.
+Dynamik-Entscheidungen MÜSSEN ITU-R BS.1770-5 (11/2023; BS.1770-4 ist laut ITU „Superseded“) LUFS verwenden.
 RMS ist als Lautheits-Proxy ab v10.101 VERBOTEN (§V36).
 
 Referenz: `backend.core.dsp.bark_lufs_util.measure_lufs_per_bark()`
@@ -52,7 +64,7 @@ Referenz: `backend.core.dsp.perceptual_gate.should_skip_phase()`
 
 ### §4.10.5 ISO-226-Hörschwelle
 
-Alle Pegel-Entscheidungen konsultieren ISO 226:2003 (§G105, §V38).
+Alle Pegel-Entscheidungen konsultieren ISO 226:2023 (Vorgänger ISO 226:2003; §G105, §V38).
 Die absolute Hörschwelle variiert um >40 dB über das Spektrum.
 
 ### §4.10.6 Zeitliche Maskierung
@@ -78,7 +90,7 @@ Attack/Release orientieren sich an ISO 11172-3: Pre-Masking 20ms, Post-Masking 1
 | **DDSP (Eigenimplementierung)** | Instrument-Resonanzmodellierung | Engel et al. (ICLR 2020) |
 | **ASA (Bregman)** | Common Onset, Common Fate | Bregman (1990) |
 | **Virtual Pitch** | Missing Fundamental → BassKraftMetric | Moore et al. (2006) |
-| **ISO 226:2003 Equal-Loudness** | BrillanzMetric/WaermeMetric-Gewichtung | ISO 226:2003 |
+| **ISO 226:2023 Equal-Loudness** | BrillanzMetric/WaermeMetric-Gewichtung | ISO 226:2023 (ersetzt 2003) |
 | **LUFS / ITU-R BS.1770-5** | Lautstärkenormalisierung (2023) | ITU-R BS.1770-5 |
 
 > **DDSP-Implementierung**: Aurik nutzt eine leichtgewichtige NumPy/SciPy-Eigenimplementierung (`dsp/ddsp_synth.py`) — **KEIN** Google-`ddsp`-PyPI-Paket (benötigt TensorFlow). Die Eigenimplementierung deckt additive Synthese + Rauschfilter vollständig ab und ist out-of-the-box ohne TF lauffähig.
@@ -94,10 +106,11 @@ Attack/Release orientieren sich an ISO 11172-3: Pre-Masking 20ms, Post-Masking 1
 
 ## §4.1b [RELEASE_MUST] Psychoakustische Lautheitsmessung nach ISO 532-1 (Zwicker/Fastl)
 
-**Warum LUFS nicht ausreicht**: LUFS (ITU-R BS.1770-5) verwendet K-Weighting (~A-Gewichtung +
-Hochregal +4 dB). K-Weighting detektiert Tieftonrumpeln (200–300 Hz) nicht als Lautheitszunahme,
-die das Gehör mit bis zu +6 Phon wahrnimmt (ISO 226:2003 Equal-Loudness-Contours). Ergebnis:
-Rumble-Filter-Phasen werden bei LUFS-Only-Check fälschlich als lautheitsneutral eingestuft.
+**Warum LUFS nicht ausreicht**: LUFS (ITU-R BS.1770-5) misst K-gewichtete
+Energie mit Gating. Das ersetzt weder pegelabhängige kritische-Band-Lautheit
+noch deren Zeitbewertung. K-Weighting ist nicht A-Weighting; auch 200–300-Hz-
+Anteile werden erfasst. Eine pauschale Blindheit für Rumpeln oder feste
+„+6 phon“ lässt sich daraus nicht ableiten.
 
 **MidPipeline-Guard nach subtraktiven Phasen mit großem Breitband-Impact**:
 
@@ -107,9 +120,14 @@ def compute_specific_loudness_zwicker(audio: np.ndarray, sr: int) -> float:
     """
     ISO 532-1 stationäre Methode (Zwicker/Fastl).
     Returns total loudness N in sone.
-    - Bark-Filterbank: 24 kritische Bänder (0–16 kHz)
-    - Fletcher-Munson-Kurven: ISO 226:2003 Tabelle
+    - Gemeinsamer Kern: zwicker_loudness, MoSQITo 1.2.1 / loudness_zwst
+    - Norm-Erregung und Flankenintegration im 0,1-Bark-Raster
     - Referenz: 1 sone = 40 phon bei 1 kHz
+    - Kalibrier-Annahme (§G6 (copilot-instructions.md)): Sinus mit Peak 1 = 100 dB SPL
+      (`zwicker_loudness.DB_SPL_FULL_SCALE`); PCM → Pa:
+      x * sqrt(2) * 20e-6 * 10**(100/20).
+      Nicht mit „PCM-RMS 1 = 100 dB SPL“ verwechseln.
+      Ohne akustisch kalibrierte Wiedergabe sind das angenommene, keine am Ohr gemessenen SPL.
     """
 ```
 
@@ -128,8 +146,24 @@ def compute_specific_loudness_zwicker(audio: np.ndarray, sr: int) -> float:
 
 - Modul: `backend/core/dsp/psychoacoustics.py` (**implementiert und aktiv** — `compute_specific_loudness_zwicker()`, `evaluate_mid_pipeline_loudness_delta()`)
 - Aufruf: `backend/core/unified_restorer_v3.py` — ZwickerGuard in `_profiled_phase_call` nach breitbandigen subtraktiven Phasen; Dry/Wet-Rescue: ΔN > 2.0 sone → `_rescue_wet` ∈ [0.35, 0.90]
-- Methode: Stationäre ISO 532-1 (not zeitvariant) — ausreichend für Pipeline-Check, Laufzeit ≤ 50 ms / 5-s-Fenster
-- Approximation: 24 Butterworth-Bandpass-Filter (Bark-Skala), nicht physikalische Cochlea-Simulation
+- Methode: stationäres Zwicker-Modell über das ganze übergebene Signal.
+  `compute_specific_loudness_zwicker_detailed` liefert 24 Mittelwerte des
+  0,1-Bark-Rasters; explizit angeforderte Analysefenster sind Proben, kein
+  Volltitelnachweis. Die alte Butterworth-/Phon-Summe ist ersetzt.
+- Zeitverläufe: `zwicker_loudness.compute_time_varying_loudness` verwendet
+  die MoSQITo-Bausteine mit kausaler, numerisch geprüfter Zeitrekurrenz; N5/N10 stammen aus dem
+  nativen 2-ms-Raster. `hop_ms` dünnt nur die Ausgabe aus. Die alten APIs
+  in `psychoacoustics` und `dynamic_loudness_model` verwenden denselben Kern.
+  Zusätzliche LTL-Glättung und binaurale Inhibition bleiben Projekt-Proxys,
+  keine ISO-532-3-Implementierung.
+  Der zirkuläre Startfehler von MoSQITo 1.2.1 (Titelende beeinflusste den
+  Anfang) ist korrigiert: der Zustandsstart ist Ruhe. Die NumBa- und
+  Python-Rekurrenz sind bit-identisch; gegen die Referenz ist der Kern
+  bei neutralisiertem zirkulärem Startfehler numerisch gepinnt.
+- Referenztests: 1-kHz-Töne mit 40/60/80 dB SPL ergeben
+  1,006/4,09/17,1 sone; digitale Stille 0. Diese Softwaretests sind keine
+  vollständige Normzertifizierung und keine Musik-Hörpanel-Kalibrierung.
+  Eine pauschale Laufzeitzusage von 50 ms gilt nicht mehr.
 
 **Rückwärtskompatibilität**: Ergänzt §2.45a (Gated-RMS-Guard) — LUFS-Check bleibt erhalten als Broadcast-Metrik.
 LUFS = Distribution-Standard; Sone = psychoakustische Lästigkeitsmetrik. Beide sind Pflicht.
@@ -749,7 +783,7 @@ audio_out = pghi_reconstruct_from_stft(Zxx, n_samples=len(audio_in))
 ### [RELEASE_MUST] Dithering (24→16 bit Export)
 
 ```text
-PRIMÄR: POW-r Typ 3 (Wannamaker et al. 1992) — ~+6 dB effektiver SNR
+PRIMÄR: TPDF in Fehlerrückführung (NTF 8. Ordnung, ATH-gewichtet) — 2–5 kHz −16,9 dB gegenüber TPDF (gemessen)
 FALLBACK: TPDF-Dithering (±1 LSB)
 VERBOTEN: Truncation ohne Dithering
 ```
@@ -1205,10 +1239,10 @@ FCPE (Tier-0, primär) → RMVPE (Tier-1, Fallback) → PESTO (Tier-2) → pYIN 
 - Moliner & Välimäki (ICASSP 2023): CQTdiff+ — _Solving Audio Inverse Problems with a Diffusion Model_
 - Lu et al. (2023): BS-RoFormer — _Music Source Separation with Band-Split RoPE Transformer_
 - Siuzdak (2023): Vocos — _Resynthesizing Speech and Music with Neural Vocoders_
-- Wannamaker et al. (1992): POW-r — _A Theory of Nonsubtractive Dither_
+- Lipshitz, Wannamaker & Vanderkooy (JAES 40(5), 1992): _Quantization and Dither: A Theoretical Survey_; Wannamaker, Lipshitz, Vanderkooy & Wright (IEEE TSP 48(2), 2000): _A Theory of Nonsubtractive Dither_ (POW-r ist proprietär, nicht implementiert)
 - Lipman et al. (2023): _Flow Matching for Generative Modeling_
 - Radford et al. (2022): Whisper — _Robust Speech Recognition via Large-Scale Weak Supervision_
-- ISO 226:2003: _Acoustics — Normal Equal-Loudness-Level Contours_
+- ISO 226:2023 (ersetzt ISO 226:2003): _Acoustics — Normal equal-loudness-level contours_
 - ITU-R BS.1770-5 (2023): _Algorithms to measure audio programme loudness_
 - Záviška et al. (2021): _A Proper Version of Synthesis-based Sparse Audio Declipper_ — EUSIPCO 2021
 - Blauert (1997): _Spatial Hearing — The Psychophysics of Human Sound Localization_ — MIT Press

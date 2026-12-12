@@ -8,6 +8,11 @@ der optimalen Kombination — und setze sie um.“
 
 ## Begründung
 
+**Historischer Beleg, durch das Re-Audit präzisiert:** 31 Urteile waren nicht
+31 Schaden-Restaurierung-Paare. Nur 16 waren direkte Paare (15 für den Schaden);
+der unten genannte p-Wert gehört zur vermischten Klasse. Die 8-ms-Regel ist
+ersetzt, siehe [Evidenz und neue R-3-Begründung](2026-12-12_sota_literatur_audit.md).
+
 Hör-Befund der balancierten Preference-Sitzung (6a312f03eb48, Anker 8/8 gültig):
 **24× Schaden, 7× Restaurierung** (p=0,003) — die Pipeline verschlechtert Proben
 hörbar statt sie zu verbessern. Die moderne Literatur (RESTORE, SimDPS, MiDiff,

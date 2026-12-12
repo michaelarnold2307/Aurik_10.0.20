@@ -1,0 +1,237 @@
+{
+  "schema": "aurik.notfall_inventar/1",
+  "datum": "2026-12-12",
+  "regel": "R23",
+  "unmarkiert": 57,
+  "hinweis": "Ratchet (D-K3-152): Zahl darf nur sinken; Baseline am 2026-12-12 aus dem Ist-Inventar neu aufgebaut (Datei war nie committet).",
+  "stellen": [
+    {
+      "datei": "Aurik10/ui/ml_refinement_thread.py",
+      "zeile": 149
+    },
+    {
+      "datei": "Aurik10/ui/modern_window.py",
+      "zeile": 12951
+    },
+    {
+      "datei": "Aurik10/ui/modern_window.py",
+      "zeile": 16587
+    },
+    {
+      "datei": "Aurik10/ui/modern_window.py",
+      "zeile": 20115
+    },
+    {
+      "datei": "backend/api/bridge_infrastructure.py",
+      "zeile": 208
+    },
+    {
+      "datei": "backend/api/bridge_infrastructure.py",
+      "zeile": 216
+    },
+    {
+      "datei": "backend/core/crash_reporter.py",
+      "zeile": 56
+    },
+    {
+      "datei": "backend/core/dsp/sota_vocal_model_router.py",
+      "zeile": 250
+    },
+    {
+      "datei": "backend/core/dsp/sota_vocal_model_router.py",
+      "zeile": 293
+    },
+    {
+      "datei": "backend/core/dsp/sota_vocal_model_router.py",
+      "zeile": 300
+    },
+    {
+      "datei": "backend/core/hybrid/hybrid_dereverb.py",
+      "zeile": 293
+    },
+    {
+      "datei": "backend/core/hybrid/hybrid_dereverb.py",
+      "zeile": 310
+    },
+    {
+      "datei": "backend/core/hybrid/hybrid_ml_denoiser.py",
+      "zeile": 486
+    },
+    {
+      "datei": "backend/core/hybrid/hybrid_ml_denoiser.py",
+      "zeile": 508
+    },
+    {
+      "datei": "backend/core/hybrid/hybrid_nvsr.py",
+      "zeile": 135
+    },
+    {
+      "datei": "backend/core/hybrid/hybrid_nvsr.py",
+      "zeile": 150
+    },
+    {
+      "datei": "backend/core/model_chain_orchestrator.py",
+      "zeile": 34
+    },
+    {
+      "datei": "backend/core/phases/phase_03_denoise.py",
+      "zeile": 1143
+    },
+    {
+      "datei": "backend/core/phases/phase_06_frequency_restoration.py",
+      "zeile": 1445
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 528
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 539
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 572
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 573
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 886
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 1004
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 1982
+    },
+    {
+      "datei": "backend/core/phases/phase_23_spectral_repair.py",
+      "zeile": 2230
+    },
+    {
+      "datei": "backend/core/phases/phase_24_dropout_repair.py",
+      "zeile": 468
+    },
+    {
+      "datei": "backend/core/phases/phase_24_dropout_repair.py",
+      "zeile": 483
+    },
+    {
+      "datei": "backend/core/phases/phase_42_vocal_enhancement.py",
+      "zeile": 1431
+    },
+    {
+      "datei": "backend/core/pipeline_health_check.py",
+      "zeile": 170
+    },
+    {
+      "datei": "backend/core/plugin_lifecycle_manager.py",
+      "zeile": 633
+    },
+    {
+      "datei": "backend/core/plugin_lifecycle_manager.py",
+      "zeile": 639
+    },
+    {
+      "datei": "backend/core/plugin_lifecycle_manager.py",
+      "zeile": 647
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 8250
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 8798
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 8813
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 14515
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 14517
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 38863
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 38879
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 39525
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 39535
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 42248
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 42266
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 42267
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 42317
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 42340
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 44906
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 44917
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 44958
+    },
+    {
+      "datei": "backend/core/unified_restorer_v3.py",
+      "zeile": 44976
+    },
+    {
+      "datei": "plugins/bs_roformer_plugin.py",
+      "zeile": 509
+    },
+    {
+      "datei": "plugins/bs_roformer_plugin.py",
+      "zeile": 602
+    },
+    {
+      "datei": "plugins/resemble_enhance_plugin.py",
+      "zeile": 90
+    },
+    {
+      "datei": "plugins/sgmse_plugin.py",
+      "zeile": 464
+    },
+    {
+      "datei": "plugins/wpe_plugin.py",
+      "zeile": 85
+    }
+  ]
+}

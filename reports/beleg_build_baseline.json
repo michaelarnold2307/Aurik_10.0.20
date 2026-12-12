@@ -1,0 +1,6 @@
+{
+  "schema": "aurik.beleg_build_inventar/1",
+  "datum": "2026-12-12",
+  "ohne_build": 257,
+  "hinweis": "Ratchet (D-K3-153/N8): Historische Belege tragen keinen nachträglich erfundenen build-Block; Zahl darf nur sinken, neue Belege nutzen beleg_meta(schema=…)."
+}

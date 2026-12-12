@@ -133,7 +133,7 @@ RULES: dict[str, WeaknessRule] = {
         spec_ref="§V5 (copilot-instructions.md)",
         title="Integer-Konversion ohne Dither (bit_depth < 32)",
         recommendation=(
-            "POW-r Type 3 (primär) oder TPDF (Fallback) vor der Konversion anwenden; "
+            "noise-geformten TPDF-Dither (primär) oder TPDF (Fallback) vor der Konversion anwenden; "
             "kein nacktes astype(np.int16). (§V5 (copilot-instructions.md) Truncation-ohne-Dither-Verbot)"
         ),
     ),

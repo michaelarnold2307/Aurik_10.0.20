@@ -45,6 +45,16 @@ feste Track-Auswahl über Seed 42, keine Zeit-/Zufallsentscheidung in der Logik.
 
 Kein Deploy, kein Flag-Flip: ein bestandenes Gate ist die Voraussetzung für
 das §4-Verfahren, nicht dessen Ersatz.
+
+Perzeptive Schranke + Volltitel-Arm (Zielformel-Verdrahtungs-Vertrag 2026-12-08, D-K3-155/D-K3-161):
+die objektiven Messungen oben sind Zeugen, nie Entscheider. Die Annahme verlangt
+zusätzlich (a) einen gültigen Blind-Paar-Hörbefund inkl. Gegenprobe (``--hoerbeleg``,
+``scripts/perzeptive_schranke.py::pruefe_hoerbeleg``, Kanal ``bigvgan_d3``) und (b) die
+Volltitel-gepaarte Messung (``--volltitel-paare`` JSONL ``{titel, schaden, clean}``,
+``pruefe_volltitel``: medianer musik_mos-Gewinn ≥ JND UND Clean-Never-worsen auf
+GANZEN Titeln). ``volltitel_bestanden`` ist fail-closed False, solange keine
+Volltitel-Paare gemessen wurden — die bisherigen Segment-Messungen ersetzen die
+Volltitel-Messung nicht.
 """
 
 from __future__ import annotations
@@ -67,11 +77,13 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from scripts.perzeptive_schranke import pruefe_hoerbeleg, pruefe_volltitel
 from scripts.validate_hr_v1 import _af_proxy, _hnr_db
 
 logger = logging.getLogger("verify_bigvgan_d3_gate")
 
 SCHEMA = "aurik.bigvgan_d3_gate/1"
+KANAL = "bigvgan_d3"
 MUSDB_TEST = _ROOT / "data" / "musdb18hq" / "test"
 REPORT_DIR = _ROOT / "docs" / "reports" / "current"
 SR = 48000
@@ -432,6 +444,19 @@ def _gate_urteil(tracks: list[dict[str, Any]], variante: str) -> dict[str, Any]:
     }
 
 
+def _volltitel_lauf(audio: np.ndarray, sr: int, synth: Kandidat) -> np.ndarray:
+    """Echter HR-V1-Produktionsschritt auf einem GANZEN Titel (Volltitel-Arm, DRT-8)."""
+    import plugins.bigvgan_v2_plugin as bvg
+
+    original = bvg.synthesize_audio
+    bvg.synthesize_audio = synth  # type: ignore[assignment]
+    try:
+        ausgang, _meta = bvg.apply_hr_v1_additive(np.asarray(audio, dtype=np.float32), sr)
+    finally:
+        bvg.synthesize_audio = original  # type: ignore[assignment]
+    return np.asarray(ausgang, dtype=np.float32)
+
+
 def _zielpfad(ziel: Path, inhalt: str) -> Path:
     """Nie einen vorhandenen Beleg überschreiben (Lehre D-K3-85)."""
     if not ziel.exists():
@@ -458,6 +483,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument(
         "--out", default="", help="Report-Pfad (Default: docs/reports/current/<datum>_bigvgan_d3_gate.json)"
+    )
+    ap.add_argument(
+        "--hoerbeleg", default=None, help="aurik.hoerbeleg/1 (Kanal bigvgan_d3, inkl. Gegenprobe) — Pflicht"
+    )
+    ap.add_argument(
+        "--volltitel-paare", default=None, help="JSONL {titel, schaden, clean} (Ganz-Titel, DRT-8) — Pflicht"
     )
     args = ap.parse_args(argv)
 
@@ -531,9 +562,22 @@ def main(argv: list[str] | None = None) -> int:
         "f3_prod": _gate_urteil(ergebnis["tracks"], "f3_prod"),
         "f3_trainmel": _gate_urteil(ergebnis["tracks"], "f3_trainmel"),
     }
+    objektiv_gesamt = bool(ergebnis["gate"]["f3_prod"]["bestanden"] or ergebnis["gate"]["f3_trainmel"]["bestanden"])
+    perzeptiv_bestanden, perzeptiv_status = pruefe_hoerbeleg(Path(args.hoerbeleg) if args.hoerbeleg else None, KANAL)
+    volltitel_bestanden, volltitel_status = pruefe_volltitel(
+        Path(args.volltitel_paare) if args.volltitel_paare else None,
+        lambda audio, sr: _volltitel_lauf(audio, sr, f3_prod),
+    )
     ergebnis["gate"]["gesamt"] = {
-        "bestanden": bool(ergebnis["gate"]["f3_prod"]["bestanden"] or ergebnis["gate"]["f3_trainmel"]["bestanden"]),
-        "deploybar_heute": bool(ergebnis["gate"]["f3_prod"]["bestanden"]),
+        "objektiv_bestanden": objektiv_gesamt,
+        "perzeptiv_bestanden": perzeptiv_bestanden,
+        "perzeptiv_status": perzeptiv_status,
+        "volltitel_bestanden": volltitel_bestanden,
+        "volltitel_status": volltitel_status,
+        "bestanden": bool(objektiv_gesamt and perzeptiv_bestanden and volltitel_bestanden),
+        "deploybar_heute": bool(
+            ergebnis["gate"]["f3_prod"]["bestanden"] and perzeptiv_bestanden and volltitel_bestanden
+        ),
         "kandidat_mit_mel_adapter": bool(ergebnis["gate"]["f3_trainmel"]["bestanden"]),
     }
     ergebnis["rohdaten"] = {
@@ -559,6 +603,9 @@ def main(argv: list[str] | None = None) -> int:
             f"{label}: {'BESTANDEN' if g['bestanden'] else 'NICHT BESTANDEN'} "
             f"(Vorteil {g['vorteil_tracks']}/{len(ergebnis['tracks'])}, {g['grund']})"
         )
+    print(
+        f"perzeptiv: {perzeptiv_bestanden} [{perzeptiv_status}] | volltitel: {volltitel_bestanden} [{volltitel_status}]"
+    )
     print(f"Report: {ziel.relative_to(_ROOT)}")
     return 0 if ergebnis["gate"]["gesamt"]["bestanden"] else 1
 

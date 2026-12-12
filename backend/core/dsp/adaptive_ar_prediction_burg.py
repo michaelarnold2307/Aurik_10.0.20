@@ -29,12 +29,17 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
-from scipy.signal import medfilt
+from scipy.linalg import convolution_matrix, lstsq
+from scipy.signal import fftconvolve, medfilt
 
 logger = logging.getLogger(__name__)
 
 _EPS = 1e-300
 _MAX_REFLECTION = 0.9999  # Stabilitätsgrenze |k| < 1
+JANSSEN_ORDER = 2048
+JANSSEN_CONTEXT = 4096
+JANSSEN_ITERATIONS = 10
+_JANSSEN_CONVERGENCE = 1e-6
 
 
 @dataclass(frozen=True)
@@ -85,8 +90,7 @@ def burg_ar_coefficients(x: Any, order: int) -> np.ndarray:
             break
         k = float(np.clip(num / den, -_MAX_REFLECTION, _MAX_REFLECTION))
         a_prev = a.copy()
-        for j in range(1, m):
-            a[j] = a_prev[j] + k * a_prev[m - j]
+        a[1:m] = a_prev[1:m] + k * a_prev[m - 1 : 0 : -1]
         a[m] = k
         # Fehler-Rekursion (Proakis): e_f^m = e_f^{m-1} + k*e_b^{m-1},
         # e_b^m = e_b^{m-1} + k*e_f^{m-1}; Arrays schrumpfen um je 1.
@@ -188,6 +192,63 @@ def ar_fill_gap(
         edge_right = sig[end] if end < sig.size else edge_left
         out[start:end] = np.linspace(edge_left, edge_right, length)
     return np.asarray(out)  # type: ignore[no-any-return]
+
+
+def janssen_fill_gap(
+    x: np.ndarray,
+    start: int,
+    end: int,
+    order: int = JANSSEN_ORDER,
+    ctx: int = JANSSEN_CONTEXT,
+    iterations: int = JANSSEN_ITERATIONS,
+) -> np.ndarray:
+    """Gap-wise Janssen mit gemeinsamem Burg-Modell und konsistentem Lückensolve.
+
+    Alterniert Modellschätzung und min ||a*x||² bei festgehaltenen Kontextsamples
+    (Mokrý/Rajmic, EUSIPCO 2025, arXiv:2403.04433). Die Lücke beginnt bei Null;
+    ihre Eingabewerte werden niemals als Kontext oder Initialisierung verwendet.
+    Kandidat für den Komponentenvergleich, keine automatische Phasen-Freigabe.
+    """
+    signal = np.asarray(x, dtype=np.float64)
+    if signal.ndim != 1 or not 0 <= start < end <= len(signal):
+        raise ValueError("Janssen erwartet Mono-Audio und eine gültige Lücke [start, end)")
+    if order < 1 or ctx < 1 or iterations < 1:
+        raise ValueError("Janssen-Ordnung, Kontext und Iterationen müssen positiv sein")
+    output: np.ndarray = signal.copy()
+    output[start:end] = 0.0
+    if not np.isfinite(output).all():
+        raise ValueError("Janssen-Kontext enthält nichtendliche Werte")
+    lo, hi = max(0, start - ctx), min(len(signal), end + ctx)
+    working = output[lo:hi].copy()
+    gap = slice(start - lo, end - lo)
+    if start - lo < 2 or hi - end < 2:
+        raise ValueError("Gap-wise Janssen braucht intakten Kontext auf beiden Seiten")
+    if not np.any(working):
+        return output
+    length = end - start
+    scale = max(float(np.linalg.norm(working)), float(np.finfo(np.float64).eps))
+    for _ in range(iterations):
+        coefficients = np.r_[1.0, burg_ar_coefficients(working, order)]
+        known = working.copy()
+        known[gap] = 0.0
+        residual = fftconvolve(known, coefficients, mode="full")
+        rhs = -residual[gap.start : gap.stop + len(coefficients) - 1]
+        # Normalgleichungen quadrieren die Kondition und zerstören tonale Lücken.
+        # Rangaufdeckendes QR löst die ursprüngliche Faltungsaufgabe direkt.
+        operator = convolution_matrix(coefficients, length, mode="full")
+        try:
+            candidate, _, _, _ = lstsq(operator, rhs, lapack_driver="gelsy")
+        except np.linalg.LinAlgError as exc:
+            logger.warning("Janssen-Lückensystem nicht lösbar: %s", exc)
+            raise
+        if not np.isfinite(candidate).all():
+            raise ValueError("Janssen-Lückensystem liefert nichtendliche Samples")
+        change = float(np.linalg.norm(candidate - working[gap]))
+        working[gap] = candidate
+        if change <= _JANSSEN_CONVERGENCE * scale:
+            break
+    output[start:end] = working[gap]
+    return output
 
 
 class AdaptiveARPredictionBurg:

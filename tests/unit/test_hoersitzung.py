@@ -615,3 +615,37 @@ def test_cli_los_ohne_hoerer_antworten_bricht_sauber_ab(
     assert hs.main(["los", "--proben", str(proben), "--sitzung", str(ziel), "--hoerer", "ich"]) == 0
     assert (ziel / "plan.json").is_file()
     assert not list((ziel / "ergebnis").glob("*.json"))  # abgebrochen ⇒ keine Auswertung
+
+
+def test_hoerbeleg_schreiber_gegenprobe_und_kanal(tmp_path: Path) -> None:
+    """D-K3-155/161: je Block ein aurik.hoerbeleg/1; ``<block>_gegenprobe`` wird beigelegt, sonst null."""
+
+    def _v(block: str, **kw: object) -> dict:
+        basis = {
+            "n_entscheidend": 8,
+            "siege_kandidat": 8,
+            "siege_bestand": 0,
+            "signifikant": True,
+            "richtung": "kandidat",
+            "gueltig": True,
+            "vollstaendig": True,
+            "simuliert": False,
+            "hoerer": ["h"],
+            "sitzung_id": "s",
+        }
+        basis.update(kw)
+        return basis
+
+    verdikte = {
+        "witness_clicks": _v("witness_clicks"),
+        "witness_clicks_gegenprobe": _v("witness_clicks_gegenprobe"),
+        "cantus": _v("cantus"),
+        "dereverb": _v("dereverb", simuliert=True),
+    }
+    namen = hs._schreibe_hoerbelege(verdikte, tmp_path)
+    assert sorted(namen) == ["hoerbeleg_cantus.json", "hoerbeleg_clicks.json", "hoerbeleg_dereverb.json"]
+    clicks = json.loads((tmp_path / "hoerbeleg_clicks.json").read_text(encoding="utf-8"))
+    assert clicks["schema"] == hs.SCHEMA_HOERBELEG and clicks["kanal"] == "clicks"
+    assert clicks["gegenprobe"]["richtung"] == "kandidat"
+    assert json.loads((tmp_path / "hoerbeleg_cantus.json").read_text(encoding="utf-8"))["gegenprobe"] is None
+    assert json.loads((tmp_path / "hoerbeleg_dereverb.json").read_text(encoding="utf-8"))["signifikant"] is False

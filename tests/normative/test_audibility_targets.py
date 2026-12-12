@@ -214,31 +214,35 @@ def test_temporal_masking_kippt_audible_konservativ():
 
 
 @pytest.mark.timeout(120)
-def test_cross_ear_bmld_bonus():
-    """Hörordnung §4 (L3, 2026-11-09): ein diotischer Rest (beide Ohren
-    kohärent) bekommt den Cross-Ear-Bonus (bis 6 dB, §8b-BMLD konservativ);
-    ein inkohärenter Rest nicht; ohne stereo_pair bleibt alles beim Alten.
+def test_cross_ear_bmld_release():
+    """Hörordnung §4 (L3, Modell korrigiert 2026-12-12, D-K3-169 C5): BMLD senkt die Schwelle nur,
+    wenn sich die interaurale Konfiguration von Rest (Ziel) und Kontext (Maskierer) unterscheidet
+    (EC-Modell). N0S0 (diotischer Rest, diotischer Kontext) ⇒ 0 dB; NuS0 ⇒ ~2–3 dB;
+    NπS0 ⇒ Breitband-Cap 6 dB; nie eine Schwellenanhebung.
     """
     from backend.core.dsp.audibility_targets import residual_audibility
 
     rng = np.random.default_rng(7)
     ctx = (rng.standard_normal(SR * 6) * 0.01).astype(np.float64)
+    ctx_r = (np.random.default_rng(9).standard_normal(SR * 6) * 0.01).astype(np.float64)
     res = np.zeros(SR * 6)
     res[SR * 3 : SR * 3 + 480] = 0.05 * rng.standard_normal(480)
     dio = np.stack([res, res])
-    rng2 = np.random.default_rng(8)
-    ink = np.stack([res, np.zeros_like(res)])
-    ink[1, SR * 3 : SR * 3 + 480] = 0.05 * rng2.standard_normal(480)
-    ctx_st = np.stack([ctx, ctx])
-    a = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(dio, ctx_st))
-    b = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(ink, ctx_st))
-    assert a["binaural_boost_db"] > 5.0, f"diotisch: {a['binaural_boost_db']}"
-    assert a["bmld_rest_corr"] > 0.95
-    assert b["binaural_boost_db"] < 2.0, f"inkoherent: {b['binaural_boost_db']}"
-    assert a["threshold_db_eff"] > b["threshold_db_eff"]
-    # Rückwärtskompatibilität: ohne stereo_pair kein Bonus.
+    n0 = np.stack([ctx, ctx])
+    nu = np.stack([ctx, ctx_r])
+    npi = np.stack([ctx, -ctx])
+    n0s0 = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(dio, n0))
+    nus0 = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(dio, nu))
+    npis0 = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(dio, npi))
+    assert n0s0["binaural_release_db"] == 0.0 and n0s0["binaural_boost_db"] == 0.0, n0s0
+    assert 1.5 < nus0["binaural_release_db"] < 4.0, nus0
+    assert npis0["binaural_release_db"] == 6.0, npis0
+    assert nus0["binaural_boost_db"] == -nus0["binaural_release_db"] <= 0.0
+    assert npis0["threshold_db_eff"] < nus0["threshold_db_eff"] < n0s0["threshold_db_eff"]
+    assert n0s0["bmld_ctx_corr"] > 0.95 and npis0["bmld_ctx_corr"] < -0.95
+    # Rückwärtskompatibilität: ohne stereo_pair keine Freisetzung.
     c = residual_audibility(res, ctx, SR, temporal_masking=False)
     assert c["binaural_boost_db"] == 0.0
     # Determinismus (§G5 (copilot-instructions.md))
-    a2 = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(dio, ctx_st))
-    assert a2["binaural_boost_db"] == a["binaural_boost_db"]
+    nus0_b = residual_audibility(res, ctx, SR, temporal_masking=False, stereo_pair=(dio, nu))
+    assert nus0_b["binaural_boost_db"] == nus0["binaural_boost_db"]

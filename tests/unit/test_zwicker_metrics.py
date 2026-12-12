@@ -72,6 +72,23 @@ class TestZwickerMetricsResult:
 class TestComputeRoughnessAsper:
     """compute_roughness_asper — Grundfunktionalität."""
 
+    @pytest.mark.parametrize("kind", ["noise", "am", "sine"])
+    def test_vectorized_kernel_matches_reference(self, kind: str) -> None:
+        from mosqito.sq_metrics import roughness_dw
+
+        from backend.core.dsp.zwicker_loudness import audio_to_pressure
+        from backend.core.dsp.zwicker_metrics import compute_roughness_asper
+
+        t = np.arange(SR // 5) / SR
+        if kind == "noise":
+            signal = 0.01 * np.random.default_rng(42).standard_normal(len(t))
+        else:
+            signal = 0.01 * np.sin(2 * np.pi * 1000 * t)
+            if kind == "am":
+                signal *= 1 + np.sin(2 * np.pi * 70 * t)
+        reference = float(np.mean(roughness_dw(audio_to_pressure(signal, SR), SR)[0]))
+        assert compute_roughness_asper(signal, SR) == pytest.approx(reference, rel=1e-12, abs=1e-14)
+
     def test_output_non_negative(self):
         from backend.core.dsp.zwicker_metrics import compute_roughness_asper
 

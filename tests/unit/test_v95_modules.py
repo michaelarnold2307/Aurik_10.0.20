@@ -825,14 +825,14 @@ class TestPhase55AdaptiveSteps:
         assert result.shape == (100,)
         assert not np.any(np.abs(result) > 1.01)
 
-    def test_phase55_metadata_diffusion_steps_adaptive_string(self):
+    def test_phase55_metadata_reports_production_dsp_budget(self):
         from backend.core.phases.phase_55_diffusion_inpainting import DiffusionInpaintingPhase
 
         phase = DiffusionInpaintingPhase()
         # Verarbeitung von Audio ohne Lücken gibt diffusion_steps als String zurück
         audio = np.ones(4410, dtype=np.float32) * 0.1
         result = phase.process(audio, 48000)
-        assert "adaptive" in str(result.metadata.get("diffusion_steps", ""))
+        assert result.metadata["diffusion_steps"] == "50"
 
 
 # ===========================================================================

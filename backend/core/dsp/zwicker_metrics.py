@@ -42,12 +42,13 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import signal as _sp_signal
 
+from backend.core.dsp.zwicker_loudness import audio_to_pressure
+
 logger = logging.getLogger(__name__)
 
 # ── Modulations-Frequenzbereiche (Zwicker & Fastl 1999) ───────────────────────
-_ROUGHNESS_MOD_HZ_LOW = 15.0  # Hz — unterste Modulations-Frequenz für Rauigkeit
-_ROUGHNESS_MOD_HZ_HIGH = 300.0  # Hz — oberste Modulations-Frequenz für Rauigkeit
-_ROUGHNESS_PEAK_HZ = 70.0  # Hz — maximale Rauhigkeits-Sensitivität
+_ROUGHNESS_SR = 48000
+_ROUGHNESS_WINDOW_S = 0.2
 
 _FLUCTUATION_MOD_HZ_LOW = 0.5  # Hz — unterste Modulations-Frequenz für Fluktuationsstärke
 _FLUCTUATION_MOD_HZ_HIGH = 20.0  # Hz — oberste Modulations-Frequenz für Fluktuationsstärke
@@ -57,10 +58,90 @@ _FLUCTUATION_PEAK_HZ = 4.0  # Hz — maximale Fluktuations-Sensitivität
 _ROUGHNESS_REGRESSION_RATIO = 1.10  # 10% Zunahme → WARNING
 _PUMPING_REGRESSION_RATIO = 1.20  # 20% Zunahme → WARNING (Pumpen erkannt)
 
-# ── Kalibrierungskonstanten (empirisch, Musik bei -18 dBFS → ~0.5 asper) ──────
-# 1 asper Referenz: 100% AM 1 kHz 60 dB SPL 70 Hz — normiertes PSD-Integral ~5e-4
-_ASPER_CALIBRATION = 2000.0  # Umrechnung rohes PSD-Integral → asper
+# Fluktuationsstärke bleibt ein empirischer Proxy, kein normierter Messkern.
 _VACIL_CALIBRATION = 50000.0  # Umrechnung rohes PSD-Integral → vacil
+
+
+def _daniel_weber_frames(pressure: np.ndarray) -> np.ndarray:
+    """Vektorisierte 47-Kanal-Rechnung; Tabellen aus dem gepinnten Referenzkern.
+
+    Die Komponentenausbreitung und Hüllkurvenkorrelation folgen Daniel/Weber
+    (1997). Gegen MoSQITo geprüft; keine Python-Schleife je Frequenz×Bark-Zelle.
+    """
+    from mosqito.sound_level_meter import comp_spectrum
+    from mosqito.sq_metrics.roughness.roughness_dw._ear_filter_coeff import _ear_filter_coeff
+    from mosqito.sq_metrics.roughness.roughness_dw._gzi_weighting import _gzi_weighting
+    from mosqito.sq_metrics.roughness.roughness_dw._H_weighting import _H_weighting
+    from mosqito.utils import amp2db, bark2freq, db2amp, freq2bark
+    from mosqito.utils.LTQ import LTQ
+
+    window = int(_ROUGHNESS_WINDOW_S * _ROUGHNESS_SR)
+    frequencies = np.arange(1, window // 2 + 1) * _ROUGHNESS_SR / window
+    bark = freq2bark(frequencies)
+    ear_gain = db2amp(_ear_filter_coeff(bark), ref=1)
+    threshold = LTQ(bark, reference="roughness")
+    channel_bark = np.arange(1, 48) / 2
+    excitation_floor = np.interp(
+        bark2freq(channel_bark) * window / _ROUGHNESS_SR, np.arange(1, window // 2 + 1), threshold
+    )
+    modulation_weights = _H_weighting(window, _ROUGHNESS_SR)
+    roughness_weights = _gzi_weighting(channel_bark)
+    starts = list(range(0, len(pressure) - window + 1, window // 2))
+    if starts[-1] != len(pressure) - window:
+        starts.append(len(pressure) - window)
+    values: np.ndarray = np.empty(len(starts), dtype=np.float64)
+    channels = np.arange(47)[:, None]
+    for frame, start in enumerate(starts):
+        spectrum, _ = comp_spectrum(pressure[start : start + window], _ROUGHNESS_SR, window="blackman", db=False)
+        spectrum = spectrum * ear_gain
+        amplitudes = np.abs(spectrum)
+        levels = amp2db(amplitudes, ref=20e-6)
+        audible = np.flatnonzero(levels > threshold)
+        if audible.size == 0:
+            values[frame] = 0.0
+            continue
+        distances = channel_bark[None, :] - bark[audible, None]
+        upper_slopes = np.minimum(-24 - 230 / frequencies[audible] + 0.2 * levels[audible], 0)
+        excitation_db = levels[audible, None] + np.where(
+            distances <= 0, 27 * distances, upper_slopes[:, None] * distances
+        )
+        spread = np.where(excitation_db > excitation_floor, db2amp(excitation_db, ref=20e-6), 0.0)
+        lower = np.floor(2 * bark[audible]).astype(int) - 1
+        upper = np.ceil(2 * bark[audible]).astype(int) - 1
+        adjacent = np.clip(channels + np.where(upper > channels, 1, -1), 0, 46)
+        excitation_amplitudes = np.where(
+            (lower == channels) | (upper == channels),
+            amplitudes[audible],
+            spread[np.arange(len(audible)), adjacent],
+        )
+        excitation = np.zeros((47, window), dtype=np.complex128)
+        excitation[:, audible] = excitation_amplitudes * (spectrum[audible] / amplitudes[audible])
+        envelope = np.abs(np.fft.ifft(excitation, axis=1).real * window)
+        mean_envelope = np.mean(envelope, axis=1)
+        filtered = (
+            2 * np.fft.ifft(np.fft.fft(envelope - mean_envelope[:, None], axis=1) * modulation_weights, axis=1).real
+        )
+        depth = np.divide(
+            np.sqrt(np.mean(filtered**2, axis=1)),
+            mean_envelope,
+            out=np.zeros(47),
+            where=mean_envelope > 0,
+        )
+        depth = np.minimum(depth, 1.0)
+        centered = filtered - np.mean(filtered, axis=1, keepdims=True)
+        norms = np.sum(centered**2, axis=1)
+        denominator = np.sqrt(norms[:-2] * norms[2:])
+        valid = np.all(filtered[:-2] != 0, axis=1) & np.all(filtered[2:] != 0, axis=1) & (denominator > 0)
+        correlation = np.divide(
+            np.sum(centered[:-2] * centered[2:], axis=1),
+            denominator,
+            out=np.zeros(45),
+            where=valid,
+        )
+        correlation = np.clip(correlation, -1.0, 1.0)
+        coherence = np.r_[np.ones(2), correlation] * np.r_[correlation, np.ones(2)]
+        values[frame] = 0.25 * np.sum(roughness_weights * (depth * coherence) ** 2)
+    return values
 
 
 @dataclass
@@ -85,80 +166,26 @@ class ZwickerMetricsResult:
 
 
 def compute_roughness_asper(audio: np.ndarray, sr: int) -> float:
-    """Berechnet die Rauigkeit (Roughness) in asper.
+    """Daniel-Weber-Rauigkeit, Mittel über alle 200-ms-Fenster (50 % Overlap).
 
-    Algorithmus (Daniel & Weber 1997 vereinfacht):
-      1. Mono-Konvertierung
-      2. Hilbert-Transformation → obere Hüllkurve (Amplitude-Envelope)
-      3. Welch-PSD der Hüllkurve
-      4. Bereich 15–300 Hz extrahieren + Gauß-Gewichtung um 70 Hz
-      5. Gewichtetes PSD-Integral → asper (via Kalibrierungskonstante)
-
-    Args:
-        audio: Mono oder Stereo-Signal. KEINE sr-Assertion (Analyse-Modul).
-        sr: Abtastrate in Hz. Mindestens 200 Hz (für 100 Hz AM-Auflösung nötig).
-
-    Returns:
-        Roughness in asper [0, 10].
+    Pegelannahme wie ``zwicker_loudness``: 0-dBFS-Sinus entspricht 100 dB SPL.
+    Kurze Signale werden für die feste Modulationsauflösung mit Nullen ergänzt.
+    Kein dauerabhängiges FFT-Energiesummen-Scaling und kein künstlicher Mess-Clip.
     """
     try:
-        audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
-        if audio.ndim > 1:
-            if audio.shape[0] == 2 and audio.shape[1] > 2:
-                audio = audio.mean(axis=0)
-            elif audio.shape[1] == 2 and audio.shape[0] > 2:
-                audio = audio.mean(axis=1)
-            else:
-                audio = audio.mean(axis=0)
-        audio = np.asarray(audio, dtype=np.float32)
-
-        min_samples = max(int(sr * 0.1), 256)
-        if len(audio) < min_samples:
+        pressure = audio_to_pressure(audio, sr)
+        if pressure.size == 0 or not np.any(pressure):
             return 0.0
-
-        # ── Hilbert-Hüllkurve ────────────────────────────────────────────────
-        envelope = np.abs(_sp_signal.hilbert(audio.astype(np.float64)))
-        envelope = np.maximum(envelope, 1e-12)
-
-        # ── Welch-PSD der Hüllkurve ───────────────────────────────────────────
-        # nperseg: 4× die Nyquist-Auflösung für 15 Hz (sr/15/2 = sr/30 Samples)
-        # Mindest-nperseg: 256 Samples
-        nperseg = min(int(sr / 5), max(256, len(envelope) // 4))
-        nperseg = max(nperseg, 256)
-        nperseg = min(nperseg, len(envelope))
-
-        freqs_env, psd_env = _sp_signal.welch(
-            envelope,
-            fs=float(sr),
-            nperseg=nperseg,
-            noverlap=nperseg // 2,
-            window="hann",
-        )
-        psd_env = np.nan_to_num(psd_env, nan=0.0, posinf=0.0, neginf=0.0)
-
-        # ── Rauigkeits-Band 15–300 Hz ─────────────────────────────────────────
-        rough_mask = (freqs_env >= _ROUGHNESS_MOD_HZ_LOW) & (freqs_env <= _ROUGHNESS_MOD_HZ_HIGH)
-        if not rough_mask.any():
-            return 0.0
-
-        rough_freqs = freqs_env[rough_mask]
-        rough_psd = psd_env[rough_mask]
-
-        # Gauß-Gewichtung mit Peak bei 70 Hz (Terhardt 1978)
-        rough_weight = np.exp(-0.5 * ((rough_freqs - _ROUGHNESS_PEAK_HZ) / 80.0) ** 2)
-
-        total_weight = float(rough_weight.sum())
-        if total_weight < 1e-10:
-            return 0.0
-
-        raw_roughness = float(np.sum(rough_weight * rough_psd) / total_weight)
-        asper = float(np.clip(raw_roughness * _ASPER_CALIBRATION, 0.0, 10.0))
-
-        return asper
-
-    except Exception as exc:
-        logger.debug("berechnen_roughness_asper nicht blockierend: %s", exc)
-        return 0.0
+        window = int(_ROUGHNESS_WINDOW_S * _ROUGHNESS_SR)
+        if len(pressure) < window:
+            pressure = np.pad(pressure, (0, window - len(pressure)))
+        values = _daniel_weber_frames(pressure)
+        if not np.isfinite(values).all():
+            raise ValueError("Daniel-Weber-Messung liefert nichtendliche Rauigkeit")
+        return float(np.mean(values))
+    except (ImportError, ValueError, RuntimeError) as exc:
+        logger.warning("Daniel-Weber-Rauigkeitsmessung nicht verfügbar: %s", exc)
+        raise
 
 
 def compute_fluctuation_strength_vacil(audio: np.ndarray, sr: int) -> float:
@@ -210,7 +237,8 @@ def compute_fluctuation_strength_vacil(audio: np.ndarray, sr: int) -> float:
             noverlap=nperseg // 2,
             window="hann",
         )
-        psd_env = np.nan_to_num(psd_env, nan=0.0, posinf=0.0, neginf=0.0)
+        if not np.isfinite(psd_env).all():
+            raise ValueError("Welch-Messung liefert nichtendliche Hüllkurvenleistung")
 
         # ── Fluktuations-Band 0.5–20 Hz ──────────────────────────────────────
         fluct_mask = (freqs_env >= _FLUCTUATION_MOD_HZ_LOW) & (freqs_env <= _FLUCTUATION_MOD_HZ_HIGH)
@@ -229,13 +257,15 @@ def compute_fluctuation_strength_vacil(audio: np.ndarray, sr: int) -> float:
             return 0.0
 
         raw_fluctuation = float(np.sum(fluct_weight * fluct_psd) / total_weight)
+        if not np.isfinite(raw_fluctuation):
+            raise ValueError("Fluktuationsmessung liefert nichtendliche Leistung")
         vacil = float(np.clip(raw_fluctuation * _VACIL_CALIBRATION, 0.0, 10.0))
 
         return vacil
 
-    except Exception as exc:
-        logger.debug("berechnen_fluctuation_strength_vacil nicht blockierend: %s", exc)
-        return 0.0
+    except (ImportError, ValueError, RuntimeError) as exc:
+        logger.warning("Fluktuationsmessung nicht verfügbar: %s", exc)
+        raise
 
 
 def compute_zwicker_metrics(audio: np.ndarray, sr: int) -> ZwickerMetricsResult:

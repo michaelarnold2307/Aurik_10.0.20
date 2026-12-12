@@ -9,14 +9,14 @@ optimiert der HPE auf PSYCHOAKUSTISCHE ANGENEHMHEIT — unabhängig davon,
 ob das Ergebnis vom Original abweicht. Eine sauberere, klarere Aufnahme
 DARF anders klingen als das verrauschte Original.
 
-Wissenschaftliche Basis (ISO 532, Zwicker/Fastl, ANSI S3.4):
-- Sharpness (Zwicker): acum/Zwicker — zu scharf = unangenehm
-- Roughness (Fastl): asper/Zwicker — Modulation 15-300Hz = rau
+Wissenschaftliche Basis der physikalischen Messkerne:
+- Sharpness: DIN 45692, spezifische ISO-532-1-Lautheit
+- Roughness: Daniel & Weber (1997), asper
 - Tonalness: Verhältnis tonale/rauschartige Komponenten
-- Loudness (Moore/Glasberg): sone/ISO 532 — zu laut = unangenehm
-- Fluctuation Strength: vacil/Zwicker — Modulation <20Hz = schwankend
+- Loudness: Zwicker, ISO 532-1, sone; 0-dBFS-Sinus entspricht angenommenen 100 dB SPL
+- Fluctuation Strength und Tonalness: Projekt-Proxys, keine Normmessungen
 
-Composite Score P ∈ [0.0, 1.0] wo 1.0 = maximal angenehm.
+Composite Score P ∈ [0.0, 1.0]: unkalibrierter Zeuge, kein Ersatz für ein Hörpanel.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def compute_pleasantness(
     # ── 2. Roughness (Fastl, asper) ──
     roughness = _compute_roughness(mono, sr)
 
-    # ── 3. Loudness (vereinfachtes Moore/Glasberg via RMS + Gewichtung) ──
+    # ── 3. Loudness (gemeinsamer ISO-532-1-Kern) ──
     loudness_sone = _estimate_loudness_sone(mono, sr)
 
     # ── 4. Tonalness ──
@@ -143,108 +143,24 @@ def compute_pleasantness(
 
 
 def _compute_zwicker_sharpness(mono: np.ndarray, sr: int) -> float:
-    """Zwicker Sharpness (acum) nach ISO 532-1 / DIN 45692.
+    """DIN-Schärfe in acum über das gesamte übergebene Signal."""
+    from backend.core.dsp.zwicker_loudness import compute_sharpness_acum
 
-    Korrekte Implementierung mit:
-    - Bark-Skala via z(f) = 13*arctan(0.00076*f) + 3.5*arctan((f/7500)^2)
-    - 24 aequidistante Bark-Baender (0-24 Bark, je 1 Bark breit)
-    - g(z) = 1 fuer z <= 15.8, g(z) = 0.066*exp(0.171*z) fuer z > 15.8
-    - Sharpness S = 0.11 * sum N'(z)*g(z)*z / sum N'(z)
-
-    Typische Werte: dumpf=0.8-1.2, normal=1.5-2.0, hell=2.5-3.5, schrill=>4.0
-    """
-    n_fft = 4096
-    if len(mono) < n_fft:
-        return 1.5
-
-    spec = np.abs(np.fft.rfft(mono[:n_fft] * np.hanning(n_fft)))
-    freqs = np.fft.rfftfreq(n_fft, 1.0 / sr)
-
-    # Bark-Rate: z(f) = 13*arctan(0.076f) + 3.5*arctan(f^2/56.25e6)
-    z_f = 13.0 * np.arctan(0.00076 * freqs) + 3.5 * np.arctan((freqs / 7500.0) ** 2)
-
-    # 24 Bark-Baender, je 1 Bark breit
-    n_bands = 24
-    band_energy = np.zeros(n_bands)
-    for i in range(n_bands):
-        z_low = i
-        z_high = i + 1
-        mask = (z_f >= z_low) & (z_f < z_high)
-        if mask.sum() > 0:
-            band_energy[i] = np.mean(spec[mask])
-
-    # Spezifische Loudness N' proportional zu E^0.23
-    eps = 1e-12
-    specific_loudness = (band_energy + eps) ** 0.23
-    specific_loudness /= np.sum(specific_loudness) + eps
-
-    # Bark-Mitten: 0.5, 1.5, ..., 23.5
-    z_centers = np.arange(0.5, 24.0, 1.0)
-
-    # g(z) nach ISO 532-1
-    g_z = np.ones(n_bands)
-    high = z_centers > 15.8
-    g_z[high] = 0.066 * np.exp(0.171 * z_centers[high])
-
-    numerator = float(np.sum(specific_loudness * g_z * z_centers))
-    denominator = np.sum(specific_loudness) + eps
-
-    sharpness = 0.11 * numerator / denominator
-    return float(np.clip(sharpness, 0.5, 5.0))
+    return compute_sharpness_acum(mono, sr)
 
 
 def _compute_roughness(mono: np.ndarray, sr: int) -> float:
-    """Roughness (asper): RMS-Varianz in 50ms-Fenstern.
+    """Daniel-Weber-Rauigkeit in asper, keine RMS-Dynamik als Rauigkeitsersatz."""
+    from backend.core.dsp.zwicker_metrics import compute_roughness_asper
 
-    Wahrgenommene Rauigkeit korreliert mit der Variation des Signalpegels
-    im Bereich 15-300 Hz (Zwicker & Fastl 2007). Einfacher, robuster Proxy.
-    """
-    win = int(0.05 * sr)  # 50ms
-    if len(mono) < 4 * win:
-        # §v10.93: < 200ms — RMS-basierter Modulation-Proxy
-        _r = float(np.sqrt(np.mean(mono.astype(np.float64) ** 2) + 1e-12))
-        return float(np.clip(_r * 5.0, 0.30, 0.70))
-
-    rms_vals = []
-    for i in range(0, len(mono) - win, win // 2):
-        chunk = mono[i : i + win]
-        rms_vals.append(float(np.sqrt(np.mean(chunk**2))))
-
-    rms_vals = np.array(rms_vals)  # type: ignore[assignment]
-    rms_db = 20.0 * np.log10(rms_vals + 1e-12)  # type: ignore[operator]
-    rms_range = float(np.max(rms_db) - np.min(rms_db))
-
-    # Dynamik > 20dB = sehr lebendig, > 10dB = normal, < 3dB = flach
-    # Flache Signale mit schneller Variation = rau
-    # Berechne Mikro-Variation: RMS der Differenzen
-    diffs = np.abs(np.diff(rms_db))
-    micro_var = float(np.mean(diffs))
-
-    # Kombiniere: hohe Mikro-Variation + flaches Signal = rau
-    #              niedrige Mikro-Variation + dynamisch = glatt
-    roughness = float(np.clip(micro_var * (1.0 + max(0, 15 - rms_range) / 15.0) * 0.25, 0.1, 5.0))
-    return roughness
+    return compute_roughness_asper(mono, sr)
 
 
 def _estimate_loudness_sone(mono: np.ndarray, sr: int) -> float:
-    """Vereinfachte Loudness in Sone (ISO 532 via RMS + Frequenzgewichtung).
+    """Stationäre Zwicker-Lautheit mit derselben Pegelannahme wie die Gates."""
+    from backend.core.dsp.zwicker_loudness import compute_loudness_sone
 
-    Genauere Implementierung in dsp/psychoacoustics.py (Zwicker/ISO 532-1).
-    """
-    rms = float(np.sqrt(np.mean(mono**2)) + 1e-12)
-    rms_db = 20.0 * np.log10(rms)
-
-    # Pegel → Sone (vereinfacht: 1 sone = 40 phon bei 1 kHz)
-    # 0 dBFS ≈ 100 dB SPL → pegeldB = dBFS + 100
-    spl_estimate = rms_db + 100.0
-
-    # ISO 226 Näherung: phon → sone
-    if spl_estimate < 40:
-        sone = 0.0
-    else:
-        sone = 2.0 ** ((spl_estimate - 40.0) / 10.0)
-
-    return float(np.clip(sone, 0.0, 100.0))
+    return compute_loudness_sone(mono, sr)
 
 
 def _compute_tonalness(mono: np.ndarray, sr: int) -> float:

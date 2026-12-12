@@ -1,0 +1,21 @@
+{
+  "schema": "aurik.doc_links/1",
+  "anzahl_tote_links": 15,
+  "dateien": [
+    ".github/GOVERNANCE.md -> .github/FUNDING.yml",
+    ".github/GOVERNANCE.md -> CODE_OF_CONDUCT.md",
+    ".github/ISSUE_MANAGEMENT.md -> ../docs/aurik9_roadmap.md",
+    ".github/specs/18_subprocess_contract_and_wav_retry.md -> ../.github/specs/02_pipeline_architecture.md",
+    "docs/AURIK_10_ROADMAP.md -> QUICK_WINS_ACTIVATION.md",
+    "docs/AURIK_10_ROADMAP.md -> V2_VS_V3_FEATURE_COMPARISON.md",
+    "docs/AURIK_10_ROADMAP.md -> V3_MIGRATION_PLAN.md",
+    "docs/DEFECT_SCANNER_SPEC.md -> ../core/defect_scanner.py",
+    "docs/DEFECT_SCANNER_SPEC.md -> MODULAR_PHASES_API.md",
+    "docs/PERFORMANCE_GUARD_SPEC.md -> ../core/performance_guard.py",
+    "docs/PERFORMANCE_GUARD_SPEC.md -> MODULAR_PHASES_API.md",
+    "docs/UNIFIED_RESTORER_V3_SPEC.md -> MIGRATION_GUIDE_V8_TO_V9.md",
+    "docs/UNIFIED_RESTORER_V3_SPEC.md -> MODULAR_PHASES_API.md",
+    "docs/development/CONTRIBUTING.md -> ./related.md",
+    "docs/guides/TROUBLESHOOTING.md -> CONTRIBUTING.md"
+  ]
+}

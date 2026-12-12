@@ -1,91 +1,133 @@
-"""POW-r Type 3 Dither — Psychoacoustically Optimized Wordlength Reduction.
+"""Dither-Kern des Exports — TPDF mit Fehlerrückkopplungs-Noise-Shaping (SOTA-Verfahren).
 
-Spec V5: Integer-Quantisierung MUSS POW-r Type 3 (primär) oder TPDF (Fallback) nutzen.
+§V5 (copilot-instructions.md): Integer-Quantisierung MUSS mit Dither erfolgen (primär dieser Kern,
+Fallback flaches TPDF).
 
-POW-r Type 3 Charakteristik:
-  - 9-Band psychoakustisches Noise-Shaping
-  - Triangular PDF Dither (TPDF) pro Sample
-  - −14 dB Rauschboden-Reduktion im 2–5 kHz Bereich vs. flaches TPDF
-  - HF-Anhebung >10 kHz für natürlichen Rauschboden
-  - 48 kHz / 16-bit optimiert, 24-bit unterstützt
+Verfahren (klassische Error-Feedback-Struktur nach Lipshitz/Wannamaker/Vanderkooy, JAES 1992):
+  v[n] = x[n] + Σ_k h_k · e[n−k]            (Rückführung des Quantisierungsfehlers)
+  q[n] = Runden((v[n] + d[n]) · S) / S        (S = 2^(bit−1), libsndfile-Raster)
+  e[n] = q[n] − v[n]                          (Fehler inkl. Dither, TPDF ±1 LSB)
+  ⇒ q = x + NTF(z)·e mit NTF(z) = 1 + Σ_k h_k z⁻ᵏ
 
-Algorithmus (Frequenzbereich):
-  1. Generiere TPDF-Dither (zwei unabhängige U[−0.5,+0.5] summiert)
-  2. FFT → wende Noise-Shaping-Filter im Frequenzbereich an
-  3. IFFT → addiere zum Audio
-  4. Quantisiere auf Ziel-Bit-Tiefe
+Das TPDF-Dither liegt *innerhalb* der Rückkopplungsschleife: Der gesamte Fehler (Dither + Rundung) ist
+signalunabhängig (Wannamaker) und wird spektral durch die NTF geformt. Die NTF ist ein
+minimalphasiges FIR-Filter 8. Ordnung, das die empfindlichkeitsgewichtete Fehlerleistung minimiert
+(LPC-Entwurf auf 1/ATH, Terhardt-Näherung der Ruhehörschwelle, Dynamikumfang auf 30 dB gedeckelt);
+Rauschen wandert aus dem empfindlichsten Bereich (2–5 kHz) in die Höhen. Gemessen (48 kHz, 16 bit,
+997-Hz-Ton, D-K3-171): Klirr und Rauschdichte siehe ``tests/unit/test_powr_dither_noise_shaping.py``.
 
-Autor: Aurik 10.1.0 — August 2026
+Abgrenzung: Das proprietäre POW-r (Meridian/Wavelab) ist weder öffentlich dokumentiert noch hier
+implementiert; der Dateiname ``powr_dither.py`` bleibt aus Kompatibilitätsgründen bestehen.
+Absolutpegel: 16 bit ≈ −96 dBFS Rundungsrauschen; dBFS ist ohne akustische Kalibrierung kein SPL
+(§G6 (copilot-instructions.md)).
+
+Determinismus (§G5 (copilot-instructions.md)): gleicher Input + Seed ⇒ bit-identische Ausgabe;
+ohne ``seed`` wird er aus dem Audio-Hash abgeleitet. Die Rekursion ist ein einziger Quelltext
+(numba ``fastmath=False`` oder Python-Fallback mit identischer IEEE-Arithmetik).
 """
 
 from __future__ import annotations
 
 import hashlib
-import itertools
 import logging
+from collections.abc import Callable
+from functools import lru_cache
 from typing import cast
 
 import numpy as np
 
 logger = logging.getLogger(__name__)
 
-# Noise-Shaping-Kurve für POW-r Type 3 (48 kHz, 16-bit)
-# Relative Dither-Amplitude pro Frequenzband (1.0 = flaches TPDF)
-# Werte < 1.0 = weniger Rauschen (bessere Maskierung)
-# Werte > 1.0 = mehr Rauschen (HF-Kompensation)
-POWR_TYPE3_SHAPING: list[float] = [
-    0.95,  # 0–100 Hz — Tiefbass (leicht reduziert)
-    0.90,  # 100–200 Hz   — Bass
-    0.80,  # 200–400 Hz   — Untere Mitten
-    0.60,  # 400–800 Hz   — Mitten (reduziert)
-    0.40,  # 800–1600 Hz  — Präsenz (stark reduziert)
-    0.30,  # 1.6–3.2 kHz  — Max. Ohrempfindlichkeit (max. reduziert, −14 dB)
-    0.40,  # 3.2–6.4 kHz  — Untere Höhen (reduziert)
-    0.70,  # 6.4–12.8 kHz — Höhen
-    1.00,  # 12.8–20 kHz  — Luft (flach, natürlicher Rauschboden)
-]
+# Entwurfsparameter der Noise-Shaping-Transferfunktion (NTF)
+_SHAPING_ORDER = 8
+_SHAPING_RANGE_DB = 30.0  # gedeckelter Dynamikumfang der Ruhehörschwellen-Gewichtung
+_ERROR_CLAMP_LSB = 2.0  # Fehler-Begrenzung bei Clipping (Rückführung bleibt beschränkt)
 
-# Band-Grenzen in Hz (10 Kanten für 9 Bänder)
-POWR3_BAND_EDGES: list[float] = [
-    0.0,
-    100.0,
-    200.0,
-    400.0,
-    800.0,
-    1600.0,
-    3200.0,
-    6400.0,
-    12800.0,
-    20000.0,
-]
+try:
+    import numba as _numba  # type: ignore[import-untyped]
+
+    _HAS_NUMBA = True
+except ImportError:  # pragma: no cover - Läufe ohne numba-Installation
+    _numba = None  # type: ignore[assignment]
+    _HAS_NUMBA = False
+    logger.warning(
+        "§V6 (copilot-instructions.md) numba nicht verfügbar — Dither-Rekursion läuft als Python-Schleife "
+        "(identisches Ergebnis, langsamer)"
+    )
 
 
-def _generate_noise_shaping_filter(sample_rate: int, fft_size: int) -> np.ndarray:
-    """Erzeugt den Noise-Shaping-Filter im Frequenzbereich.
+def _ath_db(freq_hz: np.ndarray) -> np.ndarray:
+    """Ruhehörschwelle in dB (Terhardt-Näherung; Referenz für Normal-Hörende, relativ)."""
+    f_khz = np.maximum(freq_hz, 20.0) / 1000.0
+    return cast(
+        np.ndarray,
+        3.64 * f_khz**-0.8 - 6.5 * np.exp(-0.6 * (f_khz - 3.3) ** 2) + 1e-3 * f_khz**4,
+    )
 
-    Returns:
-        Float-Array der Länge fft_size//2+1 mit Filter-Koeffizienten.
+
+@lru_cache(maxsize=16)
+def noise_shaping_taps(sample_rate: int) -> tuple[float, ...]:
+    """Monic-minimalphasige NTF-Koeffizienten ``(1, h1 … h8)`` für die Abtastrate.
+
+    LPC (Levinson/Toeplitz) auf der Empfindlichkeits-Leistung ``10^(−ATH/10)``: ``|NTF|² ∝ 10^(ATH/10)``
+    minimiert unter der Log-Integral-Bedingung die empfindlichkeitsgewichtete Fehlerleistung.
     """
-    freqs = np.fft.rfftfreq(fft_size, d=1.0 / sample_rate)
-    filter_response = np.ones(len(freqs), dtype=np.float64)
+    from scipy.linalg import solve_toeplitz
 
-    for i, (lo, hi) in enumerate(itertools.pairwise(POWR3_BAND_EDGES)):
-        if i >= len(POWR_TYPE3_SHAPING):
-            break
-        mask = (freqs >= lo) & (freqs < hi)
-        filter_response[mask] = POWR_TYPE3_SHAPING[i]
+    n_fft = 4096
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / float(sample_rate))
+    ath = _ath_db(freqs)
+    ath = np.minimum(ath, ath.min() + _SHAPING_RANGE_DB)
+    autocorr = np.fft.irfft(10.0 ** (-ath / 10.0))[: _SHAPING_ORDER + 1]
+    coeffs = solve_toeplitz(autocorr[:_SHAPING_ORDER], autocorr[1 : _SHAPING_ORDER + 1])
+    return (1.0, *(float(-c) for c in coeffs))
 
-    # Nyquist-Bin
-    if len(filter_response) > 0:
-        filter_response[-1] = filter_response[-2]
 
-    # Sanfte Übergänge zwischen Bändern (Gleitender Durchschnitt über 3 Bins)
-    kernel = np.ones(3) / 3.0
-    filter_response = np.convolve(filter_response, kernel, mode="same")
-    filter_response[:2] = filter_response[2]
-    filter_response[-2:] = filter_response[-3]
+def _error_feedback_quantize_scalar(
+    x: np.ndarray,
+    dither: np.ndarray,
+    taps: np.ndarray,
+    scale: float,
+    out: np.ndarray,
+) -> None:
+    """Quantisiert ``x`` auf das Raster ``k/scale`` mit Fehlerrückführung (eine Logik-Quelle, §G9 (copilot-instructions.md))."""
+    n = x.shape[0]
+    order = taps.shape[0] - 1
+    err_limit = _ERROR_CLAMP_LSB / scale
+    hist = np.zeros(order, dtype=np.float64)  # hist[0] = e[n−1]
+    for i in range(n):
+        v = x[i]
+        for k in range(order):
+            v += taps[k + 1] * hist[k]
+        q = float(round((v + dither[i]) * scale))
+        if q > scale - 1.0:
+            q = scale - 1.0
+        elif q < -scale:
+            q = -scale
+        q_val = q / scale
+        err = q_val - v
+        if err > err_limit:
+            err = err_limit
+        elif err < -err_limit:
+            err = -err_limit
+        for k in range(order - 1, 0, -1):
+            hist[k] = hist[k - 1]
+        hist[0] = err
+        out[i] = q_val
 
-    return cast(np.ndarray, filter_response.astype(np.float64))
+
+_error_feedback_quantize_impl: Callable[..., None] = _error_feedback_quantize_scalar
+if _HAS_NUMBA:
+    _error_feedback_quantize_impl = _numba.njit(cache=True, fastmath=False, nogil=True)(_error_feedback_quantize_scalar)
+
+
+def _quantize_channel(x: np.ndarray, rng: np.random.Generator, taps: np.ndarray, scale: float) -> np.ndarray:
+    n = x.shape[0]
+    # TPDF: zwei unabhängige U[−0,5; +0,5) LSB, Gesamtamplitude ±1 LSB
+    dither = (rng.uniform(-0.5, 0.5, n) + rng.uniform(-0.5, 0.5, n)) / scale
+    out: np.ndarray = np.zeros(n, dtype=np.float64)
+    _error_feedback_quantize_impl(np.ascontiguousarray(x, dtype=np.float64), dither, taps, scale, out)
+    return out
 
 
 def apply_powr_dither(
@@ -94,96 +136,46 @@ def apply_powr_dither(
     bit_depth: int = 16,
     *,
     seed: int | None = None,
-    block_size: int = 4096,
 ) -> np.ndarray:
-    """Wendet POW-r Type 3 Dither an und quantisiert auf Ziel-Bit-Tiefe.
+    """TPDF-Dither mit Fehlerrückkopplungs-Noise-Shaping; liefert Audio auf dem Ziel-Raster.
 
     Args:
-        audio: Float32/64 Audio (beliebige Kanäle), Wertebereich [−1, +1]
-        sample_rate: Sample-Rate (Hz), 48000 empfohlen
-        bit_depth: Ziel-Bit-Tiefe (16 oder 24)
-        seed: Optionaler Seed für deterministisches Dither
-        block_size: FFT-Größe für Noise-Shaping (default 4096)
+        audio: Float-Audio in [−1, +1], ``(N,)`` oder ``(N, C)`` (samples-first)
+        sample_rate: Abtastrate in Hz (bestimmt die NTF)
+        bit_depth: 16 oder 24
+        seed: Dither-Seed (§G5 (copilot-instructions.md)); ``None`` ⇒ aus dem Audio-Hash abgeleitet
 
     Returns:
-        Float32 Audio mit appliziertem Dither (noch nicht quantisiert).
-        Der Aufrufer muss danach quantisieren (z.B. × 32767 → int16).
+        Audio exakt auf dem Raster ``k / 2^(bit−1)``, ``k ∈ [−2^(bit−1), 2^(bit−1) − 1]``: float32 bei
+        16 bit, float64 bei 24 bit. Dieses Raster ist die Skalierung, auf der libsndfile float→PCM
+        abbildet (``floor(x · 2^(bit−1))``, gemessen mit libsndfile 1.2.2): ein nachfolgendes ``sf.write``
+        liefert damit verlustfrei dieselben Ganzzahlen — ein Raster ×(2^(bit−1) − 1) würde negative
+        Werte um 1 LSB verschieben (vorzeichenabhängiger Fehler = Klirr).
 
     Raises:
-        ValueError: Wenn bit_depth nicht 16 oder 24 ist.
+        ValueError: bit_depth nicht 16/24 oder Audio weder 1D noch 2D.
     """
     if bit_depth not in (16, 24):
-        raise ValueError(f"POW-r Type 3: bit_depth muss 16 oder 24 sein, nicht {bit_depth}")
+        raise ValueError(f"Dither-Kern: bit_depth muss 16 oder 24 sein, nicht {bit_depth}")
+    arr: np.ndarray = np.nan_to_num(np.asarray(audio, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+    if arr.ndim not in (1, 2):
+        raise ValueError(f"Audio muss 1D (mono) oder 2D (samples-first) sein, nicht {arr.ndim}D")
+    out_dtype = np.float32 if bit_depth == 16 else np.float64
+    if arr.size == 0:
+        return cast(np.ndarray, arr.astype(out_dtype))
 
-    arr = np.asarray(audio, dtype=np.float64)
-    rng = np.random.RandomState(seed) if seed is not None else np.random.RandomState()
+    if seed is None:
+        seed = int(hashlib.sha256(arr.tobytes()[:4096]).hexdigest()[:16], 16) % (2**31)
+    rng = np.random.default_rng(seed)
+    scale = float(2 ** (bit_depth - 1))
+    taps = np.asarray(noise_shaping_taps(int(sample_rate)), dtype=np.float64)
 
     if arr.ndim == 1:
-        return _apply_powr_mono(arr, sample_rate, bit_depth, rng, block_size)
-    elif arr.ndim == 2:
-        result = np.zeros_like(arr)
-        for ch in range(arr.shape[1]):
-            result[:, ch] = _apply_powr_mono(arr[:, ch], sample_rate, bit_depth, rng, block_size)
-        return cast(np.ndarray, result.astype(np.float32))
-    else:
-        raise ValueError(f"Audio muss 1D (mono) oder 2D (stereo) sein, nicht {arr.ndim}D")
-
-
-def _apply_powr_mono(
-    audio: np.ndarray,
-    sample_rate: int,
-    bit_depth: int,
-    rng: np.random.RandomState,
-    block_size: int,
-) -> np.ndarray:
-    """Wendet POW-r Type 3 auf Mono-Audio an (Block-weise FFT)."""
-    n_samples = len(audio)
-    hop_size = block_size // 2
-    window = np.hanning(block_size)
-
-    # Noise-Shaping-Filter (einmal berechnen)
-    noise_filter = _generate_noise_shaping_filter(sample_rate, block_size)
-
-    # Dither-Amplitude: 0.5 LSB (Standard TPDF-Pegel)
-    lsb = 2.0 / (2**bit_depth)
-    dither_amplitude = lsb * 0.5
-
-    # Overlap-Add Buffer (Hanning 50% OLA = perfect reconstruction, sum=1)
-    dither_buffer = np.zeros(n_samples, dtype=np.float64)
-
-    n_blocks = max(1, (n_samples - block_size) // hop_size + 1)
-
-    for i in range(n_blocks):
-        start = i * hop_size
-        end = min(start + block_size, n_samples)
-        actual_len = end - start
-
-        if actual_len < block_size:
-            # Last partial block — pad with zeros
-            block_audio = np.zeros(block_size)
-            block_audio[:actual_len] = audio[start:end]
-            block_window = np.ones(block_size)
-            block_window[:actual_len] = window[:actual_len]
-        else:
-            block_audio = audio[start:end]
-            block_window = window
-
-        # TPDF-Dither generieren
-        dither = rng.uniform(-1.0, 1.0, block_size) + rng.uniform(-1.0, 1.0, block_size)
-        dither *= dither_amplitude
-
-        # Noise-Shaping via FFT → Filter → IFFT
-        dither_spec = np.fft.rfft(dither * block_window)
-        shaped_spec = dither_spec * noise_filter
-        shaped_dither = np.fft.irfft(shaped_spec, n=block_size)
-
-        # Overlap-Add mit Fenster (kein Divide nötig — Hanning 50% OLA sum=1)
-        dither_buffer[start:end] += shaped_dither[:actual_len] * block_window[:actual_len]
-
-    # Mische Dither zum Original-Audio
-    result = audio + dither_buffer
-
-    return cast(np.ndarray, result.astype(np.float32))
+        return cast(np.ndarray, _quantize_channel(arr, rng, taps, scale).astype(out_dtype))
+    result = np.zeros_like(arr)
+    for ch in range(arr.shape[1]):
+        result[:, ch] = _quantize_channel(arr[:, ch], rng, taps, scale)
+    return cast(np.ndarray, result.astype(out_dtype))
 
 
 def quantize_to_int(
@@ -195,9 +187,9 @@ def quantize_to_int(
 ) -> np.ndarray:
     """Quantisiert float-Audio mit Dither auf Integer (16-bit oder 24-bit).
 
-    §V5 (copilot-instructions.md): Dither wird vor der Quantisierung angewendet (POW-r Type 3 primär, TPDF Fallback).
-    Für hörbare Ausgaben außerhalb des Exports (GUI-A/B-Snippets, Live-Vorschau) — dasselbe Dither wie der
-    ``AudioExporter``, damit Vorschau und Export gleich klingen.
+    §V5 (copilot-instructions.md): Dither vor der Quantisierung (Noise-Shaping-Kern primär, flaches TPDF
+    als Ersatzpfad). Für hörbare Ausgaben außerhalb des Exports (GUI-A/B-Snippets, Live-Vorschau) — dasselbe
+    Dither wie der ``AudioExporter``, damit Vorschau und Export gleich klingen.
 
     Deterministisch (§G5 (copilot-instructions.md)): ohne ``seed`` wird er wie im Export aus dem Audio-Hash
     abgeleitet (gleiche Eingabe ⇒ gleiche Bytes).
@@ -205,16 +197,16 @@ def quantize_to_int(
     Args:
         audio: Float32/64 Audio, Wertebereich [−1, +1], ``(N,)`` oder ``(N, C)`` (samples-first)
         bit_depth: 16 oder 24
-        sample_rate: Sample-Rate in Hz (für POW-r Noise-Shaping)
+        sample_rate: Sample-Rate in Hz (für die NTF)
         seed: Optionaler Dither-Seed
 
     Returns:
-        np.int16 oder np.int32 (24-bit in 32-bit Container), gerundet und auf ±max begrenzt
+        np.int16 oder np.int32 (24-bit in 32-bit Container), auf [−2^(bit−1), 2^(bit−1) − 1] begrenzt
     """
     if bit_depth == 16:
-        max_val, out_dtype = 32767, np.int16
+        out_dtype = np.int16
     elif bit_depth == 24:
-        max_val, out_dtype = 8388607, np.int32  # 2^23 - 1
+        out_dtype = np.int32  # 24 bit im 32-bit-Container
     else:
         raise ValueError("quantize_to_int: bit_depth muss 16 oder 24 sein")
 
@@ -229,7 +221,8 @@ def quantize_to_int(
     except Exception as exc:
         # §V6 (copilot-instructions.md): TPDF-Ersatz mit Begründung protokollieren
         logger.warning(
-            "§V6 (copilot-instructions.md) POW-r Type 3 nicht anwendbar (%s) — TPDF-Ersatzpfad (bit_depth=%d, Seed=%d)",
+            "§V6 (copilot-instructions.md) Noise-Shaping-Dither nicht anwendbar (%s) — TPDF-Ersatzpfad "
+            "(bit_depth=%d, Seed=%d)",
             exc,
             bit_depth,
             seed,
@@ -238,17 +231,20 @@ def quantize_to_int(
         lsb = 2.0 / (2**bit_depth)
         dithered = arr + ((rng.random(arr.shape) + rng.random(arr.shape) - 1.0) * lsb).astype(np.float32)
 
-    return cast(np.ndarray, np.rint(np.clip(dithered * max_val, -max_val, max_val)).astype(out_dtype))
+    full = float(2 ** (bit_depth - 1))
+    return cast(
+        np.ndarray, np.rint(np.clip(np.asarray(dithered, np.float64) * full, -full, full - 1.0)).astype(out_dtype)
+    )
 
 
 def compute_noise_floor_reduction(sample_rate: int = 48000) -> dict:
-    """Berechnet die Rauschboden-Reduktion von POW-r Type 3 vs. TPDF.
+    """Fehlerleistung der NTF gegenüber flachem TPDF je Band in dB (positiv = Reduktion, negativ = Anhebung).
 
-    Returns:
-        Dict mit Frequenzbereichen und Reduktion in dB.
+    Aus den tatsächlichen NTF-Koeffizienten berechnet (Mittel von |NTF(f)|²), nicht aus einer Soll-Tabelle.
     """
     fft_size = 8192
-    noise_filter = _generate_noise_shaping_filter(sample_rate, fft_size)
+    taps = np.asarray(noise_shaping_taps(int(sample_rate)), dtype=np.float64)
+    power = np.abs(np.fft.rfft(taps, n=fft_size)) ** 2
     freqs = np.fft.rfftfreq(fft_size, d=1.0 / sample_rate)
 
     bands = {
@@ -263,18 +259,15 @@ def compute_noise_floor_reduction(sample_rate: int = 48000) -> dict:
     for name, (lo, hi) in bands.items():
         mask = (freqs >= lo) & (freqs < hi)
         if mask.any():
-            avg_attenuation = float(np.mean(noise_filter[mask]))
-            reduction_db = float(-20.0 * np.log10(max(avg_attenuation, 1e-12)))
-            results[name] = round(reduction_db, 1)
-
+            results[name] = round(float(-10.0 * np.log10(max(float(np.mean(power[mask])), 1e-12))), 1)
     return results
 
 
 def get_powr_dither_info() -> dict:
     """Info über die aktiven Dither-Kerne (für Status/Logging)."""
     return {
-        "primär": "apply_powr_dither (Block-FFT-Shaping, Bestand)",
-        "n4_kern": "apply_powr_dither_feedback (Fehlerrückkopplung, research-only — kein Produktions-Swap ohne §4)",
+        "primär": "apply_powr_dither (TPDF in der Schleife + Error-Feedback-Noise-Shaping, 8. Ordnung)",
+        "referenz": "apply_powr_dither_feedback (Fehlerrückkopplung 1. Ordnung, Messgate-Baseline)",
         "fallback": "TPDF",
     }
 
@@ -286,26 +279,23 @@ def apply_powr_dither_feedback(
     *,
     seed: int | None = None,
 ) -> np.ndarray:
-    """POW-r-Type-3-konformer Dither-Kern mit Fehlerrückkopplungs-Shaping (N4).
+    """Referenz-Kern: TPDF + Fehlerrückkopplung 1. Ordnung (N4-Messgate-Baseline, D-K3-134).
 
     Zeitbereich (deterministisch, §G5 (copilot-instructions.md)):
     TPDF-Dither (1 LSB) + Rundung mit Fehlerrückkopplung 1. Ordnung
     H(z) = −1 + z⁻¹ (First-Difference → Hochpass-Rauschformung, klassische
-    Error-Feedback-Dither-Struktur nach Lipschitz/Wannamaker-Muster).
+    Error-Feedback-Dither-Struktur nach Lipshitz/Wannamaker-Muster).
 
-    N4-Messkriterien (D-K3-134): Kleinsignal-Gain ≥ 0,9 (Dither linearisiert
-    Sub-LSB-Anteile statt sie zu verlieren — Befund: Bestandskern 0,57),
-    A-/ATH-gewichtetes Gesamtrauschen ≤ TPDF-Referenz, deterministisch.
+    Dient als einfachste strukturierte Baseline (R-5, §0b (copilot-instructions.md)) für das Messgate
+    ``scripts/dither_abnahme_messung.py`` gegen den Produktionskern ``apply_powr_dither``; nicht im
+    Export-Pfad.
 
-    RESEARCH-ONLY: Neue Funktion, KEIN Produktions-Swap — der Bestands-Aufrufer
-    (`AudioExporter`/`quantize_to_int`) bleibt unverändert. Ein Wechsel ändert
-    jeden 16-bit-Export ⇒ klangwirksam, nur über §4-Verfahren/Hör-Gate
-    (D-K3-134-Register).
+    N4-Messkriterien (D-K3-134): Kleinsignal-Gain ≥ 0,9, A-/ATH-gewichtetes Gesamtrauschen ≤
+    TPDF-Referenz, deterministisch.
 
     Args:
         audio: Float32/64 Audio, [−1, +1], ``(N,)`` oder ``(N, C)`` (samples-first)
-        sample_rate: Sample-Rate (Hz; wird für Konsistenz akzeptiert, die
-            Rückkopplung ist ratenunabhängig)
+        sample_rate: Sample-Rate (Hz; die Rückkopplung ist ratenunabhängig)
         bit_depth: 16 oder 24
         seed: Optionaler Dither-Seed (§G5 (copilot-instructions.md))
 

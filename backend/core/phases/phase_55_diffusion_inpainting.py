@@ -60,19 +60,14 @@ _HOP = 512
 _WIN = "hann"
 _MIN_GAP_MS_DEFAULT = 20.0  # Minimale Lückenlänge für Inpainting
 _ENERGY_THRESH_DBFS = -60.0  # Energie-Schwelle für Dropout-Erkennung
-_DIFFUSION_STEPS = 50  # Basis-Schrittanzahl (Short Gaps < 50 ms)
+_DIFFUSION_STEPS = 50  # Produktiver DSP-Pfad, auch im Speicher-Notfall
 _DIFFUSION_STEPS_MED = 100  # Mittlere Lücken 50–100 ms
-_DIFFUSION_STEPS_LONG = 150  # Lange Lücken > 100 ms (höchste Qualität)
+_DIFFUSION_STEPS_LONG = 150  # Vergleichsarm für Lücken ab 100 ms
 _PHASE55_WALL_BUDGET_S = 120.0  # bounded runtime; remaining gaps stay passthrough-safe
 
 
 def _adaptive_steps(gap_ms: float) -> int:
-    """Wählt Diffusionsschritt-Anzahl adaptiv nach Lückengröße.
-
-    Kurze Lücken (<50 ms) brauchen weniger Iterationen (Kontext dominant),
-    lange Lücken (>100 ms) profitieren von mehr Denoising-Schritten,
-    da der AR-Prior weniger verlässlich wird.
-    """
+    """Schrittzahl des adaptiven Vergleichsarms (D-K3-173), nicht des Produktionspfads."""
     if gap_ms < 50.0:
         return _DIFFUSION_STEPS  # 50
     if gap_ms < 100.0:
@@ -662,9 +657,7 @@ def _try_diffwave_vocal(channel: np.ndarray, start: int, end: int, sample_rate: 
     """§SOTA-VOCAL-INPAINT-S3/Q11: Finetunter DiffWave-Torch-Pfad für Gesangslücken.
 
     Aktiv nur bei vorhandenem F1-Checkpoint (diffwave_vocal_ready()) — optionaler
-    Qualitäts-Upgrade-Pfad; die Gesangs-Drosselung ist seit §Q11 entfallen, da die
-    Kaskade (CQTdiff+/DAC/GaCELA) + IN-V1/V2-Naht-Gates SDR ≥ 0 dB auf Vokal-Lücken
-    belegt. Deterministisch (input-abgeleiteter Seed, §G5 (GEBOTE.md)); jeder Fehler ⇒
+    Vergleichspfad. Deterministisch (input-abgeleiteter Seed, §G5 (GEBOTE.md)); jeder Fehler ⇒
     None (§V6 (copilot-instructions.md)-Fallback auf DSP/NMF).
     """
     try:
@@ -1105,33 +1098,20 @@ def _process_channel(
             stats["max_gap_ms"] = max(stats["max_gap_ms"], gap_ms)
             continue
 
-        # Adaptive Schrittzahl je nach Lückengröße
-        n_steps = _adaptive_steps(gap_ms)
-        if ml_thrashing:
-            n_steps = min(n_steps, 32)
-
         plugin_result = None
         if ml_thrashing:
             # Hard-thrashing mode: never attempt ML plugin loads per-gap.
             # Repeated allocation attempts under swap=100% create minute-long loops
             # without quality gain; deterministic DSP/NMF fallback is safer/faster.
             try:
-                candidate = _inpaint_gap_dsp(channel, start, end, n_steps)
+                candidate = _inpaint_gap_dsp(channel, start, end, sample_rate)
             except Exception as _dsp_exc:
                 logger.debug(
                     "DSP-AR-Diffusion fehlgeschlagen — NMF-\u03b2-Ersatzpfad (gap %d:%d): %s", start, end, _dsp_exc
                 )
                 candidate = _nmf_gap_fallback(channel, start, end, sample_rate)
         else:
-            # Priorität 0 [TIER-0]: FlowMatchingPlugin (Lipman et al. 2023, §4.4 SOTA-Matrix primär)
-            # Flow Matching: 4–16 Schritte statt 50–200 DDPM-Schritte → 10–50× schneller,
-            # gleichwertige oder bessere Qualität. Aktiviert für Lücken aller Größen (20 ms – 30 s).
-            # §SOTA-VOCAL-INPAINT S4 (2026-09-16): A/B-Evidenz auf 300-ms-Gesangslücken —
-            # FlowMatching TIER-0 lag mit mean −2,76 dB UNTER der Stille-Baseline (S4-Lauf),
-            # CQTdiff+ erreicht mean 0,0 dB (Q11) ⇒ für Gesangslücken (≥ 50 ms) bekommt
-            # CQTdiff+ den ersten Versuch; FlowMatching bleibt erster Fallback
-            # (Hörordnung: Metriken sind Zeugen; Prioritäts-Reihenfolge nach Evidenz, keine
-            # phasen-individuellen Schwellwerte, §V7-konform).
+            # Bestehendes Routing; die alten Q11-/S4-Zahlen belegen keine Überlegenheit (D-K3-173).
             _vocal_gap_cqtdiff_first = vocals_confidence >= 0.40 and gap_ms >= 50.0
             plugin_result = (
                 _try_cqtdiff_plus_plugin(channel, start, end, sample_rate) if _vocal_gap_cqtdiff_first else None
@@ -1211,7 +1191,8 @@ def _process_channel(
                         if plugin_result is None:
                             # Priorität 2+: DSP AR-Diffusion → NMF-β IS-Divergenz (§2.47 Fallback-Pflicht)
                             try:
-                                candidate = _inpaint_gap_dsp(channel, start, end, n_steps)
+                                # 100/150 Schritte sind Vergleichsarme, kein belegtes Upgrade (D-K3-173).
+                                candidate = _inpaint_gap_dsp(channel, start, end, sample_rate)
                             except Exception as _dsp_exc:
                                 logger.debug(
                                     "DSP-AR-Diffusion fehlgeschlagen — NMF-\u03b2-Ersatzpfad (gap %d:%d): %s",
@@ -1339,13 +1320,9 @@ class DiffusionInpaintingPhase(PhaseInterface):
     ) -> float:
         """Reduce wet blend for content that is prone to synthetic overfill artifacts.
 
-        §SOTA-VOCAL-INPAINT-S3/Q11 (2026-09-15): Q11-Benchmark (phase_55-Kaskade auf
-        300-ms-Vokallücken, 3 Tracks × 13 Lücken) zeigt CQTdiff+ mean SDR ≥ 0 dB —
-        die Gesangs-Drosselung entfällt. Die Kaskade (FlowMatching → Consistency →
-        CQTdiff+) + IN-V1/V2-Naht-Gates + Damage-Guard schützen vor Overfill-Artefakten.
-
-        Analog-Material folgt §G188 (GEBOTE.md): volle Kompensation ohne feste
-        Drosselung (Q11-Benchmark SDR ≥ 0 dB entkräftet die frühere Dämpfung).
+        Analog-Material folgt §G188 (GEBOTE.md): keine feste Drosselung.
+        Die alte Q11-Messung mit unverdecktem Ziel ist kein Beleg dafür;
+        Naht-Gates und Damage-Guard bleiben aktiv (Re-Audit D-K3-173).
         """
         strength = float(effective_strength)
         _is_analog_sensitive = any(
@@ -1584,9 +1561,6 @@ class DiffusionInpaintingPhase(PhaseInterface):
         _vocals_conf = float(kwargs.get("panns_vocals_confidence", 0.0))
         if _vocals_conf == 0.0:  # Fallback: direct callers may use panns_singing key
             _vocals_conf = float(kwargs.get("panns_singing", 0.0))
-        # §SOTA-VOCAL-INPAINT-S3/Q11 (2026-09-15): Q11-Benchmark bewies: die bestehende
-        # Kaskade (FlowMatching → Consistency → CQTdiff+) + IN-V1/V2-Naht-Gates +
-        # Damage-Guard erreichen SDR ≥ 0 dB auf Vokal-Lücken — Drosselung entfällt.
         safe_strength = self._derive_safe_inpainting_strength(
             effective_strength, _mat_key, _vocals_conf, vocal_fill_ready=True
         )
@@ -2016,7 +1990,7 @@ class DiffusionInpaintingPhase(PhaseInterface):
                 "reconstruction_quality": round(quality, 4),
                 "channel_failures": int(_channel_failures),
                 "full_nmf_fallback_used": bool(_full_nmf_fallback_used),
-                "diffusion_steps": f"{_DIFFUSION_STEPS}/{_DIFFUSION_STEPS_MED}/{_DIFFUSION_STEPS_LONG} (adaptive)",
+                "diffusion_steps": str(_DIFFUSION_STEPS),
                 "min_gap_ms": min_gap_ms,
                 "min_gap_ms_effective": round(min_gap_ms_eff, 2),
                 "ar_order": _AR_ORDER,
@@ -2027,7 +2001,7 @@ class DiffusionInpaintingPhase(PhaseInterface):
                 "safe_strength": safe_strength,
                 "per_gap_local_strength_oracle": True,
                 "panns_vocals_confidence": _vocals_conf,
-                "diffwave_vocal_fill_ready": True,  # §Q11: Kaskade ≥0 dB → Drosselung entfällt (2026-09-15)
+                "diffwave_vocal_fill_ready": True,  # Bestehende Routing-Angabe, kein Qualitätsurteil.
                 "bw_cap_hz": _bw_cap_hz,
                 "rms_drop_db": 0.0,
                 "loudness_makeup_db": 0.0,

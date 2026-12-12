@@ -220,8 +220,8 @@ Drei Dicts führen physikalische Materialgrenzen: `_MATERIAL_BW_CEILING_HZ` (§6
 
 # Analoge Kerndefekte:
 CLICKS, CRACKLE, HUM, LOW_FREQ_RUMBLE, DROPOUTS
-WOW  # Pitch-Instabilität < 0.5 Hz (Motorgeschwindigkeit / Capstan) — IEC 60386
-FLUTTER  # Pitch-Instabilität 0.5–200 Hz (Antriebsriemen / Bandführung) — IEC 60386
+WOW  # Aurik-Klassenband: Pitch-Instabilität < 0.5 Hz (Motorgeschwindigkeit / Capstan)
+FLUTTER  # Aurik-Klassenband: Pitch-Instabilität 0.5–200 Hz (Antriebsriemen / Bandführung)
 # Erkennung: WOW = pYIN-Varianz über 500 ms-Fenster; FLUTTER = über 50 ms-Fenster
 # WOW → phase_12 (langsame Pitch-Korrektur); FLUTTER → phase_12 + phase_31
 
@@ -499,7 +499,7 @@ Format:
 **Pflicht-Regeln:**
 
 - Bit-Tiefe: 24-bit → 24-bit (kein forced Downgrade ohne Nutzer-Wahl)
-- Dithering 24→16 bit: **POW-r Typ 3** (Wannamaker 1992); Fallback: TPDF
+- Dithering 24→16 bit: **noise-geformter TPDF-Dither** (Fehlerrückführung 8. Ordnung, `powr_dither.py`; Lipshitz/Wannamaker/Vanderkooy 1992); Fallback: TPDF
 - VERBOTEN: Truncation ohne Dithering
 - Lautheit: **−14 LUFS** (EBU R128 Streaming) / **−18 LUFS** (Archiv)
 - True-Peak: **−1.0 dBTP** (ITU-R BS.1770-5) — immer vor Export
@@ -546,7 +546,7 @@ assert sample_rate == 48000, f"SR muss 48000 Hz sein, erhalten: {sample_rate}"
 | `snr_db` | Spektrales SNR (Median-PSD vs. Rauschboden P5) |
 | `noise_color` | Rauschfarbe-Exponent (pink=2.0, weiß=0.0) |
 | `crackle_density` | Anteil Samples > 4σ (Vinyl-Knackser, events/s) |
-| `wow_flutter_index` | Pitch-Varianz [Amplituden-Std] über 100-ms-Fenster |
+| `wow_flutter_index` | Standardabweichung der Differenzen mittlerer Hilbert-Hüllkurven benachbarter berücksichtigter 100-ms-Fenster; Amplituden-Proxy, nicht Pitch oder Geschwindigkeit |
 | `infrasonic_rms` | Sub-20 Hz normierter RMS (Vinyl-Rumble, Plattentellerlagerlärm) |
 | `codec_type_code` | Codec-Fingerabdruck (0.0=analog, 1.0=digital) |
 
@@ -582,9 +582,9 @@ _strong_physical_analog = (_cand_conf >= _pa_conf_thresh and _feature_ok) or (
 
 **VERBOTEN**: Kein Fallback-Gate → `rotation_strength=0.371` wird bei `vinyl_conf=0.250 < _pa_conf_thresh≈0.348` vollständig unterdrückt → Chain bleibt `mp3_low` (Datenmüll, §2.46b).
 
-#### Reel-Tape (Bandmaschinen-Erkennung — zwei Pfade, IEC 60386:1987)
+#### Reel-Tape (Bandmaschinen-Erkennung — zwei Aurik-Pfade)
 
-**Studio-Pfad** (normativ, Produktionsfall): Wenn `has_disc=True AND codec_contamination > 0.5` ist der Flutter-Bereich einer professionellen Bandmaschine (0.010–0.035 WRMS) weit unter alten Schwellwerten. Neues adaptives Gate:
+**Studio-Pfad** (normativ, Produktionsfall): Bei `has_disc=True AND codec_contamination > 0.5` berücksichtigt Aurik auch kleinere Werte des Flutter-Index. Adaptives Gate:
 
 ```python
 if has_disc and _codec_contamination > 0.5:
@@ -597,11 +597,34 @@ if has_disc and _codec_contamination > 0.5:
 
 **Standard-Pfad**: `wow_flutter_index > 0.20 AND rotation_strength < 0.10` (kein Disc-Source, Rotation = Tape-Motor-Artefakt unwahrscheinlich).
 
-**Kalibrierung**: IEC 60386:1987 — Studio-Reel professionell 0.010–0.030 WRMS, Halbprofi 0.030–0.060 WRMS, Konsumerkassette 0.060–1.500 WRMS.
+**Einordnung:** Die Grenzen sind Aurik-Heuristiken auf dem aus Musik geschätzten
+`wow_flutter_index`. [IEC 60386:1972](https://webstore.iec.ch/en/publication/2015)
+(AMD1:1988) beschreibt eine Geräte-Messung mit gewichteten Spitzenwerten.
+Der Index ist nicht als diese Messung oder als Prozent WRMS kalibriert.
+**Umsetzungsabweichung (10.15.0):** Der Produktionspfad verwendet bereits
+`has_disc` allein und `max(0.008, 0.012 * (1 - 0.55 * cc))` (Konfidenznenner
+0.08); ohne Disc ist die Schwelle `max(0.10, 0.20 * (1 - 0.55 * cc))` plus
+Rotations- und Konfidenzprüfung. Weder diese noch die oben spezifizierten
+Grenzen sind als Geschwindigkeitsmessung belegt. Reine Amplitudenmodulation
+überschreitet im Gegenversuch sogar den Trennwert 0.06. Keine Schwelle auf
+Grundlage dieses Versuchs umschalten: Erst FM mit bekannter Zeitverzerrung,
+AM/Tremolo und Vibrato als Negativkontrollen sowie reale Trägerpaare prüfen.
+
+**Separater IF-Zeuge (10.15.0):** Der Fingerprint trägt zusätzlich
+`pitch_variation_cents_rms` und `pitch_variation_confidence`. Der erste Wert
+ist harmonisch gewichtete Tonhöhenvariation in Cent; der zweite ist ein
+harmonischer Energieanteil, keine Defektwahrscheinlichkeit. Unmessbare
+Eingaben liefern `null`, nicht „kein Wow“. Im 4-s-1-kHz-Test ergeben sich
+bei 2-Hz-FM mit 4-Hz-Hub rund 4,84 Cent, bei 50-%-AM unter 0,1 Cent.
+Der historische Index bleibt als `envelope_modulation_index` sichtbar.
+Diese Zeugen sind report-only: musikalisches Vibrato ist nicht automatisch
+ein Defekt, und die neuen Einheiten dürfen nicht unter die alten
+dimensionslosen Träger-Schwellen gesetzt werden. Der IF-/Zeitwarp-Kandidat
+ist damit weder ein vollständiger Polyphonie- noch ein Flutter-Nachweis.
 
 #### Kassette vs. reel_tape — Disambiguation (§2.46b, normativ)
 
-Wenn beide erkannt: **wow/flutter-Schwelle trennt Studio von Consumer** (IEC 60386:1987, Pohlmann 2010):
+Wenn beide erkannt: **Aurik verwendet den Wow-/Flutter-Index zur Disambiguation** (kein normativer Nachweis des Trägers):
 
 ```python
 if _has_cassette and _has_reel_tape:
@@ -611,8 +634,8 @@ if _has_cassette and _has_reel_tape:
         sources = [(m, c) for m, c in sources if m != "reel_tape"]  # → cassette
 ```
 
-- `wow < 0.06 WRMS` → Studio-Bandmaschine (`reel_tape`): Präzisions-Transport, gleichmäßig
-- `wow ≥ 0.06 WRMS` → Konsumerkassette (`cassette`): Capstan/Pinch-Roller-Flutter
+- `wow < 0.06` → Klassifikation `reel_tape`
+- `wow ≥ 0.06` → Klassifikation `cassette`
 
 #### Kassette (BW-basierte Erkennung)
 
@@ -639,7 +662,7 @@ Sortierte Liste `[(material_key, confidence)]` nach Signalketten-Reihenfolge (Di
 | Merkmal | Messwert | Diagnose |
 | --- | --- | --- |
 | infrasonic_rms | 0.065 | Vinyl-Rumble detektiert (> 0.030) |
-| wow_flutter_index | 0.82 | Kassette-Flutter detektiert (≥ 0.06 WRMS → cassette, Disambiguation) |
+| wow_flutter_index | 0.82 | Klassifikation Kassette (Index ≥ 0.06 → cassette, Disambiguation) |
 | crackle_density | 0.006 events/s | Vinyl-Knackser detektiert (> 0.004) |
 | file_ext | `.mp3` | Digital → Phase 1b physikalische Inferenz |
 | Tonträgerkette | `vinyl → cassette → mp3_low` | Drei-stufige Degradation |
@@ -760,7 +783,7 @@ if result.transfer_chain:
 - **Cartwright, Pardo & Wallis (2016)** **DAFX-16** — Vinyl-Identifikation aus spektralen Merkmalen (Knisterfrequenz, Rolloff, Infrasonic-RMS): Basis der Bayesian-Feature-Kalibrierung
 - **Maher (2010)** **J. Audio Eng. Soc.** 58:702 — Survey analoge Audio-Artefakt-Erkennung: methodische Grundlage für Multi-Material-Fingerabdruck
 - **Declercq, De Backer & Zhu (2007)** **ICASSP** — Bayesian-Trägerklassifikation via Gaussian-Mixture: theoretische Basis des Scoring-Modells (§6.7 Phase 1)
-- **IEC 60386:1987** — Wow/Flutter-Meßnorm: normative Grundlage für `wow_flutter_index`-Kalibrierung
+- **IEC 60386:1972 + AMD1:1988** — Geräte-Messverfahren; keine Kalibrierung des aus Musik geschätzten Index.
 - **Brandenburg & Bosi (1994)** **J. Audio Eng. Soc.** 42:381 — MPEG-1 Layer III (MP3): Basis der Codec-Artefakt-Erkennung (MDCT-Quantisierungs-Fingerabdruck)
 - **Pan (1995)** **J. Audio Eng. Soc.** 43:529 — MPEG-2 AAC: Basis der AAC vs. MP3 Differenzierung via `codec_type_code`
 - **Müller & Ewert (2011)** **IEEE Signal Proc. Mag.** 28(2):42 — Codec-Fingerprinting via MDCT-Quantisierungsartefakte: Basis des `codec_artifact_score`
@@ -778,7 +801,7 @@ AR-Prädiktionsmodell für Clicks, Bayesian-Crackle, probabilistisches Defektmod
 - **Bailey, Casebeer & Fazekas (2019)** **AES** 147th Conv. — Neural Network für Vinyl-Knistern-Detektion: SOTA-Validierung des Crackle-Density-Schwellwerts (4σ)
 - **Esquef & Biscainho (2006)** **IEEE TASLP** 14:1207 — Modulations-Rauschen bei Bandaufnahmen: Basis von `MODULATION_NOISE` ✅
 - **Dahimene, Richard & David (2008)** **IEEE TASLP** 16:757 — Dropout-Erkennung via Energietransiente: Methodik für `DROPOUTS`-Schwellwert-Kalibrierung
-- **IEC 60386:1987** — Wow/Flutter-Norm (WOW < 0.5 Hz, FLUTTER 0.5–200 Hz): definiert Frequenzgrenzen von `WOW` und `FLUTTER` ✅
+- **WOW / FLUTTER** — die 0,5-Hz-Trennung ist eine Aurik-Klassengrenze, keine nachgewiesene IEC-Vorgabe.
 
 **Digitale Defekte:**
 

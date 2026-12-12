@@ -1,5 +1,5 @@
 """
-true_peak_limiter.py - ITU-R BS.1770-4 Compliant True Peak Limiter
+true_peak_limiter.py - ITU-R BS.1770-5 Compliant True Peak Limiter
 
 Prevents inter-sample peaks that occur during digital-to-analog conversion.
 Critical for streaming platforms (Spotify, YouTube) and broadcast (EBU R128).

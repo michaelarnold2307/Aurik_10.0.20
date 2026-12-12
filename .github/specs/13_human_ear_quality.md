@@ -10,7 +10,7 @@ menschliche Gehör. Das bedeutet:
 1. **Bewahren vor Verbessern** — Was nicht hörbar kaputt ist, wird nicht angefasst
 2. **Physikalische Grenzen akzeptieren** — Fehlende Frequenzen können nicht erfunden werden
 3. **Fließend, nicht segmentiert** — Keine hörbaren Übergänge zwischen Sektionen
-4. **Das Ohr entscheidet, nicht die Metrik** — MUSHRA misst Ähnlichkeit, nicht Qualität
+4. **Das Ohr entscheidet, nicht die Metrik** — MUSHRA (ITU-R BS.1534) misst mittlere Qualitätsunterschiede, keine Metrik-Ähnlichkeit; für Verbesserungs-/Restaurierungsurteile ist es nur eingeschränkt geeignet — dort sind gepaarte 2AFC/ABX- bzw. BS.1116-artige Protokolle mit verdeckter Referenz maßgeblich
 
 ### §13.0.1 Weltklasse-Abnahme (verbindlich, §G11 (copilot-instructions.md))
 
@@ -45,7 +45,7 @@ bewerten.
 
 ## §13.1 Das menschliche Ohr als ultimatives Messinstrument
 
-### §13.1.1 Frequenzabhängige Wahrnehmung (ISO 226:2003)
+### §13.1.1 Frequenzabhängige Wahrnehmung (ISO 226:2023)
 
 | Bereich | Empfindlichkeit | Gewichtung |
 | --- | --- | --- |
@@ -105,7 +105,15 @@ bw_loss ≥ 0.90 ∧ SNR < 16 dB → global_scalar ≤ 0.70.
 
 ### §13.5.3 GrooveMetric Onset-Guard (§2.14)
 
-≥90% Onsets erhalten → Score ≥ 0.85 trotz DTW-Fehlschlag.
+Wenn der DTW-Score kollabiert (< 0.05) UND **beide** Bedingungen halten, ersetzt der Guard
+den Score (Ist-Code `GrooveMetric`, `musical_goals_metrics.py`, §v10.17/§v10.98/§v10.131):
+
+- Onset-Erhalt ≥ **95 %** (bei Transfer-Ketten-Tiefe ≥ 4: ≥ **65 %**) — tiefe Ketten verlieren durch NR legitim Onsets;
+- DTW-RMS-Timing unter dem **dichte-adaptiven** Limit `clip(15 + (10 − Onsets/s)·12, 15, 120)` ms (dicht: 15 ms, spärlich bis 120 ms).
+
+Der Ersatz-Score ist **begrenzt auf 0.60–0.75** (linear mit dem Onset-Erhalt) — der Guard hebt nie
+auf 0.85; sonst fällt der Score auf den IOI-Ersatzpfad (`measure(reference=None)`). Die frühere
+Fassung („≥ 90 % → Score ≥ 0.85“) war eine Überzeichnung der Produktionsbedingungen (Audit D2).
 
 ### §13.5.4 Cross-Phase Naturalness Consensus (§13.10 ✅ Implementiert — CrossPhaseCoordinator, Steering-Default seit 10.0.2)
 

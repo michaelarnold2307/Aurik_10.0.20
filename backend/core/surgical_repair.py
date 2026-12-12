@@ -143,7 +143,7 @@ def _repair_clicks(audio: np.ndarray, sr: int, **kwargs) -> np.ndarray:
     interpoliert nur die betroffenen Samples (≤ 0.15 ms pro Click).
     Kein globaler Declick-Pass — nur die markierte Zone.
 
-    Referenz: Janssen, Veldhuis & Vries (1986) IEEE TASLP 34:203
+    Der Spline-Fill ist keine AR-Interpolation nach Janssen et al. (1986).
     """
     import numpy as np
     from scipy.interpolate import CubicSpline

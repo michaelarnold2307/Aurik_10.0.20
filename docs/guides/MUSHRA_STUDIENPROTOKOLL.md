@@ -16,16 +16,17 @@ Kein signifikanter Unterschied zwischen Aurik und Baseline.
 
 ## 2. Studiendesign
 
-- Protokoll: ITU-R BS.1534-3 MUSHRA, double-blind
+- Protokoll: ITU-R BS.1534-3 MUSHRA (10/2015, laut ITU „In force“, keine neuere Fassung), double-blind
 - Randomisierung: Latin-Square oder vollstaendig randomisiert pro Teilnehmer
-- Teilnehmerzahl (Minimum): n >= 30
+- Teilnehmerzahl (Minimum): n >= 30 (Aurik-Konvention fuer Power/CI — BS.1534-3 nennt keine feste Mindestzahl; die Stichprobe folgt der Studienplanung/Statistik)
 - Empfohlen fuer finale Freigaben: n >= 50
-- Materialumfang: 10 AMRB-Szenarien, je 30-60 s
+- Materialumfang: 10 AMRB-Szenarien, je 30-60 s (Norm: Sequenzen ca. <= 10 s, <= 12 Signale je Trial — bei 30-60 s Ausschnitten begruendet abweichen oder Items kuerzen)
 - Modi: `restoration` und `studio2026`
 - Baselines:
   - interne Vorversion
   - mindestens ein externer Wettbewerber
-  - Hidden Reference + Low Anchor
+  - Hidden Reference + Low Anchor (3,5-kHz-Tiefpass) + Mid Anchor (7-kHz-Tiefpass, BS.1534-3-Standardanker); Anker sollen den Systemartefakten aehneln
+- Hinweis: Ein A/B-/2AFC-Paarvergleich ist kein MUSHRA; ohne Hidden Reference und Anker darf er nicht so heissen (BS.1534-3 warnt vor dem Missbrauch des Namens).
 
 ## 3. Ein-/Ausschlusskriterien
 
@@ -34,9 +35,12 @@ Einschluss:
 - Hoertest-Selbstauskunft ohne bekannte akute Hoerschaeden
 - Training-Block bestanden
 
-Ausschluss:
+Ausschluss (Post-Screening nach BS.1534-3, quantitativ):
 
-- Antwortmuster ohne Trennschaerfe (z. B. Hidden-Reference systematisch niedrig)
+- Hidden Reference in mehr als 15 % der Items unter 90 bewertet
+- Mid Anchor in mehr als 15 % der Items ueber 90 bewertet. Bewerten mehr als
+  25 % der Hoerer den Mid Anchor eines Items ueber 90, dessen Eignung vor dem
+  Ausschluss von Hoerern pruefen (BS.1534-3, Post-Screening).
 - Unvollstaendige Sessions
 
 ## 4. Testumgebung
@@ -47,6 +51,9 @@ Ausschluss:
 - Lautheitsabgleich: ITU-R BS.1770-5, keine pegelbedingte Bevorzugung
 
 ## 5. Bewertungsachsen
+
+Primär bewerten die Hörer die **Gesamtqualität** auf der 0–100-Skala;
+die folgenden Zusatzachsen dienen der Diagnose, nicht als Ersatz für das Primärurteil.
 
 Pflichtachsen `restoration`:
 
@@ -66,8 +73,14 @@ Pflichtachsen `studio2026`:
 
 - Signifikanzniveau: alpha = 0.05
 - Mehrfachtests: Holm-Bonferroni
-- Effektstaerke: Cohen d + 95 %-Konfidenzintervall
-- Unsicherheit: Bootstrap-CI (mind. 10.000 Resamples)
+- Primärer Kontrast: Qualität Aurik minus Baseline bei denselben Hörern und Items.
+  Je Hörer über die vorab festgelegten Items mitteln; für diesen **Paarvergleich**
+  standardisierte Differenz `d_z` (Mittelwert / Standardabweichung der
+  Hörerdifferenzen) und Differenz in Skalenpunkten mit 95-%-KI berichten.
+  Kein Cohen-d für den Omnibustest über alle Bedingungen.
+- Unsicherheit: Bootstrap-KI (mind. 10.000 Resamples), ganze Hörer mit ihren
+  gepaarten Bewertungen ziehen, nicht einzelne Ratings als unabhängig zählen.
+  Inferenz gilt für das vorab festgelegte Material.
 - Reporting pro Szenario und aggregiert
 
 ## 7. Abnahmekriterien
@@ -75,7 +88,7 @@ Pflichtachsen `studio2026`:
 Ein Release-Kandidat gilt als extern validiert, wenn alle Punkte erfuellt sind:
 
 1. Primarmetrik signifikant besser als Baseline (korrigiertes p < 0.05)
-2. Effektstaerke mindestens klein-mittel (d >= 0.3) in der Aggregation
+2. Effektstaerke des praeregistrierten Paarkontrasts mindestens `d_z >= 0.3`
 3. Keine systematische Verschlechterung in P1/P2-nahen Achsen
 4. Artefaktfreiheit ohne Veto-Ereignis
 
@@ -105,14 +118,21 @@ Ein Release-Kandidat gilt als extern validiert, wenn alle Punkte erfuellt sind:
 5. Reel dropout (reel_1940s_dropout) — Restoration
 6. Studio2026-Szenario (e2e_jazz_studio2026) — studio2026
 
-Quellen: `test_audio/` (Inputs) + `output/supervised_run/` (Aurik-Ausgaben,
-2026-09-Batch, Exit 0). Bedingungen je Szenario: Hidden Reference, Low Anchor
-(3,5-kHz-Tiefpass, −6 LUFS), Aurik-Ausgabe, interne Vorversion, externer
-Wettbewerber (erst nach Lizenzklärung, sonst 4 Bedingungen).
+Der lokale Builder ist ein **technischer Pilot**, kein Freigabebeleg:
+`test_audio/` enthält beschädigte Eingänge, nicht verifizierte saubere
+Referenzen. Er erzeugt Mono-Stimuli (standardmäßig 10 s) am selben Sampleoffset:
+Eingang, 3,5- und 7-kHz-Anker sowie – wenn vorhanden und lang genug – Aurik.
+Die Anker sind auf die Referenzlautheit abgeglichen; kein verräterischer
+−6-LU-Pegelabstand. Für die Hauptstudie fehlen gegenüber dem Piloten die
+saubere, zeitalignierte Referenz (offen und verdeckt präsentiert), Vorversion,
+externer Vergleich und ein für Stereo-Fragen geeignetes Wiedergabelayout.
+Ohne saubere Referenz Verbesserung als verblindetes Präferenzpaar prüfen;
+ein ABX-Nachweis der Unterscheidbarkeit ist kein Präferenzurteil.
 
 **Ablauf:**
 
-- Lautheitsabgleich BS.1770-5 (existiert im Export-Pfad) + 500-ms-Crossfades.
+- Lautheitsabgleich und Kontrolle der erreichten Pegel (Pilot: ±0,5 LU);
+  Hörpegel vor der formalen Studie mit geschulten Hörern kontrollieren.
 - Training-Block (2 Szenarien) vor dem Testblock; Reihenfolge Latin-Square.
 - Pilot n=12 (intern) → Hauptstudie n≥30; Ausschlusskriterien nach §3.
 
@@ -120,8 +140,8 @@ Wettbewerber (erst nach Lizenzklärung, sonst 4 Bedingungen).
 
 - `tests/test_blindtest_metrics.py` — Auswertemetriken (MUSHRA-konforme
   Differenz-/CI-Statistik) bereits im Repo und per Hook verdrahtet.
-- Fehlend: Stimuli-Builder (Cut/Normalisierung/LUFS) + Web-MUSHRA-Deployment —
-  als eigene Teilschritte vor dem Pilot.
+- [Pilot-Builder](../../scripts/build_mushra_stimuli.py) vorhanden. Für die
+  formale Sitzung fehlen validierte Stimuli und die verblindete Präsentation.
 
 **Meilensteine:** Stimuli-Builder → Pilot (n=12) → Auswertung + ggf.
 Design-Fixes → Hauptstudie (n≥30) → Studienreport nach §8.

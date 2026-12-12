@@ -131,7 +131,7 @@ def process(self, audio: np.ndarray, sample_rate: int,
 - **Konvergenz**: Abbruch bei ΔMOS < 0.01, max 3 Iterationen
 - **Spezifikation**: §CROWN
 - **Formate**: WAV/FLAC/AIFF, Atomic-Write via `.tmp` → `os.replace`
-- **Dithering**: POW-r Type 3 (primary), TPDF-Fallback
+- **Dithering**: TPDF with error-feedback noise shaping (primary, `powr_dither.py`), flat TPDF fallback
 - **Post-Gate**: PerceptualExportOptimizer, VocalClarityMax
 - **Listening-Mode EQ**: Adaptiv (Kopfhörer/Lautsprecher)
 

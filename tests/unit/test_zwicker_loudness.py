@@ -58,6 +58,15 @@ def test_level_monotonicity() -> None:
     assert zl.compute_loudness_phon(louder, SR) > zl.compute_loudness_phon(base, SR)
 
 
+@pytest.mark.parametrize("spl, expected", [(40.0, 1.0), (60.0, 4.0), (80.0, 16.0)])
+def test_loudness_reference_levels_and_stereo_layouts(spl: float, expected: float) -> None:
+    signal = _sine(1000.0, 10 ** ((spl - zl.DB_SPL_FULL_SCALE) / 20))
+    measured = zl.compute_loudness_sone(signal, SR)
+    assert measured == pytest.approx(expected, rel=0.1)
+    for stereo in (np.stack([signal, signal]), np.column_stack([signal, signal])):
+        assert zl.compute_loudness_sone(stereo, SR) == pytest.approx(measured, abs=1e-12)
+
+
 def test_determinism() -> None:
     """Zwei identische Aufrufe bit-identisch (§G5 (GEBOTE.md))."""
     x = _sine(440.0, zl._REF_AMPLITUDE) + 0.5 * _sine(880.0, zl._REF_AMPLITUDE * 0.5)
@@ -152,3 +161,14 @@ def test_gate_zwicker_fail_open_falls_back_to_mpeg1(monkeypatch: pytest.MonkeyPa
     res_zwicker = ag.defect_audibility(x, sr, d0, d1, model="zwicker")
     res_mpeg1 = ag.defect_audibility(x, sr, d0, d1, model="mpeg1")
     assert res_zwicker == res_mpeg1
+
+
+def test_single_dbfs_to_spl_calibration_assumption():
+    """§G6 (copilot-instructions.md): eine dBFS→SPL-Annahme für alle Sone-/ATH-Pfade (D-K3-169 B4)."""
+    import backend.core.cd_noise_profile as cnp
+    import backend.core.dsp.psychoacoustics as pa
+
+    assert zl.DB_SPL_FULL_SCALE == 100.0
+    assert pa._DBFS_TO_SPL_OFFSET == zl.DB_SPL_FULL_SCALE
+    assert cnp._MASKING_ASSUMED_DB_SPL == zl.DB_SPL_FULL_SCALE
+    assert not hasattr(pa, "_DBFS_TO_SPL_OFFSET_ZWICKER")

@@ -94,10 +94,18 @@ unbekannt.
   (`UnifiedRestorerV3._sii_zeuge_meta` → `metadata["sii_zeuge"]`, Hörordnung
   §3); die Schwelle 0,05 bleibt Panel-Vorbelegung, kein Sample-Eingriff.
   **Offen:** BMLD-Bonus im Entscheidungspfad (braucht Träger + §4, klangwirksam).
-- [ ] **Schwache Kandidaten archivieren statt pflegen:** Whisper-Denoiser
-  (D-K0-4, §9/5 der A2-Liste in
-  `docs/reports/current/2026-10-25_sota_massnahmen_katalog.md`),
-  AERO (D-K2-5, §9/6 dort) — Archivierung ist ein SOTA-Urteil.
+  **ZURÜCKGESTELLT (D-K3-169, 2026-12-12):** Aktivierung erst nach Korrektur der
+  Modellierung — der Bonus hängt nur an der Rest-Kohärenz (N0S0 und NπS0 liefern
+  beide 6,0 dB); die BMLD-Freisetzung braucht die Ziel-Masker-Phasenbeziehung.
+  Bis dahin keine Entscheidungsverdrahtung (teure Arbeit auf falschem Modell).
+  **Messstrecke geschlossen (D-K3-168):** `sii_delta` misst den ganzen Titel in
+  2-s-Abschnitten (schlechtester Abschnitt zählt), vorher nur die ersten 60 s.
+- [x] **Schwache Kandidaten archivieren statt pflegen** (Triage 2026-12-12, am
+  Register belegt): Whisper-Denoiser (D-K0-4) ist **archiviert**
+  (`models/_archive_20261028/…`, User-Sign-off, Register „geschlossen"). AERO
+  (D-K2-5) ist als „bewusst-akzeptiert" geführt: sprach-trainiert, kein
+  Signalpfad (§III.13 copilot-instructions.md: nur §V6-Fallback), challenger-bereit
+  ohne Wartungsaufwand — keine Archivierung ohne neues Urteil; Punkt gestrichen.
 - [x] **Maximal 1–2 neue Flags pro Release**; keine neuen K4-Challenger
   (kein neues `SOTA-M` ohne Pfeiler-Kontext), solange die Queue mehr als
   3 offene Kandidaten hat.
@@ -183,7 +191,11 @@ menschliche Politik gebunden (Lizenzen, Goldens).
 - [ ] **Voice-Identity-Golden-Set** (D-K4-5/6) — menschliche Voice-Identity-
   Labels fehlen; F9-Training ist fertig (R3: val_acc 0,672 vs. Basis 0,422),
   das Golden-Set für die Verifikation bleibt offen.
-- [ ] **MUSHRA n≥30** terminieren **oder** formal Objektivmetrik-Beschluss
+- [ ] **Hörstudie n≥30 terminieren** (Protokoll geändert, D-K3-169, 2026-12-12:
+  MUSHRA/BS.1534 misst mittlere Qualitätsunterschiede und ist für
+  Restaurierungs-Verbesserungsurteile nur eingeschränkt geeignet — primär
+  gepaartes 2AFC/ABX- bzw. BS.1116-artiges Protokoll mit verdeckter Referenz,
+  n per Poweranalyse; MUSHRA nur ergänzend) **oder** formal Objektivmetrik-Beschluss
   (Katalog A3 — beides ist ein gültiger Endzustand).
 
 ## Pfeiler 8 — „Absolut hochwertig" operationalisieren
@@ -271,7 +283,7 @@ als 3 offene Kandidaten hat.
 | FlashSR | HF-Rekonstruktion >12,9 kHz | Musik (Bandlimit-Synth) | ✅ **F4 ABGESCHLOSSEN** — Musik-Finetune verifiziert + Gate bestanden (+18…+19.5 dB), Export `models/flashsr/flashsr.onnx` aktiv (WP-4-Delta: „F4 abgeschlossen") |
 | BigVGAN-v2 | Vocoder/Repair (HR-V1) | Musik | 🟡 **F3 exportiert + Parität belegt** (2026-10-06) — Rollout am Budget gesperrt (12,7–13,2× RT je Passage) |
 | **SGMSE+** | Tape-Chain Diffusion-Inpainting | **Sprache** | 🔄 **F7 TRAINING ABGESCHLOSSEN 2026-10-05** — `finetuned/sgmse_musik_best.ckpt` = **epoch 80 / val loss 6,1525** (am Artefakt gemessen; der frühere "Epoch 24, Val 88,3"-Wert stammte vom Sept-Stopp und ist überholt — `docs/reports/current/2026-10-09_ml_sota_validierung.md` A.2), ONNX↔ckpt Parität max\|Δ\|=6,7e-5 (σ=0.5) neu belegt; `use_sgmse_musik=False` = bewusste Sperre bis Drei-Wege-A/B + Hörabnahme — §III.11 copilot-instructions.md; **B3-Nachmessung 2026-11-05: 0/6 Vorteile, Δ ≈ 0 (Schalter-Wirkung im Pfad nicht nachweisbar) ⇒ ABGELEHNT** (fail-closed, `docs/reports/current/2026-11-05_sitzung_w2w3_b3_nachmessung.md` §3.2) — **Nachtrag 2026-11-06: als Qualitätsurteil ungültig** — Δ ≈ 0 war ein No-Op-Artefakt (Dauer-Achsen-Defekt in Verarbeitungsschritt 49 ließ den Schalter wirkungslos; behoben + Regressionstests, Report `docs/reports/current/2026-11-06_w3_pfadklaerung.md`); Neumessung nur über §4 mit Vertrags-Referenz-Songs |
-| **UTMOSv2** | MOS-Orakel in FeedbackChain/ExcellenceOptimizer | **Sprache (BVCC)** | ⬜ **F8 NEU** — Musik-MOS, MUSHRA-kalibriert |
+| **UTMOSv2** | MOS-Orakel in FeedbackChain/ExcellenceOptimizer | **Sprache (BVCC)** | ⬜ **F8 NEU** — Musik-MOS, an gepaarten Hör-Labels kalibriert (Triage 2026-12-12: nur falls `musik_mos` absolut nicht reicht) |
 | **resemblyzer VoiceEncoder** | Vokal-Identität/Witness | **Sprache (LibriSpeech)** | 🔧 **F9 IMPLEMENTIERT 2026-11-06, TRAINIERBAR 2026-11-08** — Musik-Vokal-Finetune-Trainer `scripts/train_voiceencoder_finetune.py` (MUSDB18-HQ, NT-Xent, Never-worsen-Gate; CLI exakt Kette-4 R3). **D-K3-81:** der Trainer konnte strukturell keine Gradienten bilden (`embed_utterance` läuft in `torch.no_grad()`) und hing bei einem Validierungs-Track in einer `while`-Endlosschleife — behoben (`_embed_utterance_diff`, Kosinus 0,99999994 zum Vorbild), Smoke Exit 0 in 7,7 s. **R3 ECHT FERTIG 2026-11-08** (30/30 Epochen, 1555,8 s, `val_acc 0,672` gegen Basis 0,422; `train_job_f9_voiceencoder_finetune.json` = erfolgreich); **offen:** Identitäts-Gate + Hörordnungs-Abnahme (Commit `d06c765f`, D-K3-81) |
 | **VersaSingMOS** | Gesangs-MOS-Gates | Gesang (nahe Musik) | 🔧 **F10 IMPLEMENTIERT 2026-11-06, MESSFÄHIG 2026-11-08 — Substanz OFFEN** — Kalibrierer `scripts/calibrate_singmos_music.py` (5 Effektketten deterministisch, Produktions-Score-Pfad, affine Kalibrierung; CLI exakt Kette-4 R4). **D-K3-81:** 16 kHz gegen den 48-kHz-Vertrag des Plugins (AssertionError) + Messung ganzer Tracks statt eines 20-s-Fensters + entarteter Fit (a = 2,4e6) — behoben und fail-closed abgesichert. **Befund:** die volle Kalibrierung (320 Paare) zeigt SingMOS-Pro am **Ceiling** (clean 4,959/5) und **ohne** Sensitivität für Bandlimit/Codec (**144/320** Paar-Verletzungen, Codec 4,995 **über** clean) ⇒ die affine Kalibrierung trägt die Grund-Ordnung nicht; D-K4-6 bleibt offen als **Metrik**-Entscheidung (`musik_mos`/`defektlast` statt Proxy), Read-Side-Verdrahtung bleibt aus (Commit `d06c765f`, D-K3-81) |
 | **musik_mos + defektlast** | Dauer-Wohlklang-Zeuge je Lauf (§2b Hebel F) | **Musik (referenzfrei, zertifiziert Spearman 0,95)** | ✅ **HEBEL F ERLEDIGT 2026-11-08** — `backend/core/dsp/wohlklang_zeuge.py` misst Eingang/Ausgang je Lauf, markiert gerichtete Fälle für die Hör-Instanz und schreibt `metadata["wohlklang_zeuge"]` in allen drei Produktionspfaden; REPORT-ONLY (kein Sample-Eingriff, kein Rollback, keine Export-Blockade), deterministisch (§G5), JND 0,05 als EINE Quelle für Stufenmessung/Kompositions-Suche/Zeugen, §V6-fail-safe; 13 Vertragstests (Register D-K3-83) |
@@ -300,6 +312,14 @@ als 3 offene Kandidaten hat.
   Ziel: MOS-Kopf-Finetune auf MUSHRA-Musik-Bewertungen (inkl. eigener A/B-Daten) + Score-Kalibrierung
   auf HPI/AF. Gate: Korrelation mit MUSHRA ≥ +0,15 vs. Sprach-Original; keine Rollback-Änderung
   auf den 3 Referenz-Songs ohne Hör-Verbesserung.
+  **Triage 2026-12-12 (Audit, D-K3-169) — Aufgabe angepasst statt blind ausgeführt:**
+  (1) „MUSHRA-Musik-Bewertungen“ ⇒ **gepaarte Hör-Labels** (2AFC/ABX, Bradley-Terry; MUSHRA/BS.1534
+  misst mittlere Qualitätsunterschiede, kein Verbesserungsurteil); Gate „Korrelation mit MUSHRA“ ⇒
+  Korrelation mit gehörten gepaarten Präferenzen. (2) **Nicht doppelt bauen:** der Signalpfad-Ersatz
+  `musik_mos`/`defektlast` ist zertifiziert (Spearman 0,95, UTMOS blind gesperrt) und F15 liefert das
+  Präferenz-Orakel (`models/ohr/ohr_prior.json`, 1 Hör-Instanz); ein F8-Finetune lohnt nur, wenn die
+  **absolute** MOS-Kalibrierung auf einer Hörstudie n≥30 Hörer (nicht 150 Urteile eines Hörers) nachweislich
+  fehlt — vorher kein GPU-Budget dafür. (3) Reihenfolge: F15-/Hörstudien-Daten zuerst, F8 danach/ggf. gestrichen.
 - **F9 · resemblyzer Musik-Vokal-Finetune** — Basis: VoiceEncoder (256-dim d-Vector, sprach-trainiert).
   Rolle: Vokal-Identitäts-Witness (Finetune-Commits verlangen cos ≥ 0,92). Musik-Finetune verbessert
   die Identitäts-Treue bei verarbeiteten Vocals (Hall, Sättigung, Bandlimit) — Voraussetzung für
@@ -781,7 +801,8 @@ F14.
 
 ## TODO-P1-4 · Externe Blind-Hörstudie + GPU-A/B-Kalibration
 
-- **Ziel:** MUSHRA-Blindstudie nach `docs/guides/MUSHRA_STUDIENPROTOKOLL.md` mit menschlichen Hörern;
+- **Ziel:** Blind-Hörstudie (primär gepaartes 2AFC/ABX mit verdeckter Referenz, MUSHRA nach
+  `docs/guides/MUSHRA_STUDIENPROTOKOLL.md` nur ergänzend; Begründung D-K3-169) mit menschlichen Hörern;
   CPU-vs-ROCm-Gleichwertigkeitslauf erzwingen (löst „CPU ist Referenz“ vs. GPU-Produktion auf).
 - **Wirkung:** Der zentrale „Ohr entscheidet“-Anspruch wird validiert; GPU-Betrieb bekommt Referenz-Status.
 - **Beleg:** `spec 15_world_class_gap_closure.md §15.3/§15.10` („null menschliche Hörer“);
@@ -1491,7 +1512,7 @@ Sprach-Domäne ist für 300-ms-Gesangs-Inpainting am Limit (Retest oszillierte
 (`diffwave_vocal_ft_rejected_epoch{2,7}_*.ckpt`), S3 bleibt inaktiv.
 Report: docs/reports/current/2026-09-14_diffwave_vocal_finetune.json.
 
-**Erfolgreichere Alternativen (Entscheidung 2026-09-14, nach Evidenz):**
+**Historische Optionen vom 2026-09-14 (keine Trainingsfreigabe):**
 
 1. **F2-Verlängerung = HAUPTWEG** — GaCELA-GAN arbeitet spektral und musik-nativ;
    nach nur 10 Epochs from-scratch bereits mean −0,37 dB. 30–50 weitere Epochs
@@ -1506,31 +1527,37 @@ Report: docs/reports/current/2026-09-14_diffwave_vocal_finetune.json.
    mit größerer Hebelwirkung als DiffWave-Wellenform-DDPM.
 4. RVC bleibt „später“ (Konversions-Semantik, kein Inpainting).
 
-**Q11-ERGEBNIS 2026-09-14 — GATE DURCH BESTEHENDE KASKADE ERFÜLLT:**
-Die S1-Nachmessung der phase_55-Kaskade auf 300-ms-Vokallücken (3 Tracks ×
-13 Lücken, Seed 42) zeigt: **CQTdiff+ mean SDR 0,0 dB** (je Lücke −0,12 … +0,1 dB;
-Gate ≥ 0 dB ERFÜLLT) vs. DSP −3,46 dB und DiffWave-Zero-Shot −1,68 dB.
-**Konsequenz:** Das Vocal-Inpainting-Gate ist OHNE jedes Training gelöst —
-F1 bleibt abgebrochen, S3 (DiffWave-Pfad) bleibt inaktiv, F2-Verlängerung
-wird zur QUALITÄTS-Verbesserung (Ziel: deutlich über 0 dB statt am Gate).
-**S4-KORREKTUR 2026-09-16:** Die formale S4-Verifikation zeigte, dass die
-PRODUKTIONS-Kaskade den TIER-0-Arm FlowMatching bevorzugte — der lag auf
-denselben 300-ms-Gesangslücken mit mean −2,76 dB unter der Stille-Baseline
-(alle 13 Segmente negativ); Q11 hatte nur den CQTdiff+-Arm gemessen (0,0 dB).
-Fix: Für Gesangslücken (≥ 50 ms, vocals_confidence ≥ 0,40) bekommt CQTdiff+
-jetzt den ersten Versuch, FlowMatching bleibt erster Fallback; zusätzlich
-§G5-Fix im FlowAudio (input-geseedetes Rauschen statt ungeseedetem
-`np.random`). Re-Lauf: mean **+0,005 dB**, Determinismus bit-identisch ✅ —
-striktes Per-Segment-Gate marginal offen (min −0,12 dB, Witness min cos 0,763);
-Hebel = GPU-Finetune der F-Reihe. Beleg: `docs/reports/current/2026-09-16_vocal_inpaint_s4.json`.
-**Offene Folge-Frage — ERLEDIGT (2026-09-15):** Die Gesangs-Drosselung in
-`_derive_safe_inpainting_strength` entfällt (§Q11: Kaskade mean 0,0 dB /
-Worst-Case-Lücke −0,12 dB — nie schlechter als kein Füll ⇒ Never-worsen-Test des
-schlechtesten Falls erfüllt). Der Analog-Faktor (×0,85) bleibt als moderate
-Reduktion für analoges Material (§V7: konservativ, nicht Workaround); IN-V1/V2-
-Naht-Gates + Damage-Guard schützen vor Overfill. Metadatum
-`diffwave_vocal_fill_ready=True` trägt den Kaskaden-Beleg; Tests grün
-(test_phase_55_diffusion_inpainting.py).
+**Re-Audit 10.15.0 – S1/Q11 und S4 wieder offen (D-K3-173).** Die alten
+Vergleiche gaben den Kandidaten die unverdeckte Lücke. Weder der damalige
+Mittelwert von 0,0 dB noch das Metadatum `diffwave_vocal_fill_ready` belegen
+eine gelungene Reparatur. Im neuen maskierten 300-ms-Einzelfall blieb CQTdiff+
+bitidentisch, verfehlte aber beide Komponenten-Grenzen (ΔSDR −0,323 dB;
+Identitätszeuge 0,9144 < 0,92). Das ist ein Gegenbeispiel, keine Rangliste.
+Produktionsreihenfolge und Dosis bleiben unverändert. **Vor einem neuen
+GPU-Training**: Drei disjunkte Sechsergruppen auf Kurzlücken gemessen:
+Burg-AR schlägt DSP-50 in 105/108, lineare Interpolation in 107/108, aber
+Null-Fill nur in 78/108 Fällen. Die 108 Längenvarianten sind 18
+Titel-Kontexten mit je einer Position entnommen, keine unabhängigen
+Einzelpaare. Die 30 Null-Fill-Verlustfälle sind erneut energiearme, kaum
+zielkohärente Prognosen; ein einfacher Kontext-Trigger ist nicht belegt.
+Seed-48-Wiederholung war byte-identisch, der Arbeitsbaum ist dirty. Offen:
+iteratives gap-wise AR (nicht der bereits getestete beidseitige
+Burg-Kern) gegen Audibility-/Musikschutz vergleichen; danach bei
+belastbarem Vorteil Ganz-Titel-Gegenprobe und gepaarter Hörtest. Keine
+automatische Trainings- oder Produktionsfolge.
+[Messwerte und Grenzen](reports/spec_evidence/2026-12-12_sota_literatur_audit.md).
+
+**Literaturpriorität für den nächsten Kurzlücken-Vergleich:** Mokrý & Rajmic
+(EUSIPCO 2025) berichten gap-wise Janssen als stärksten AR-Kandidaten,
+einschließlich objektiver Tests auf 60 IRMAS-Ausschnitten. Das Verfahren
+schätzt ein gemeinsames AR-Modell aus beiden Kontextseiten und aktualisiert
+Modell und Lücke abwechselnd; es ist weder der getestete Burg-Kern noch
+`AdaptiveJanssenIterative.declip()` (Declipping). Der 2026-Folgevergleich
+bestätigt den Vorsprung im kleinen Hörtest auf drei Soloinstrumenten. Offen:
+verifizierte Portierung (MATLAB/Octave lokal nicht verfügbar), Vergleich
+für 10–80-ms-Lücken gegen Burg-AR, DSP-50 und Null-Fill, danach
+Audibility-/Musikschutz und Blindtest. Keine Ganz-Titel- oder
+Produktionsentscheidung ohne diese Belege.
 | F2 | GaCELA-Vokal (Pfad B) | **TRAINIERT 2026-09-14/15**: 30 Epochs (10→39) auf MUSDB-Vocals, Checkpoint 39_0499, S1-Val 9 Lücken | **Faire S1-Validierung (2026-09-15): mean ΔSDR −2.63 dB vs. GT — schlägt NICHT einmal die trivialen Fills (Stille −8.64 dB, Crossfade +8.77 dB) ⇒ ~11 dB SCHLECHTER als Crossfade ⇒ NICHT aktiviert, Pfad B mit diesem Setup VERWERFEN** (Gate schließt fail-closed korrekt; Befund: Modell halluziniert Vokal-Inhalt in stillen Lücken — kein Verlustfunktions-, sondern Taskformulierungs-Problem; EAR-VAE-Retrain ohne Neuformulierung (Silence-Gaps + Energie-Gating) wird nicht empfohlen). Witness=None (Resemblyzer im Val-Lauf nicht verfügbar). | MUSDB-Vocals | P1-Metrik |
 
 **F2-Vorbereitung 2026-09-14:** `scripts/train_gacela_vocal_inpaint.py`
@@ -1597,7 +1624,7 @@ Sänger-Identität, MuQ-MOS nicht schlechter als Baseline).
 | 19/43 De-Esser | DSP (19) + ML-Deesser (43) | Sibilanten-Maskierungs-Gate (PSY-A1) ✅ 19 ERLEDIGT 2026-09-14, **43 ERLEDIGT 2026-09-16** (Segment-Gate: subaudible Sibilanten bleiben Original, Zähler `subaudible_sibilants_skipped`) — sonst SOTA |
 | 20/49 Dereverb | DR-V1-Verdrahtung (RT60-Witness, konservativ gedeckelt) | präziser neuraler RT60-Regressor (GPU-Training); PSY-A1-Gate für Dry/Wet |
 | 23/50 Spektral-Repair | DSP/NMF | **HR-V1 hier ENTFERNT (§P1-3, 2026-10-06)** — kanonische Aufrufstelle ist allein phase_07 (§G9 copilot-instructions.md); Audit-Spur `reason=centralized_g9` bleibt; neuronale Spektral-Inpainting-Basis (F3/F4) |
-| 55 Inpainting | Kaskade (FlowMatching, Consistency, CQTdiff+, DAC, GaCELA, DiffWave-S3-vorbereitet) | F2 trainiert + fair validiert ⇒ verworfen (fail-closed, 2026-09-15); F1 abgebrochen; **S4-Verifikation 2026-09-16: formal durchgeführt — CQTdiff+-first für Gesangslücken (Evidenz-Reorder) + FlowAudio-§G5-Determinismus-Fix; mean ΔSDR +0,005 dB, striktes Segment-Gate marginal offen (GPU-Finetune-Folge)** |
+| 55 Inpainting | Kaskade (FlowMatching, Consistency, CQTdiff+, DAC, GaCELA, DiffWave-S3-vorbereitet) | F2 nicht aktiviert, F1 abgebrochen; alte Q11/S4-Belege mit offenliegendem Ziel ungültig. Maskierter S4-Einzelfall negativ. Erst fairer Vergleich, keine automatische GPU-Finetune-Folge (D-K3-173). |
 | 58 Lyrics-guided | vorhanden (DSP-geführt) | CLAP-Audio-Conditioning für Text-/Semantik-Führung (C4-Embedding-Quelle) |
 | 66 Stem-NR | BSR-Stems + Per-Stem-Kette ✓ | PSY-A1-Gate pro Stem; BSR-GPU-Beschleunigung ✓ (Torch-ROCm) |
 

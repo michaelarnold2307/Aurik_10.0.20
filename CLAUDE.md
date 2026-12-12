@@ -58,7 +58,7 @@ Diese Invarianten entstanden aus realen Lauf-Befunden — Verstöße zerstören 
 - **Uncertainty-from-Disagreement (§2.13)**: Detektor-Divergenz → global_scalar ×0.90.
 - **Bayesian-Physical-Fusion (§6.8)**: Bayesian unknown > 0.9 → Physical als Primary.
 - **Quality-Gate→Action (§2.14)**: PQS-MOS < 2.5 → Rollback-Signal.
-- **Onset-Preservation-Guard (§2.14)**: ≥90% Onsets → Score-Override.
+- **Onset-Preservation-Guard (§2.14)**: DTW-Kollaps ∧ Onset-Erhalt ≥95% (≥65% bei Kettentiefe ≥4) ∧ DTW-RMS-Limit → Score 0.60–0.75 (Spec 13 §13.5.3).
 - **Chain-Aware Defect Differentiation (§6.7)**: Chirurgische Schwellwerte pro Tonträger.
 - **Multi-Generation Era Ceiling (§2.13)**: Analog-Träger-Produktionszeiträume.
 - **Vocal Analysis Shared Memory (§2.9)**: VFA → restoration_context.

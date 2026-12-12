@@ -32,7 +32,7 @@ Wissenschaftliche Grundlage (normative Literatur, §6.9a):
     - Cartwright, Pardo & Wallis (2016) DAFX-16 — Vinyl-ID via spektrale Features
     - Declercq, De Backer & Zhu (2007) ICASSP — Bayesian-Trägerklassifikation (Gaussian-Mixture)
     - Maher (2010) J. Audio Eng. Soc. 58:702 — Survey analoger Artefakt-Erkennung
-    - IEC 60386:1987 — Wow/Flutter-Messnorm (WOW < 0.5 Hz, FLUTTER 0.5–200 Hz)
+    - IEC 60386:1972 + AMD1:1988 — Geräte-Messverfahren, keine Kalibrierung des Musik-Index
     - Brandenburg & Bosi (1994) J. AES 42:381 — MP3/MPEG-1 Layer III Codec-Artefakte
     - Pan (1995) J. AES 43:529 — AAC/MPEG-2 Codec-Charakteristika
     - Müller & Ewert (2011) IEEE Signal Proc. Mag. 28:42 — MDCT-Codec-Fingerprinting
@@ -63,7 +63,7 @@ class SpectralFingerprint:
     """Pflicht-Spektralfingerabdruck (§6.7.1 + §6.7.3) aus Rohsignal-Vorabanalyse."""
 
     rolloff_95_hz: float = 0.0  # Spectral Rolloff 95 % — Median
-    wow_flutter_index: float = 0.0  # Pitch-Varianz [Hz std] über 100-ms-Fenster
+    wow_flutter_index: float = 0.0  # Streuung der Hüllkurvenänderungen, kein Pitch- oder WRMS-Messwert
     hf_energy_above_16k: float = 0.0  # Anteil Energie > 16 kHz an Gesamt
     noise_floor_db: float = -60.0  # 5. Perzentil der Frame-Energien [dBFS]
     effective_bandwidth_hz: float = 0.0  # HF-Rolloff −60 dBFS
@@ -78,6 +78,8 @@ class SpectralFingerprint:
     crackle_density: float = 0.0  # Anteil Samples > 4σ (Vinyl-Knackser)
     snr_db: float = 0.0  # Signal-Rausch-Abstand [dB]
     noise_color: float = 1.0  # Spektrale Neigung (β): 0=weiß, 2=braun
+    pitch_variation_cents_rms: float | None = None  # IF-Zeuge; Vibrato ist nicht automatisch ein Defekt
+    pitch_variation_confidence: float | None = None  # harmonischer Energieanteil; nicht in Träger-Schwellen einsetzen
 
     # --- Alias-Properties für Test-Kompatibilität (§6.7.1) ---
     @property
@@ -96,6 +98,7 @@ class SpectralFingerprint:
             "rolloff_95_hz",
             "rolloff_95_percent_hz",
             "wow_flutter_index",
+            "envelope_modulation_index",
             "hf_energy_above_16k",
             "hf_energy_above_16khz_percent",
             "noise_floor_db",
@@ -108,6 +111,8 @@ class SpectralFingerprint:
             "crackle_density",
             "snr_db",
             "noise_color",
+            "pitch_variation_cents_rms",
+            "pitch_variation_confidence",
         )
 
     def as_dict(self) -> dict:
@@ -116,6 +121,9 @@ class SpectralFingerprint:
             "rolloff_95_hz": self.rolloff_95_hz,
             "rolloff_95_percent_hz": self.rolloff_95_hz,
             "wow_flutter_index": self.wow_flutter_index,
+            "envelope_modulation_index": self.wow_flutter_index,
+            "pitch_variation_cents_rms": self.pitch_variation_cents_rms,
+            "pitch_variation_confidence": self.pitch_variation_confidence,
             "hf_energy_above_16k_fraction": self.hf_energy_above_16k,
             "hf_energy_above_16khz_percent": self.hf_energy_above_16k * 100.0,
             "noise_floor_db": self.noise_floor_db,
@@ -1624,15 +1632,11 @@ class MediumDetector:
         #   Korrekt: Guard gilt nur wenn KEIN Disc-Ursprung bestätigt (no has_disc).
         #
         # BUG B: max(0.10,...)-Floor zu hoch für Studio-Bandmaschinen.
-        #   Studio reel-tape (Studer A80, Ampex ATR) hat wow/flutter 0.01–0.03 WRMS (IEC 60386,
-        #   Pohlmann 2010). Nach Multi-Gen-Transfer + Codec-Encoding weiter gedämpft.
-        #   Fester Floor 0.10 greift systematisch über dem physikalischen Signal.
         #   Fix: Spezial-Pfad für has_disc=True (jegliche Disc→Tape-Kette).
         #   Codec_contamination dämpft Flutter → Schwelle adaptiv, aber der Pfad
         #   muss auch bei codec_contamination=0 aktiv sein (z.B. Disc→Tape ohne mp3).
         if has_disc:
-            # Studio reel-tape Pfad: Threshold auf Basis des Studio-Flutter-Bereichs
-            # (0.010–0.030 WRMS) mit Codec-Dämpfungskorrektur.
+            # Heuristik in Index-Einheiten, nicht in Prozent WRMS.
             # rotation_strength Guard entfernt — Disc-Rotation ist erwartet, kein Ausschluss.
             _tape_flutter_thresh_rt = max(0.008, 0.012 * (1.0 - 0.55 * _codec_contamination))
             if fp.wow_flutter_index > _tape_flutter_thresh_rt:
@@ -1653,9 +1657,6 @@ class MediumDetector:
                     sources.append(("reel_tape", float(np.clip(tape_conf, _tape_min_conf, 0.85))))
 
         # §2.46a: Cassette vs. reel_tape Disambiguation.
-        # Consumer-Kassette: wow/flutter typisch >= 0.06 WRMS (Nakamichi-Spezifikation 0.04 WRMS,
-        # typisch 0.08–0.50 WRMS; IEC 60386, AES 1984).
-        # Studio reel-tape: wow/flutter typisch <= 0.05 WRMS.
         # Wenn beide erkannt wurden (BW-basierte Kassetten-Erkennung UND Flutter-basiertes Tape):
         # Entscheidung nach Wow/Flutter-Niveau — niedrig → reel_tape, hoch → cassette.
         _has_cassette_d = any(m == "cassette" for m, _ in sources)
@@ -1756,21 +1757,33 @@ class MediumDetector:
             logger.debug("MediumDetector: rolloff computation fehlgeschlagen: %s", _exc)
             rolloff_95 = 0.0
 
-        # ── 2. Wow/Flutter-Index ────────────────────────────────────────
+        # ── 2. Historischer Hüllkurvenindex (kein Geschwindigkeitsmaß) ──
         try:
             frame_size = int(0.1 * sr)  # 100 ms
-            pitches = []
+            frame_envelopes = []
             for start in range(0, n - frame_size, frame_size):
                 frame = mono[start : start + frame_size].astype(np.float64)
                 analytic: np.ndarray = hilbert(frame)  # type: ignore[assignment]
                 env = np.abs(analytic)
                 mean_e = float(np.mean(env))
                 if mean_e > 1e-6:
-                    pitches.append(mean_e)
-            wow_flutter = float(np.std(np.diff(pitches))) if len(pitches) > 2 else 0.0
+                    frame_envelopes.append(mean_e)
+            wow_flutter = float(np.std(np.diff(frame_envelopes))) if len(frame_envelopes) > 2 else 0.0
         except (ValueError, IndexError, TypeError, ZeroDivisionError) as _exc:
             logger.debug("MediumDetector: computation fehlgeschlagen in spectral fingerprint: %s", _exc)
             wow_flutter = 0.0
+
+        pitch_variation = pitch_confidence = None
+        try:
+            from backend.core.dsp.if_wow_flutter_estimator import estimate_wow_flutter
+
+            deviation, _, confidence = estimate_wow_flutter(mono, sr)
+            weight = float(np.sum(confidence))
+            if weight > 0:
+                pitch_variation = float(np.sqrt(np.sum(confidence * deviation.astype(np.float64) ** 2) / weight))
+                pitch_confidence = float(np.mean(confidence))
+        except (ImportError, ValueError, RuntimeError) as exc:
+            logger.warning("MediumDetector: IF-Tonhöhenzeuge nicht verfügbar; bleibt unbewiesen: %s", exc)
 
         # ── 3. HF-Energie > 16 kHz ─────────────────────────────────────
         try:
@@ -1927,6 +1940,8 @@ class MediumDetector:
             crackle_density=float(np.nan_to_num(crackle_density)),
             snr_db=float(np.nan_to_num(snr_db)),
             noise_color=float(np.nan_to_num(noise_color)),
+            pitch_variation_cents_rms=pitch_variation,
+            pitch_variation_confidence=pitch_confidence,
         )
 
     # ── Erweiterte Feature-Extraktion (aus MediumClassifier portiert) ───

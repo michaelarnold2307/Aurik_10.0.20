@@ -42,6 +42,16 @@ CPU-only (keine GPU-Kette stören, Handover §5), deterministisch
 (§G5 (copilot-instructions.md)): feste Track-/Paar-Auswahl über Seed 42.
 Kein Flag-Flip, kein Deploy, keine Zoo-Freigabe — ein bestandenes Gate ist
 die Voraussetzung für das §4-Verfahren, nicht dessen Ersatz.
+
+Perzeptive Schranke + Volltitel-Arm (Zielformel-Verdrahtungs-Vertrag 2026-12-08, D-K3-155/D-K3-161):
+die objektiven Messungen oben sind Zeugen, nie Entscheider. Die Annahme verlangt
+zusätzlich (a) einen gültigen Blind-Paar-Hörbefund inkl. Gegenprobe (``--hoerbeleg``,
+``scripts/perzeptive_schranke.py::pruefe_hoerbeleg``, Kanal ``cantus``) und (b) die
+Volltitel-gepaarte Messung (``--volltitel-paare`` JSONL ``{titel, schaden, clean}``,
+``pruefe_volltitel``: medianer musik_mos-Gewinn ≥ JND UND Clean-Never-worsen auf
+GANZEN Titeln). ``volltitel_bestanden`` ist fail-closed False, solange keine
+Volltitel-Paare gemessen wurden — die bisherigen Segment-Messungen ersetzen die
+Volltitel-Messung nicht.
 """
 
 from __future__ import annotations
@@ -64,9 +74,12 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from scripts.perzeptive_schranke import pruefe_hoerbeleg, pruefe_volltitel
+
 logger = logging.getLogger("verify_cantus_gate")
 
 SCHEMA = "aurik.cantus_gate/1"
+KANAL = "cantus"
 MUSDB_TEST = _ROOT / "data" / "musdb18hq" / "test"
 CANTUS_REAL = _ROOT / "data" / "cantus_real"
 KANDIDAT_DEFAULT = _ROOT / "models" / "cantus" / "cantus_dit_v3_kandidat.onnx"
@@ -330,6 +343,12 @@ def main(argv: list[str] | None = None) -> int:
         default=KANDIDAT_DEFAULT,
         help="ONNX-Pfad des v3-Kandidaten (Default: models/cantus/cantus_dit_v3_kandidat.onnx)",
     )
+    ap.add_argument(
+        "--hoerbeleg", type=Path, default=None, help="aurik.hoerbeleg/1 (Kanal cantus, inkl. Gegenprobe) — Pflicht"
+    )
+    ap.add_argument(
+        "--volltitel-paare", type=Path, default=None, help="JSONL {titel, schaden, clean} (Ganz-Titel, DRT-8) — Pflicht"
+    )
     args = ap.parse_args(argv)
 
     guard = _cpu_guard()
@@ -370,7 +389,16 @@ def main(argv: list[str] | None = None) -> int:
     degradiert = [m for m in messungen if m.arm == "degradiert"]
     never_worsen = all(_never_worsen_ok(m) for m in clean)
     vorteile = sum(1 for m in degradiert if _vorteil(m))
-    bestanden = never_worsen and vorteile >= BENEFIT_MIN_TRACKS
+    perzeptiv_bestanden, perzeptiv_status = pruefe_hoerbeleg(args.hoerbeleg, KANAL)
+    volltitel_bestanden, volltitel_status = pruefe_volltitel(
+        args.volltitel_paare, lambda audio, sr: _enhance_mit(kandidat_plugin, audio)
+    )
+    bestanden = (
+        never_worsen
+        and vorteile >= BENEFIT_MIN_TRACKS
+        and perzeptiv_bestanden  # D-K3-155: Hörbeleg inkl. Gegenprobe
+        and volltitel_bestanden  # D-K3-161: Ganz-Titel-Messung
+    )
 
     beleg = {
         "schema": SCHEMA,
@@ -386,6 +414,11 @@ def main(argv: list[str] | None = None) -> int:
         "never_worsen": never_worsen,
         "vorteile_degradiert": vorteile,
         "vorteile_min": BENEFIT_MIN_TRACKS,
+        "objektiv_bestanden": bool(never_worsen and vorteile >= BENEFIT_MIN_TRACKS),
+        "perzeptiv_bestanden": perzeptiv_bestanden,
+        "perzeptiv_status": perzeptiv_status,
+        "volltitel_bestanden": volltitel_bestanden,
+        "volltitel_status": volltitel_status,
         "gate_bestanden": bestanden,
         "limitation": (
             "data/cantus_real ist die Trainings-Domäne von domain_adapt v3 — Leak-Freiheit des "
@@ -406,6 +439,8 @@ def main(argv: list[str] | None = None) -> int:
         f"- Kandidat: `{beleg['modell']}` (sha256 `{beleg['modell_sha256'][:12]}…`)",
         f"- Never-worsen (clean): {'✓ BESTANDEN' if never_worsen else '✗ VERFEHLT'}",
         f"- Vorteile gegen die Wiener-Basis: {vorteile}/{len(degradiert)} (min {BENEFIT_MIN_TRACKS})",
+        f"- Perzeptive Schranke: {'✓' if perzeptiv_bestanden else '✗'} ({perzeptiv_status})",
+        f"- Volltitel-Arm: {'✓' if volltitel_bestanden else '✗'} ({volltitel_status})",
         f"- **Gate: {'BESTANDEN' if bestanden else 'NICHT BESTANDEN'}** (Exit {'0' if bestanden else '1'})",
         "",
         "Hinweis: bestandenes Gate = Voraussetzung für §4-Hör-Abnahme, kein Deploy, keine Zoo-Freigabe.",

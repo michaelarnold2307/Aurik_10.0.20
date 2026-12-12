@@ -35,7 +35,7 @@
 | Head-Bump Tape | Kein LF-Kerbfilter bei Tape-Material | `phase_04(tape_speed_ips=X)` → HEAD_BUMP_PROFILES[nearest_speed] parametrischer Dip |
 | Inpainting HF-Halluzination | AR/Diffusion ohne BW-Begrenzung | `_MATERIAL_BW_CAP_HZ` in phase_55 — wax_cylinder ≤ 5kHz, wire_recording ≤ 6kHz (§0) |
 | Analogquelle in digitalem Dateicontainer supprimieren | `file_ext=.mp3` → alle Analog-Posteriors auf 0 → vinyl/reel_tape dauerhaft unerkannt | Fallback-Gate Pflicht: `rotation_strength ≥ 0.30 AND conf ≥ 0.20 → vinyl akzeptiert`. `file_ext` bestimmt **ausschließlich die letzte Kettenstufe** (§2.46b) |
-| reel_tape vs. cassette ohne Disambiguation | Universelle `wow_flutter`-Schwelle ohne Disc-Kontext | Studio-Pfad: `max(0.010, 0.025×(1−0.55×cc))`; `wow < 0.06 WRMS → reel_tape; wow ≥ 0.06 WRMS → cassette` (IEC 60386:1987, §2.46b) |
+| reel_tape vs. cassette ohne Disambiguation | Universelle `wow_flutter`-Schwelle ohne Disc-Kontext | Studio-Pfad: `max(0.010, 0.025×(1−0.55×cc))`; `wow < 0.06 → reel_tape; wow ≥ 0.06 → cassette` (Aurik-Index, keine IEC-Gerätemessung; Spec 05 §2.46b) |
 | Phase_63 Stereo IMD | Unabhängiges L/R-IMD-Notch | M/S-Domain: Notch-Maske aus Mid, symmetrisch auf Mid+Side (§2.51) |
 | Phase-Wetness ohne Feedback | Feste `strength` ohne Mess-Feedback | `PhaseConductor.recommend()` (§2.52) — 4D-State-Vektor → adaptiver Strength-Hint |
 | Feste Guard-Schwellwerte | `MAX_DRIFT = -0.05` / `regression > 0.02` als Konstanten | `compute_adaptive_drift_tolerance()` aus Material/Restorability/Defects (§2.54) |

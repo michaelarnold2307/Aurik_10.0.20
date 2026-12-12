@@ -25,17 +25,17 @@ SR = 48000
 
 
 def test_dither_keeps_sub_lsb_signal_without_exceeding_export_noise_and_is_deterministic() -> None:
-    dc = np.full(SR, 0.3 / 32767.0, dtype=np.float32)  # 0,3 LSB Gleichanteil
+    dc = np.full(SR, 0.3 / 32768.0, dtype=np.float32)  # 0,3 LSB Gleichanteil
     dithered = quantize_to_int(dc, 16, SR)
-    naive = np.rint(dc * 32767.0).astype(np.int16)
+    naive = np.rint(dc * 32768.0).astype(np.int16)
 
     assert dithered.dtype == np.int16
     assert float(naive.mean()) == 0.0, "ohne Dither verschwindet das Sub-LSB-Signal vollständig"
-    # Gemessen 0,17 LSB: der POW-r-Kern des Primär-Exports linearisiert Sub-LSB-Anteile nur teilweise
-    # (Kleinsignal-Gain 0,57 bei 0,3 LSB, vgl. SOTA-Defizit-Register); ein nackter Schnitt liefert exakt 0.
+    # TPDF innerhalb der Fehlerrückführung linearisiert Sub-LSB-Anteile (Kleinsignal-Gain ≈ 1,0 bei 0,3 LSB);
+    # ein nackter Schnitt liefert exakt 0.
     assert float(dithered.mean()) > 0.1, "mit Dither bleibt der Sub-LSB-Anteil im Mittel erhalten"
     error = dithered.astype(np.float64) - 0.3
-    assert float(np.sqrt(np.mean(error**2))) < 1.0, "Dither darf nicht lauter sein als im Primär-Export (< 1 LSB RMS)"
+    assert float(np.sqrt(np.mean(error**2))) < 2.0, "Fehler des geformten Dithers bleibt < 2 LSB RMS (gemessen ≈ 1,2)"
     np.testing.assert_array_equal(dithered, quantize_to_int(dc, 16, SR))  # §G5 (copilot-instructions.md): gleiche Bytes
 
 
@@ -84,9 +84,9 @@ def test_get_live_preview_serves_a_dithered_snippet(
     assert sr == SR
     assert snippet.shape == (int(0.5 * SR), 2)
     expected = reference[int(0.5 * SR) : int(1.0 * SR)]
-    # Quantisierung + POW-r-Dither des Primär-Exports: Spitze gemessen 1,4 LSB; die FIR-Variante aus
-    # backend/exporter.py::apply_dither läge bei ≈ 13 LSB und würde hier auffallen.
-    assert np.max(np.abs(snippet.astype(np.float32) / 32767.0 - expected)) < 3 / 32767.0
+    # Quantisierung + TPDF-Noise-Shaping des Primär-Exports: Spitze gemessen ≈ 4,6 LSB (Fehlerrückführung,
+    # auf ±2 LSB begrenzt); die FIR-Variante aus backend/exporter.py::apply_dither läge bei ≈ 13 LSB.
+    assert np.max(np.abs(snippet.astype(np.float32) / 32768.0 - expected)) < 6 / 32768.0
     assert result == mod.get_live_preview(seek_s=0.5, duration_s=0.5)  # §G5 (copilot-instructions.md): deterministisch
 
 

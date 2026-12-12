@@ -24,6 +24,23 @@ Bearbeitung als zur Hörbarkeits-Reduktion nötig ist, ist ein **Verstoß**,
 kein Optimum. Ein unhörbarer Defekt ist erledigt — dort ist **kein**
 Eingriff der maximale Wohlklang.
 
+**Maschinen-Verdrahtungs-Vertrag der Zielformel (6 Punkte):** Die Zielformel
+wird nicht nur in Prosa, sondern in jedem Annahme-Gate maschinell erzwungen
+(Quelle: `scripts/perzeptive_schranke.py::pruefe_hoerbeleg`, Beleg-Schema
+`aurik.hoerbeleg/1`; Bericht
+`docs/reports/spec_evidence/2026-12-08_perzeptive_schranken_zielformel.md`):
+
+1. **Zeugen, nie Entscheider:** Defekt-Energie-Metriken sind notwendig, nie
+   hinreichend für eine Annahme.
+2. **Perzeptiver Never-worsen:** Im Blind-Paar-Hörbefund muss Restauriert ≥
+   Schaden gelten (n ≥ 6, signifikant, Richtung = Kandidat).
+3. **Audibility-Trigger:** Eingriff nur bei hörbarem Defekt; Standard-Eingriff = 0.
+4. **Volltitel-gepaarte Messung** (DRT-8), keine Feuer-Regionen-Stichproben.
+5. **Gegenprobe** (Materialunabhängigkeit, Verfahren D-K3-151/D-K3-161): Pflichtfeld
+   des Hörbelegs; fehlt sie, ist der Beleg nicht entscheidungsreif.
+6. **Diskrepanz-Regel:** Widerspricht eine Metrik dem Ohr, wird die Metrik
+   hörgestützt neu kalibriert — nie das Ohr (Hörordnung §7).
+
 ---
 
 ## §I  GEBOTE (Muss-Vorschriften)
@@ -47,7 +64,7 @@ Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehle
 **Die bearbeitete Aufnahme klingt für das menschliche Ohr natürlich und unverfälscht.**
 - Keine Verzerrungen des Gesangs (Formanten, Vibrato, Phrasierung bleiben erhalten).
 - Keine "Ghost-Echos" durch Phasenverschiebungen oder harte Schnittkanten.
-- Crossfades: 200 ms Hanning (Minimum), Cosine-Interpolation für Parameter.
+- Crossfades: 200 ms Hanning (Minimum) an **Segment-/Chunk-/Phasen-Nähten** (Überblendung langer Signalabschnitte), Cosine-Interpolation für Parameter. **Ereignis-lokale Reparaturen** (Klick-/Dropout-/Kanalreparatur, Lücken von wenigen ms) überblenden mit kurzen Fades (Ist: 2–15 ms, `cross_channel_repair.py`) — 200 ms würden die Reparatur über das Ereignis hinaus verschmieren und intakte Musik verändern (Ebene 1, §G13 (copilot-instructions.md) Kontrollregionen Δ ≈ 0); der Fade darf nie länger als das umgebende Kontextfenster sein.
 
 ### §G4 — CD-Rauschprofil-Pflicht
 **Jeder Export (Restoration + Studio 2026) MUSS ein CD-charakteristisches Rauschprofil enthalten, unabhängig vom Quellmaterial.**
@@ -55,6 +72,7 @@ Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehle
 - In lauten Passagen (Signal > Maskierungsschwelle) wird KEIN Rauschprofil hinzugefügt.
 - In stillen Passagen, Pausen und Ausklängen wird das CD-Rauschprofil mit dem natürlichen CD-Rauschspektrum eingebracht.
 - Das Rauschprofil simuliert das thermische Rauschen eines CD-Wandlers (~−96 dBFS, spektral flach bis 20 kHz).
+- **Ist-Zustand (Audit 2026-12-12, D-K3-169 C6):** Die Injektion läuft im Exporter ohne Flag-Abfrage (der frühere Schalter `enable_cd_noise_profile` ohne Verbraucher wurde 2026-12-12 entfernt — §G4 kennt keinen Opt-out); rein digitale Stille (Pegel < −140 dBFS) bleibt unverändert — „Jeder Export“ gilt damit für hörbare Material-Anteile, nicht für digitales Schwarz. Eine Änderung wäre klangwirksam und läuft über das §4-Verfahren.
 
 ### §G5 — Kategorie II: Deterministische Reproduzierbarkeit
 **Derselbe Input + dieselbe Aurik-Version = derselbe Output (Bit-identisch).**
@@ -78,8 +96,9 @@ Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehle
 ### §G6 — Kategorie II: Psychoakustische Präzision
 **Alle Signaländerungen werden gegen das menschliche Gehör validiert.**
 - Frequenzgang-Änderungen >0.5 dB nur mit ERB-bandbewerteter Metrik.
-- Dynamik-Änderungen >1 dB nur mit Zwicker-Lautheitsmodell (ISO 532B).
-- Rauschprofil-Injektion folgt dem ISO 389-7 Hörschwellenmodell.
+- Dynamik-Änderungen >1 dB nur mit Zwicker-Lautheitsmodell (Referenz: ISO 532-1:2017; für zeitveränderliche Musik das zeitvariable Verfahren). Ein Projekt-Proxy ist kein Normkonformitätsnachweis.
+- Rauschprofil-Injektion folgt einem Ruhehörschwellen-Modell (ISO 389-7 / ISO 226:2023 als Referenz für Normal-Hörende; keine individuelle Hörbarkeit, und dBFS ist ohne akustische Kalibrierung kein SPL — Absolutpegel gelten relativ zur Vollaussteuerung).
+- Lautheits-/Sone-Ausgaben nennen ihre Kalibrier-Annahme (dBFS→dB-SPL-Bezug) explizit; uneinheitliche Annahmen (z. B. 90 vs. 100 dB) in einem Bericht sind unzulässig.
 
 ### §G7 — Kategorie III: Chirurgische Defektbehandlung
 **Jeder Defekt wird mit dem exakt richtigen Werkzeug in der exakt richtigen Intensität behandelt.**
@@ -109,7 +128,7 @@ Jedes GEBOT ist eine nicht verhandelbare Vorschrift. Verstöße sind Build-Fehle
 individuellen Hörbarkeitsschwelle des menschlichen Gehörs liegen.**
 - Das Abnahmekriterium ist die **Audibility**, NICHT der Mess-Null: Ein Defekt gilt als
   behoben, wenn seine Restenergie in JEDER Zeit-Frequenz-Zelle unter der ERB-/Bark-
-  Maskierungsschwelle liegt (ISO 389-7 Hörschwelle + simultane/zeitliche Maskierung
+  Maskierungsschwelle liegt (Ruhehörschwelle als Referenz, ISO 389-7/ISO 226:2023, + simultane/zeitliche Maskierung
   nach Moore & Glasberg; Hörordnung Ebene 2).
 - Das gilt für **ALLE 65 DefectTypes über den GESAMTEN Song**: kein Typ darf ohne
   Messung als „unhörbar“ gelten — fehlende Messgrößen sind „unbewiesen“, nicht „bestanden“.
@@ -128,7 +147,9 @@ individuellen Hörbarkeitsschwelle des menschlichen Gehörs liegen.**
 **Jeder Export belegt für das menschliche Gehör Weltklasse — und hält die
 lexikografische Wohlklang-Ordnung (Hörordnung Ebene 3) kompromisslos ein.**
 - Pflicht-Nachweise je Export: Hörerlebnis ≥ 90/100 (Panel-Simulation des
-  Export-Narrativs), timbral-Treue ≥ 0,98 (HPI-Komponente), Einladungs-Gate bestanden
+  Export-Narrativs — **Zeuge**, nicht gegen echte Panels kalibriert,
+  `vorbelegung_hoerpanel_offen`, D-K3-169; entscheidet nie allein, Hörordnung §1/§7),
+  timbral-Treue ≥ 0,98 (HPI-Komponente), Einladungs-Gate bestanden
   (Hörordnung Ebene 4), KEINE Violation höherrangiger Ziele (authentizitaet,
   emotionalitaet, natuerlichkeit).
 - Der Abstand zur Weltspitze ist ein Zielpool-Nachweis (kalibrierte Referenzkette,
@@ -245,7 +266,7 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 
 ### §V2 — Ghost-Echo-Verbot
 **VERBOTEN: Künstliche Echos oder Nachhall-Fahnen.**
-- Keine harten Schnittkanten ohne Crossfade (Minimum: 200 ms Hanning).
+- Keine harten Schnittkanten ohne Crossfade (Minimum an Segment-/Chunk-/Phasen-Nähten: 200 ms Hanning; ereignis-lokale Reparaturen: kurze Fades gemäß §G3 (copilot-instructions.md), nie ohne Fade).
 - STCG (Stereo Temporal Coherence Guard) verhindert L/R-Phasenverschiebungen.
 - Feedback-Chain Phasen laufen mit identischem Crossfade wie Haupt-Pipeline.
 
@@ -263,7 +284,7 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 
 ### §V5 — Truncation-ohne-Dither-Verbot
 **VERBOTEN: Integer-Quantisierung ohne Dithering.**
-- Bei bit_depth < 32 MUSS POW-r Type 3 Dither (primär) oder TPDF (Fallback) angewandt werden.
+- Bei bit_depth < 32 MUSS noise-geformter TPDF-Dither (primär, Kern `powr_dither.py`: TPDF in der Fehlerrückführung, §III.8) oder flaches TPDF (Fallback) angewandt werden.
 - Kein einfaches `astype(np.int16)` ohne vorheriges Dither.
 
 ### §V6 — Silent-Failure-Verbot
@@ -297,14 +318,15 @@ Jedes VERBOT definiert eine unzulässige Handlung. Verstöße sind Build-Fehler.
 
 ## §III DSP-Spezialregeln
 
-1. **Soft-Knee-Gate**: `apply_musical_gain_envelope()` mit Sigmoid-Soft-Knee (6 dB), 200 ms Hanning-Crossfade. KEIN Hard-Clamp.
+1. **Soft-Knee-Gate**: `apply_musical_gain_envelope()` mit Sigmoid-Soft-Knee (6 dB), 200 ms Hanning-Crossfade (Gain-Hüllkurve über Abschnitte). KEIN Hard-Clamp.
 2. **PIM-first**: Vor jedem Phasen-Loop PIM-Intensitäts-Map berechnen und in `restoration_context` speichern.
 3. **RLP-last**: Nach jedem Phasen-Loop RLP ausführen. Korrekturen nur bei objektiver Verbesserung übernehmen.
 4. **Glue Stage**: Läuft in ALLEN Modi als vorletzte Phase.
 5. **65 DefectTypes**: Keine willkürlichen neuen DefectTypes ohne Phase-Mapping und Material-Sensitivity.
 6. **NaN/Inf-Schutz**: Jede Phase MUSS `np.nan_to_num()` oder `np.isfinite()` auf Ausgabe-Audio anwenden (§0a).
 7. **Logger-Pflicht**: Jede Python-Datei mit `logger` MUSS `import logging` und `logger = logging.getLogger(__name__)` definieren.
-8. **POW-r Type 3 Dither**: Primäres Dithering-Verfahren. Psychoakustisch optimiert für 48 kHz / 16-bit. 24-bit: reduziert wahrgenommenen Noise Floor ≥ 14 dB unter TPDF.
+8. **Noise-geformter TPDF-Dither (Kernname `powr_dither.py`)**: Primäres Dithering-Verfahren: TPDF (±1 LSB) **innerhalb** einer Fehlerrückführungs-Schleife mit minimalphasigem NTF-FIR 8. Ordnung (LPC auf der Ruhehörschwellen-Empfindlichkeit, Terhardt-Näherung, Dynamikumfang 30 dB; je Abtastrate aus `noise_shaping_taps`). Der Gesamtfehler ist durch den Dither in der Schleife signalunabhängig (Lipshitz/Wannamaker/Vanderkooy, JAES 1992; Wannamaker et al., IEEE TSP 2000). Quantisiert wird auf das Raster k/2^(bit−1) (×32768 bei 16 bit, ×8388608 bei 24 bit, Wertebereich [−2^(bit−1), 2^(bit−1)−1]) — das ist die Skalierung, auf der libsndfile float→PCM per `floor(x·2^(bit−1))` abbildet (gemessen, 1.2.2); ein Raster ×(2^(bit−1)−1) verschöbe negative Werte um 1 LSB (vorzeichenabhängiger Fehler = Klirr). Round-Trip `sf.write`→`sf.read` ist verlustfrei (Test). 24 bit liefert float64. „POW-r“ ist ein proprietärer Markenname und **nicht** implementiert — er bleibt nur Dateiname.
+   **Ist-Zustand (D-K3-171, am Code gemessen, 48 kHz, 16 bit):** Rauschdichte 2–5 kHz −16,9 dB gegenüber TPDF (Band-Tabelle `compute_noise_floor_reduction`: 20–200 Hz −10,0 dB, 200–2000 Hz −11,3 dB, 5–10 kHz −8,9 dB, 10–20 kHz **+9,4 dB**, absolut unter ca. −100 dBFS); Klirr bei −70 dBFS −64,3 dB (TPDF −54,6 dB), bei −90 dBFS −44,3 dB (TPDF −36,0 dB); Gesamt-Fehler 1,18 LSB RMS (TPDF 0,50 LSB); ATH-gewichtet −13 dB gegenüber TPDF (16 und 24 bit). Durchsetzung: `scripts/dither_abnahme_messung.py --fail-on` (Gain ≥ 0,9, ATH-gewichtet ≥ 6 dB unter TPDF; Exit 3) und `tests/unit/test_powr_dither_noise_shaping.py`. Die Absolut-Aussage gilt relativ zur Vollaussteuerung; eine Hörstudie zum geformten Spektrum steht aus (`vorbelegung_hoerpanel_offen`).
 9. **ML-GPU-Numerik-Parität (2026-09-18)**: Ein ONNX-EP außer CPU (ROCm/MIGraphX/CUDA)
    darf nur aktiv sein, wenn die Parität gegen die ONNX-CPU-Referenz mit
    strukturierten Feeds nachgewiesen ist (rel ≤ 1e-3; scripts/onnx_gpu_compat_scan.py
@@ -462,7 +484,7 @@ tests/unit/test_wo_delta_basis_gleichmessung.py
 1. _export_guard()          — NaN/Inf-Bereinigung + True-Peak-Schutz
 2. _export_nuance_guard()   — Subtile perzeptuelle Politur (non-destructive)
 3. cd_noise_profile_inject() — CD-Rauschprofil psychoakustisch maskiert (§G4, §V3, §V9)
-4. apply_dither()           — POW-r Type 3 / TPDF (§V5)
+4. apply_dither()           — noise-geformter TPDF-Dither / TPDF (§V5)
 5. Atomic write             — .tmp → os.replace
 6. Metadata transfer        — Aurik Provenance + Carrier-Chain
 ```
@@ -476,7 +498,7 @@ Das CD-Rauschprofil simuliert das thermische Rauschen eines 16-bit CD-Wandlers:
 - **Spektrum:** Flach von 20 Hz bis 20 kHz (weißes Rauschen)
 - **Pegel:** −96 dBFS (16-bit theoretischer Noise Floor) mit Dither-Shaping Anhebung auf ~−90 dBFS oberhalb 10 kHz
 - **Charakteristik:** Additives, unkorreliertes Rauschen pro Kanal
-- **Psychoakustische Maske:** ERB-bandweise Berechnung der Maskierungsschwelle nach ISO 389-7. Nur Zeit-Frequenz-Zellen unterhalb der Schwelle erhalten Rauschen.
+- **Psychoakustische Maske:** ERB-bandweise Berechnung der Maskierungsschwelle (Ruhehörschwelle nach ISO 389-7/ISO 226:2023 als Referenz, Maskierung nach Moore & Glasberg). Nur Zeit-Frequenz-Zellen unterhalb der Schwelle erhalten Rauschen.
 - **Einblendung:** 500 ms Cosine-Fade-In/Out an Übergängen zwischen maskierten und unmaskierten Regionen.
 
 ---
@@ -548,9 +570,17 @@ Folgende Phasen sind im Restoration-Modus normativ VERBOTEN (§0a/UV3-Forbidden-
 Literatur-Synthese: `docs/reports/current/2026-12-10_sota_restaurations_prinzipien.md`;
 Spec-Evidenz: `docs/reports/spec_evidence/2026-12-10_s0b_sota_restaurations_prinzipien.md`.
 Hör-Befund der balancierten Preference-Sitzung (2026-12-10, 6a312f03eb48, Anker 8/8):
-**24× Schaden, 7× Restaurierung** (p=0,003) — rigide Ganz-Signal-Mappings entfernen
-subjektiv wichtigen Klang. Die folgenden Prinzipien sind deshalb normativ
-(Ergänzung zu §0a; die Vorrangregel Spec > Code > Kommentar bleibt):
+24× Schaden, 7× Restaurierung über 31 Urteile — davon **nur 16** echte
+Schaden-vs-Restauriert-Paare (15 gewinnt der Schaden), die übrigen 15 sind
+Rezept-Kontraste (Auswertung `docs/reports/current/2026-12-11_rezept_aufschluesselung_schaden_siege.md`,
+Register D-K3-167). Der p-Wert 0,003 gilt für die vermischte Klasse; belastbar ist
+nur der **Richtungs-Hinweis** („rigide Ganz-Signal-Mappings entfernen subjektiv
+wichtigen Klang“) — Basis: 3 Titel, 1 Hörer, je Rezept 1 Paar, daher **keine**
+rezeptspezifische oder statistisch gesicherte Aussage. Die folgenden Prinzipien
+sind als Leitlinien normativ (Ergänzung zu §0a; die Vorrangregel
+Spec > Code > Kommentar bleibt); R-1…R-7 verallgemeinern teils aufgabenspezifische
+Literatur (Restaurierung/Enhancement-Paper) und gelten als Arbeitshypothesen,
+bis eine gepaarte Hörstudie mit mehr Titeln/Hörern sie stützt:
 
 - **R-1 Minimal-Eingriff:** Bearbeitung nur in Regionen mit hörbarem Defekt der
   eigenen Klasse (Audibility-Trigger, Maskierungsschwelle statt Mess-Null);
@@ -560,9 +590,19 @@ subjektiv wichtigen Klang. Die folgenden Prinzipien sind deshalb normativ
 - **R-2 Trennen statt Entfernen:** Vor jeder Entfernung separieren; als Musik
   klassifizierte Anteile werden nie gedämpft, höchstens rekonstruiert
   (§III.11 (copilot-instructions.md)-Domänen-Registry).
-- **R-3 Rekonstruieren statt interpolieren:** Lücken > 8 ms (Dropouts, Splices,
-  Bandlücken) über generatives Inpainting (SGMSE+-Basis, deterministisch gemäß
-  §G5 (copilot-instructions.md)); Interpolation ist nur §V6 (copilot-instructions.md)-Fallback.
+- **R-3 Lücken aus intaktem musikalischem Kontext rekonstruieren:** Strukturierte
+  Interpolation (z. B. bidirektionale AR-Vorhersage) ist ein regulärer Kandidat,
+  nicht nur ein Ersatzpfad. Generative Verfahren benötigen einen Vorteil gegenüber
+  einfachen Baselines **für die jeweilige Lückenklasse**; keine pauschale
+  8-ms-Umschaltung. Clean-Samples innerhalb der Lücke bleiben jedem Kandidaten
+  verborgen und dienen ausschließlich der Auswertung. Kontrollregionen und
+  gepaarter Hörbefund bleiben unabhängig von der Regionsmetrik Pflicht.
+  Musik-Evidenz: Mokrý et al. (arXiv:2609.18401, Hörtest 20/50/80 ms);
+  Dror et al. (arXiv:2507.08333, MusicNet 50–300 ms, objektive Metriken).
+  **Ist:** Phase 55 leitet die Detektionsgrenze aus Material, Modus,
+  Restaurierbarkeit und Stärke ab (`min_gap_ms_eff`); CQTdiff+ ab 50 ms,
+  375–1500 ms ist die Bedingung für GaCELA, nicht für die gesamte Kaskade.
+  Komponentenmessung und Grenzen: D-K3-173; keine Produktionsumschaltung.
 - **R-4 Hörgestützter Loss:** ML-Reparatur-Training trägt musik_mos bzw. das
   Preference-Orakel (D-K4-11) als Ziel (MetricGAN+-Muster, Fu et al. 2021);
   reiner L1/L2-Loss ist für Reparatur-Training unzulässig (DRT-8/10-Lehre,

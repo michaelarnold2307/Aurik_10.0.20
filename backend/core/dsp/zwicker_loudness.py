@@ -1,84 +1,47 @@
-"""Stationäres Zwicker-Loudness-Modell nach ISO 532-1 (Zwicker-Methode, Annex).
+"""Zwicker-Lautheit und DIN-45692-Schärfe über den MoSQITo-Referenzkern.
 
-§SOTA-PSY-A2/Q9: Stationärer Nachfolger des MPEG-1-Modells (ISO 11172-3) im
-Audibility-Gate. Berechnet (1) die stationäre Gesamtlautheit N in sone und den
-Lautheitspegel L_N in phon nach ISO 532-1 sowie (2) eine daraus abgeleitete
-psychoakustische Maskierungsschwelle (Erregungsmuster + Maskierungsflanken),
-die das Gate austauschbar zum MPEG-1-``compute_masking_threshold_db`` nutzen
-kann (siehe ``audibility_gate.defect_audibility(..., model="zwicker")``).
+Stationäre Lautheit: ISO 532-1:2017, Freifeld, Integration der spezifischen
+Lautheit auf 0,1 Bark. Keine eigene Potenz-/Summations-Näherung.
+Kalibrierannahme: Ein voll ausgesteuerter Sinus entspricht 100 dB SPL;
+der tatsächliche Wiedergabepegel ist ohne akustische Kalibrierung unbekannt.
 
-Zeitvariante Lautheit (kurz-/langzeitintegriert): ``compute_time_varying_loudness``
-in DIESEM Modul (DIN-45631/A1-Struktur: gefensterte Kurzzeit-Lautheit + Angriffs-/
-Abkling-Zeitbewertung + N5/N10-Perzentile) — PSY-A2-Folge-Schritt 2026-09-15.
-``temporal_loudness.py`` (Moore-Glasberg-Basis) bleibt unabhängig davon bestehen.
-
-Konzeption (Zwicker & Fastl „Psychoacoustics: Facts and Models", ISO 532-1):
-
-  1. 1/3-Oktav-Bandpegel L_i (28 Bänder, 25 Hz–12,5 kHz) aus dem Signal.
-  2. Erregungspegel E = L + a0 je Band (Mittel-/Außenohr-Übertragungsfaktor a0).
-  3. Spezifische Lautheit N' je Bark über eine Kompressions-Potenzfunktion mit
-     Kompressions-Exponent 0.23 (Ruhehörschwellen-Gate je Band).
-  4. Gesamtlautheit N = N'max + 0.15·(ΣN' − N'max)  [sone].
-  5. Lautheitspegel L_N = 40 + 10·log2(N)  [phon] für N ≥ 1 sone,
-     sonst L_N = 40·(N + 0.0005)^0.35.
-
-Dokumentierte Abweichungen gegenüber ISO 532-1 Annex B (bewusst, deterministisch,
-analog ``temporal_loudness.py`` — §V7 (copilot-instructions.md): keine
-ad-hoc-Steigungs-Interpolation, kein zeitvariantes Modell):
-
-  * A) Spezifische Lautheit: ISO 532-1 Annex B integriert die N'-vs-E-Kurve über
-    eine pegelabhängige Steigungs-Tabelle s(E) (Wertebereich ≈ 0.05–0.25
-    sone/Bark/dB). Statt dieser stückweisen Steigungs-Integration verwenden wir
-    die geschlossene Zwicker-Potenzform N' ∝ (E/E_0)^0.23 mit fixem Exponenten
-    0.23 — das ist die Tieffpegel-Asymptote der ISO-N'-Funktion und ergibt bei
-    der Kalibrierreferenz (1 kHz / 40 dB SPL ⇒ 1 sone) den Sollwert exakt.
-    Abweichung im Übergangsbereich (knapp über der Ruhehörschwelle) < ~0.15
-    sone/Bark, monoton pegelabhängig erhalten.
-
-  * B) Ruhehörschwelle: harter Gate (N' = 0 unterhalb der Ruhehörschwelle
-    L_TQ) statt des glatten ISO-Übergangs. Physikalisch plausibel, deterministisch.
-
-  * C) a0-/L_TQ-Tabellen: EXAKT nach DIN 45631 (Zwicker-Verfahren) /
-    ISO 532-1:2017, wie in Zwicker & Fastl (3. Aufl.) abgedruckt
-    (Update 2026-09-15; vorher Näherungswerte — Session-Ertrag P5).
-
-  * D) Referenz-Kalibrierung: das Modul nimmt die digitale Vollaussteuerung als
-    0 dBFS ≡ 100 dB SPL an (dokumentierte Konstante ``_DB_SPL_FULL_SCALE``).
-    Damit entspricht 40 dB SPL einer Sinus-Amplitude ``_REF_AMPLITUDE = 0.001``
-    (20·log10(0.001) = −60 dB ⇒ 100 − 60 = 40 dB). Die Pipeline hat keinen
-    absoluten Wiedergabepegel; diese Festlegung ist deterministisch und macht
-    den 1-kHz/40-dB-Referenzwert unabhängig reproduzierbar.
-
-Determinismus (§G5 (GEBOTE.md)): reine numpy/FFT, keine Zufallszahlen außer
-expliziten Seeds (hier: gar keine), kein ``time.time()``.
-
-§0a / NaN-Schutz: Eingaben werden NaN/Inf-bereinigt; alle Rückgaben sind endlich.
-
-Normalisierung: Eingaben werden zu Mono gemittelt (Stereo → Mittel). Layout-
-Invariante (§V7 (copilot-instructions.md)): es wird keine channels-first-Annahme
-getroffen, jede Achse mit Länge 2 wird zu einem Kanal gemittelt.
+Die Erregungs-/Maskierungsfunktionen sind weiterhin separate Projekt-Proxys.
+ISO 532-1 normiert Lautheit, nicht deren Verwendung als Defekt-Maskierungsgrenze.
+Fehler der Referenzmessung werden gemeldet und propagiert, nie als N=0 kaschiert.
 """
 
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
+from numba import njit
+from scipy.signal import resample_poly
+
+from backend.core.audio_layout import mono_mix
 
 logger = logging.getLogger(__name__)
 
 # ── Referenz-Kalibrierung (dokumentierte Näherung, siehe Modul-Docstring D) ──
-_DB_SPL_FULL_SCALE = 100.0  # 0 dBFS ≡ 100 dB SPL (Monitoring-Referenz)
+DB_SPL_FULL_SCALE = (
+    100.0  # 0 dBFS ≡ 100 dB SPL — EINE Kalibrierannahme für alle Sone-/ATH-Ausgaben (§G6 (copilot-instructions.md))
+)
+_DB_SPL_FULL_SCALE = DB_SPL_FULL_SCALE
 _REF_SPL_DB = 40.0  # 1-sone-Referenz: 1 kHz Ton bei 40 dB SPL
 _REF_AMPLITUDE = 10.0 ** ((_REF_SPL_DB - _DB_SPL_FULL_SCALE) / 20.0)  # 0.001
 _REF_RMS = _REF_AMPLITUDE / np.sqrt(2.0)
 
 # ── Kompressions-Exponent der spezifischen Lautheit (Zwicker, Tieffpegel-Wert) ─
-_COMPRESSION_EXP = 0.23
-
-# ── Lautheits-Integration (ISO 532-1) ────────────────────────────────────────
-_PARTIAL_LOUDNESS_FACTOR = 0.15
+_REFERENCE_SAMPLE_RATE = 48000
+_PRESSURE_REFERENCE_PA = 20e-6
+_NL_CORE_RATE = 2000
+_NL_SUBSTEPS = 24
+_NL_SHORT_S = 0.005
+_NL_LONG_S = 0.015
+_NL_VARIABLE_S = 0.075
+_NL_STATE_TOLERANCE = 1e-5
 
 # ── Maskierungsflanken (Zwicker/Fastl, Tabelle 6.2-Näherung) ─────────────────
 _LOWER_SLOPE_DB_PER_BARK = 27.0  # untere Flanke (zu höheren Frequenzen)
@@ -218,10 +181,39 @@ def _bark_to_hz(z: np.ndarray) -> np.ndarray:
 
 def _to_mono(x: np.ndarray) -> np.ndarray:
     """NaN/Inf-bereinigen und zu Mono mitteln (layout-tolerante Normalisierung)."""
-    arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
-    if arr.ndim > 1:
-        arr = arr.mean(axis=0)
-    return np.asarray(arr.ravel(), dtype=np.float64)  # type: ignore[no-any-return]
+    arr = np.asarray(x, dtype=np.float64)
+    if arr.ndim not in (1, 2):
+        raise ValueError("Psychoakustische Messung erwartet Mono- oder Stereo-Audio")
+    if not np.isfinite(arr).all():
+        logger.warning("Psychoakustische Messung: NaN/Inf im Eingang werden bereinigt")
+        arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+    mono: np.ndarray = np.asarray(mono_mix(arr), dtype=np.float64)
+    return mono
+
+
+def audio_to_pressure(x: np.ndarray, sr: int) -> np.ndarray:
+    """Layout-sicheres PCM → Pa bei 48 kHz, unter der dokumentierten Pegelannahme."""
+    if sr <= 0:
+        raise ValueError("Psychoakustische Messung braucht eine positive Abtastrate")
+    mono = _to_mono(x)
+    if mono.size and sr != _REFERENCE_SAMPLE_RATE:
+        divisor = math.gcd(int(sr), _REFERENCE_SAMPLE_RATE)
+        mono = resample_poly(mono, _REFERENCE_SAMPLE_RATE // divisor, int(sr) // divisor)
+    scale = np.sqrt(2.0) * _PRESSURE_REFERENCE_PA * 10.0 ** (DB_SPL_FULL_SCALE / 20.0)
+    pressure: np.ndarray = np.asarray(mono * scale, dtype=np.float64)
+    return pressure
+
+
+def _stationary_loudness(x: np.ndarray, sr: int) -> tuple[float, np.ndarray]:
+    from mosqito.sq_metrics import loudness_zwst
+
+    pressure = audio_to_pressure(x, sr)
+    if pressure.size < 2 or not np.any(pressure):
+        return 0.0, np.zeros(240, dtype=np.float64)
+    loudness, specific, _ = loudness_zwst(pressure, _REFERENCE_SAMPLE_RATE, field_type="free")
+    if not np.isfinite(loudness) or not np.isfinite(specific).all():
+        raise ValueError("ISO-532-1-Messung liefert nichtendliche Lautheit")
+    return float(loudness), np.asarray(specific, dtype=np.float64)
 
 
 def _third_octave_levels_db_spl(x: np.ndarray, sr: int) -> np.ndarray:
@@ -280,30 +272,15 @@ def _interp_to_bark(values_db: np.ndarray) -> np.ndarray:
     return np.asarray(np.interp(grid, _CENTERS_BARK, values_db), dtype=np.float64)  # type: ignore[no-any-return]
 
 
-def _specific_loudness(exc_db: np.ndarray, tq_db: np.ndarray | None = None) -> np.ndarray:
-    """Spezifische Lautheit N' (sone/Band) aus Erregungspegel (dB SPL).
-
-    N'(z) = (E/E_0)^0.23 für E über der Ruhehörschwelle, sonst 0 (harter Gate,
-    dokumentierte Näherung B). Mit E/E_0 = 10^((L_E − 40)/10) ⇒ 1 kHz / 40 dB
-    ⇒ N' = 1 sone/Band exakt (Referenz-Kalibrierung erfüllt).
-    """
-    if tq_db is None:
-        tq_db = _TQ
-    tq = np.asarray(tq_db, dtype=np.float64)
-    ratio = 10.0 ** ((exc_db - _REF_SPL_DB) / 10.0)
-    nprime = np.where(exc_db > tq, ratio**_COMPRESSION_EXP, 0.0)
-    return np.asarray(nprime, dtype=np.float64)  # type: ignore[no-any-return]
-
-
 @dataclass
 class ZwickerLoudnessResult:
     """Ergebnis der stationären Zwicker-Loudness (ISO 532-1).
 
     Attributes:
-        loudness_sone: Gesamtlautheit N in sone (ISO 532-1 Summationsformel).
+        loudness_sone: Gesamtlautheit N in sone.
         loudness_level_phon: Lautheitspegel L_N in phon.
-        total_specific_loudness_sone: Σ N' (Basis der Summation).
-        max_specific_loudness_sone: N'max (Spitzenwert der spezifischen Lautheit).
+        total_specific_loudness_sone: Integral N' dz in sone.
+        max_specific_loudness_sone: N'max in sone/Bark (historischer Feldname).
     """
 
     loudness_sone: float = 0.0
@@ -314,6 +291,8 @@ class ZwickerLoudnessResult:
 
 def _sone_to_phon(n_sone: float) -> float:
     """Lautheit sone → Lautheitspegel phon (ISO 532-1)."""
+    if n_sone <= 0.0:
+        return 0.0
     if n_sone >= 1.0:
         return float(40.0 + 10.0 * np.log2(n_sone))
     return float(40.0 * (max(n_sone, 0.0) + 0.0005) ** 0.35)
@@ -331,29 +310,30 @@ def compute_zwicker_loudness(x: np.ndarray, sr: int) -> ZwickerLoudnessResult:
         deterministisch (§G5 (GEBOTE.md)).
     """
     try:
-        mono = _to_mono(x)
-        if len(mono) < 2 or sr <= 0:
-            return ZwickerLoudnessResult()
-        levels = _third_octave_levels_db_spl(mono, sr)
-        exc = _excitation_levels_db_spl(levels)  # 28 1/3-Oktav-Bänder
-        nprime = _specific_loudness(exc, _TQ)  # sone je Band (≈ 1 Krit. Band)
-        # Gesamtlautheit N = N'max + 0.15·(ΣN' − N'max) über die 28 Bänder
-        # (ISO 532-1 behandelt jedes 1/3-Oktav-Band äquivalent zu ~1 krit. Band).
-        total = float(np.sum(nprime))
-        nmax = float(np.max(nprime))
-        n_sone = nmax + _PARTIAL_LOUDNESS_FACTOR * (total - nmax)
-        n_sone = float(np.clip(n_sone, 0.0, None))
-        n_sone = 0.0 if not np.isfinite(n_sone) else n_sone
+        n_sone, nprime = _stationary_loudness(x, sr)
         phon = _sone_to_phon(n_sone)
         return ZwickerLoudnessResult(
             loudness_sone=n_sone,
             loudness_level_phon=float(phon),
-            total_specific_loudness_sone=total,
-            max_specific_loudness_sone=nmax,
+            total_specific_loudness_sone=float(np.sum(nprime) * 0.1),
+            max_specific_loudness_sone=float(np.max(nprime)),
         )
-    except Exception as exc:  # §V6 (copilot-instructions.md): nie blockieren
-        logger.debug("Zwicker-Lautheitsberechnung fehlgeschlagen (%s) — N=0.", exc)
-        return ZwickerLoudnessResult()
+    except (ImportError, ValueError, RuntimeError) as exc:
+        logger.warning("ISO-532-1-Lautheitsmessung nicht verfügbar: %s", exc)
+        raise
+
+
+def compute_sharpness_acum(x: np.ndarray, sr: int) -> float:
+    """DIN-45692-Schärfe aus spezifischer ISO-532-1-Lautheit des gesamten Signals."""
+    from mosqito.sq_metrics import sharpness_din_from_loudness
+
+    loudness, specific = _stationary_loudness(x, sr)
+    if loudness == 0.0:
+        return 0.0
+    result = float(sharpness_din_from_loudness(loudness, specific, weighting="din"))
+    if not np.isfinite(result):
+        raise ValueError("DIN-45692-Messung liefert nichtendliche Schärfe")
+    return result
 
 
 def compute_loudness_sone(x: np.ndarray, sr: int) -> float:
@@ -439,10 +419,10 @@ def zwicker_masking_threshold_db(x: np.ndarray, sr: int) -> tuple[np.ndarray, np
 
 @dataclass
 class TimeVaryingLoudnessResult:
-    """Zeitvariante Zwicker-Lautheit (DIN-45631/A1-Struktur).
+    """Zeitvariante Zwicker-Lautheit (ISO 532-1, MoSQITo).
 
     Attributes:
-        time_seconds: Zeitachse (Frame-Mitten) der Kurzzeit-Lautheit.
+        time_seconds: Zeitachse der abgetasteten Lautheitskurve.
         loudness_sone_t: zeitbewertete Kurzzeit-Lautheit N(t) in sone.
         n5_sone: N5 — 95. Perzentil von N(t) (DIN 45631/A1).
         n10_sone: N10 — 90. Perzentil von N(t).
@@ -458,77 +438,109 @@ class TimeVaryingLoudnessResult:
     peak_sone: float = 0.0
 
 
+@njit(cache=False, fastmath=False)
+def _iso_nonlinear_decay(core: np.ndarray) -> np.ndarray:
+    """ISO-Zeitbewertung mit zwei Zuständen je Band, ohne zirkulären Startwert.
+
+    MoSQITo 1.2.1 liest bei col=0 den letzten Signalwert als Vorgeschichte.
+    Hier beginnt das kausale Netzwerk im Ruhezustand; kein Band hängt vom
+    Titelende ab. Die skalare Rekurrenz vermeidet die großen Substep-Matrizen.
+    """
+    dt = 1.0 / (_NL_CORE_RATE * _NL_SUBSTEPS)
+    damping = (_NL_VARIABLE_S + _NL_LONG_S) / (_NL_VARIABLE_S * _NL_SHORT_S)
+    determinant = 1.0 / (_NL_SHORT_S * _NL_VARIABLE_S)
+    root = math.sqrt(damping * damping / 4.0 - determinant)
+    pole_a, pole_b = -damping / 2.0 + root, -damping / 2.0 - root
+    denominator = _NL_VARIABLE_S * (pole_a - pole_b)
+    ea, eb = math.exp(pole_a * dt), math.exp(pole_b * dt)
+    a0 = (ea - eb) / denominator
+    a1 = ((_NL_VARIABLE_S * pole_b + 1) * ea - (_NL_VARIABLE_S * pole_a + 1) * eb) / denominator
+    a2 = ((_NL_VARIABLE_S * pole_a + 1) * ea - (_NL_VARIABLE_S * pole_b + 1) * eb) / denominator
+    a3 = (_NL_VARIABLE_S * pole_a + 1) * (_NL_VARIABLE_S * pole_b + 1) * (ea - eb) / denominator
+    long_decay = math.exp(-dt / _NL_LONG_S)
+    variable_decay = math.exp(-dt / _NL_VARIABLE_S)
+    result: np.ndarray = np.empty_like(core)
+    for band in range(core.shape[0]):
+        previous_output = 0.0
+        previous_memory = 0.0
+        for frame in range(core.shape[1]):
+            level = float(core[band, frame])
+            following = float(core[band, frame + 1]) if frame + 1 < core.shape[1] else 0.0
+            increment = (following - level) / _NL_SUBSTEPS
+            for substep in range(_NL_SUBSTEPS):
+                if previous_output > previous_memory:
+                    decayed = previous_output * a2 - previous_memory * a3
+                else:
+                    decayed = previous_output * long_decay
+                output = max(level, decayed)
+                memory = output
+                if level < previous_output and previous_output > previous_memory:
+                    candidate = previous_output * a0 - previous_memory * a1
+                    if candidate <= output:
+                        memory = candidate
+                if level >= previous_output and not (
+                    abs(level - previous_output) < _NL_STATE_TOLERANCE and output <= previous_memory
+                ):
+                    memory = (previous_memory - level) * variable_decay + level
+                if substep == 0:
+                    result[band, frame] = output
+                previous_output, previous_memory = output, memory
+                level += increment
+    return result
+
+
 def compute_time_varying_loudness(
     x: np.ndarray,
     sr: int,
     window_ms: float = 42.7,
     hop_ms: float = 10.0,
-    attack_ms: float = 5.0,
-    release_ms: float = 100.0,
+    attack_ms: float | None = None,
+    release_ms: float | None = None,
 ) -> TimeVaryingLoudnessResult:
-    """Zeitvariante Zwicker-Lautheit N(t) nach DIN-45631/A1-Struktur (PSY-A2, P5).
+    """ISO-532-1-Zeitmodell statt stationärer Fenster plus eigener EMA.
 
-    Kurzzeit-Lautheit je gefenstertem Segment (stationäre ISO-532-1-Rechnung),
-    dann nichtlineare Zeitbewertung: schneller Angriff (~5 ms), langsames
-    Abklingen (~100 ms — DIN 45631/A1 nutzt 20–100 ms pegelabhängig; hier die
-    konservative obere Grenze). N5/N10 sind die Exzedenz-Perzentile von N(t).
-
-    Deterministisch (§G5 (GEBOTE.md)), NaN/Inf-geschützt (§0a), Stereo → Mittel (Layout-
-    Invariante wie im stationären Pfad).
+    Die Norm-Zeitbewertung läuft auf dem vollständigen Signal; ``hop_ms``
+    bestimmt nur das Ausgaberaster. N5/N10 werden vor dessen Ausdünnung aus
+    dem nativen 2-ms-Raster berechnet. Keine Signal-Stichproben.
 
     Args:
         x: Mono-/Stereo-Signal.
         sr: Abtastrate.
-        window_ms: Fensterlänge je Segment (Default 42,7 ms ≈ 2048 @ 48 kHz).
-        hop_ms: Hop zwischen Segmenten (Default 10 ms).
-        attack_ms: Angriffs-Zeitkonstante (Default 5 ms).
-        release_ms: Abkling-Zeitkonstante (Default 100 ms, DIN-obere Grenze).
+        window_ms: Mindestdauer (historischer Parameter, kein Spektralfenster).
+        hop_ms: Ausgaberaster in ms, nicht kleiner als das native 2-ms-Raster.
+        attack_ms: Nicht mehr unterstützt; Norm-Zeitkonstanten sind unveränderlich.
+        release_ms: Nicht mehr unterstützt; Norm-Zeitkonstanten sind unveränderlich.
 
     Returns:
-        TimeVaryingLoudnessResult — leere Zeitachse wenn kein vollständiges
-        Segment passt (kein Fehler).
+        Leere Zeitachse, wenn die angeforderte Mindestdauer nicht erreicht wird.
     """
-    mono = _to_mono(x)
-    win = max(16, int(round(window_ms * sr / 1000.0)))
-    hop = max(1, int(round(hop_ms * sr / 1000.0)))
-    if len(mono) < win or sr <= 0:
+    from mosqito.sq_metrics.loudness.loudness_zwst._calc_slopes import _calc_slopes
+    from mosqito.sq_metrics.loudness.loudness_zwst._main_loudness import _main_loudness
+    from mosqito.sq_metrics.loudness.loudness_zwtv._temporal_weighting import _temporal_weighting
+    from mosqito.sq_metrics.loudness.loudness_zwtv._third_octave_levels import _third_octave_levels
+
+    if attack_ms is not None or release_ms is not None:
+        raise ValueError("ISO-532-1-Zeitkonstanten können nicht durch attack_ms/release_ms ersetzt werden")
+    if not np.isfinite(window_ms) or window_ms <= 0 or not np.isfinite(hop_ms) or hop_ms < 2:
+        raise ValueError("Lautheitsmessung braucht window_ms > 0 und hop_ms >= 2")
+    pressure = audio_to_pressure(x, sr)
+    if len(pressure) < round(window_ms * _REFERENCE_SAMPLE_RATE / 1000):
         return TimeVaryingLoudnessResult()
-
-    n_frames = 1 + (len(mono) - win) // hop
-    hann = np.hanning(win)
-    # Energieerhalt: Hann reduziert die RMS um sqrt(3/8) ≈ 0,612 — ohne
-    # Korrektur würde die Kurzzeit-Lautheit stationärer Töne systematisch
-    # unterschätzt (Befund im P5-Test 2026-09-15).
-    hann_gain = float(np.sqrt(np.mean(hann**2)))
-    times = np.empty(n_frames, dtype=np.float64)
-    levels = np.empty(n_frames, dtype=np.float64)
-    for i in range(n_frames):
-        s0 = i * hop
-        seg = mono[s0 : s0 + win] * (hann / max(hann_gain, 1e-9))
-        levels[i] = compute_zwicker_loudness(seg, sr).loudness_sone
-        times[i] = (s0 + win / 2.0) / sr
-
-    # Nichtlineare Zeitbewertung (DIN 45631/A1-Struktur):
-    # Angriff steigt exponentiell Richtung Ziel, Abklingen fällt exponentiell.
-    dt = hop / sr
-    a_coef = float(np.exp(-dt / max(attack_ms / 1000.0, 1e-6)))
-    r_coef = float(np.exp(-dt / max(release_ms / 1000.0, 1e-6)))
-    smoothed = np.empty(n_frames, dtype=np.float64)
-    prev = 0.0
-    for i in range(n_frames):
-        s_t = float(levels[i])
-        if s_t >= prev:
-            prev = s_t + (prev - s_t) * a_coef
-        else:
-            prev = s_t + (prev - s_t) * r_coef
-        smoothed[i] = prev
-
-    smoothed = np.nan_to_num(smoothed, nan=0.0, posinf=0.0, neginf=0.0)
+    spectrum, _, _ = _third_octave_levels(pressure, _REFERENCE_SAMPLE_RATE)
+    core = _main_loudness(spectrum, "free")
+    instantaneous, _ = _calc_slopes(_iso_nonlinear_decay(core))
+    levels = np.asarray(_temporal_weighting(instantaneous)[::4], dtype=np.float64)
+    if not np.isfinite(levels).all():
+        raise ValueError("ISO-532-1-Zeitmodell liefert nichtendliche Lautheit")
+    # Der Kern decimiert 0,5 ms um Faktor 4; seine linspace-Achse driftet um ein Sample.
+    native_times = np.arange(len(levels), dtype=np.float64) * 0.002
+    times = np.arange(0.0, native_times[-1] + 1e-12, hop_ms / 1000.0)
+    sampled = np.interp(times, native_times, levels)
     return TimeVaryingLoudnessResult(
-        time_seconds=np.asarray(times, dtype=np.float64),
-        loudness_sone_t=np.asarray(smoothed, dtype=np.float64),
-        n5_sone=float(np.percentile(smoothed, 95.0)),
-        n10_sone=float(np.percentile(smoothed, 90.0)),
-        mean_sone=float(np.mean(smoothed)),
-        peak_sone=float(np.max(smoothed)),
+        time_seconds=times,
+        loudness_sone_t=sampled,
+        n5_sone=float(np.percentile(levels, 95.0)),
+        n10_sone=float(np.percentile(levels, 90.0)),
+        mean_sone=float(np.mean(levels)),
+        peak_sone=float(np.max(levels)),
     )

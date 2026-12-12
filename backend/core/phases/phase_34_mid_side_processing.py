@@ -48,6 +48,7 @@ from scipy import ndimage, signal
 
 from backend.core.audio_utils import audio_sample_count, safe_to_mono, stereo_channel_view, stereo_like
 from backend.core.defect_scanner import MaterialType
+from backend.core.dsp.energie_erhalt import energie_erhalt_makeup
 from backend.core.phase_strength_contract import resolve_phase_strength_contract
 
 from .phase_interface import PhaseCategory, PhaseInterface, PhaseMetadata, PhaseResult
@@ -531,6 +532,11 @@ class MidSideProcessing(PhaseInterface):
         # Combine bands
         audio_processed = self._combine_bands(processed_bands)
 
+        # Energie-Erhalt-Invariante (Klasse A, Taxonomie 2026-12-08): M/S-Dynamik und Crossfeed
+        # verändern Verhältnisse, nicht die Gesamtenergie — gemeinsamer Makeup-Gain (beide
+        # Kanäle identisch) + Peak-Guard ersetzt die festen Makeup-Tabellenwerte ohne Abgleich.
+        audio_processed, _energie_makeup_db34 = energie_erhalt_makeup(audio, audio_processed)
+
         if 0.0 < _effective_strength < 1.0:
             audio_processed = audio + _effective_strength * (audio_processed - audio)
 
@@ -570,6 +576,7 @@ class MidSideProcessing(PhaseInterface):
                 "processing_time_s": round(elapsed, 3),
                 "realtime_factor": round(realtime_factor, 2),
                 "quality_impact": 0.92,
+                "energie_erhalt_makeup_db": round(float(_energie_makeup_db34), 4),
             }
         )
 

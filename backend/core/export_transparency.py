@@ -44,7 +44,7 @@ class ExportTransparency:
 
     # Dithering
     bit_depth: int = 24
-    dither_method: str = "none"  # "none" | "POW-r3" | "TPDF"
+    dither_method: str = "none"  # "none" | "TPDF + Noise-Shaping" | "TPDF"
 
     # Dateigröße
     input_size_bytes: int = 0
@@ -168,7 +168,7 @@ def compute_export_transparency(
             from backend.core.audio_exporter import AudioExporter
 
             # Prüfe ob POW-r verfügbar ist
-            result.dither_method = "POW-r Type 3"  # Primär via AudioExporter
+            result.dither_method = "TPDF + Noise-Shaping (8. Ordnung)"  # Primär via AudioExporter
         except ImportError:
             logger.warning("ML→DSP-Ersatzpfad aktiviert", exc_info=True)  # §V6 (copilot-instructions.md)
             result.dither_method = "TPDF (Fallback)"

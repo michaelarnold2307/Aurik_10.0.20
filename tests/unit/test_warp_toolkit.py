@@ -13,6 +13,59 @@ from backend.core.dsp.warp_kalman import kalman_smooth_warp
 SR = 44100
 
 
+@pytest.mark.parametrize("frequency", [100.0, 103.0, 1000.0])
+def test_if_estimator_rejects_am_and_preserves_fm(frequency: float) -> None:
+    from backend.core.dsp.if_wow_flutter_estimator import estimate_wow_flutter
+
+    sr = 48000
+    t = np.arange(2 * sr) / sr
+    stationary = 0.4 * np.sin(2 * np.pi * frequency * t)
+    am = stationary * (1 + 0.5 * np.sin(2 * np.pi * 2 * t))
+    for signal in (stationary, am):
+        deviation, _, confidence = estimate_wow_flutter(signal, sr, f0_hz=frequency)
+        assert np.max(np.abs(deviation)) < 0.1
+        assert np.median(confidence) > 0.9
+
+    depth_hz = frequency * 0.004
+    fm = 0.4 * np.sin(2 * np.pi * frequency * t - depth_hz / 2 * np.cos(2 * np.pi * 2 * t))
+    deviation, times, _ = estimate_wow_flutter(fm, sr, f0_hz=frequency)
+    expected = 1200 * np.log2(1 + 0.004 * np.sin(2 * np.pi * 2 * times))
+    assert np.corrcoef(deviation, expected)[0, 1] > 0.99
+    assert np.std(deviation) == pytest.approx(np.std(expected), rel=0.1)
+    shifted, _, _ = estimate_wow_flutter(stationary, sr, f0_hz=frequency * 2 ** (10 / 1200))
+    assert np.median(shifted) == pytest.approx(-10.0, abs=0.1)
+
+
+def test_if_estimator_short_input_and_layouts() -> None:
+    from backend.core.dsp.if_wow_flutter_estimator import estimate_wow_flutter
+
+    sr = 48000
+    assert all(result.size == 0 for result in estimate_wow_flutter(np.zeros(300), sr))
+    t = np.arange(sr) / sr
+    signal = np.sin(2 * np.pi * 103 * t)
+    expected = estimate_wow_flutter(signal, sr, f0_hz=103.0)
+    for stereo in (np.stack([signal, signal]), np.column_stack([signal, signal])):
+        actual = estimate_wow_flutter(stereo, sr, f0_hz=103.0)
+        for measured, reference in zip(actual, expected):
+            np.testing.assert_array_equal(measured, reference)
+
+
+def test_if_warp_correction_direction_stereo_and_identity() -> None:
+    from backend.core.dsp.if_wow_flutter_estimator import correct_wow_flutter
+
+    sr = 48000
+    t = np.arange(2 * sr) / sr
+    clean = 0.4 * np.sin(2 * np.pi * 1000 * t)
+    damaged = 0.4 * np.sin(2 * np.pi * 1000 * t + 2 * (1 - np.cos(2 * np.pi * 2 * t)))
+    deviation = 1200 * np.log2(1 + 0.004 * np.sin(2 * np.pi * 2 * t))
+    stereo = np.stack([damaged, damaged * 0.5]).astype(np.float32)
+    corrected = correct_wow_flutter(stereo, sr, deviation, t)
+    assert np.mean((corrected[0, 100:-100] - clean[100:-100]) ** 2) < 1e-5
+    np.testing.assert_allclose(corrected[1], corrected[0] * 0.5, atol=1e-7)
+    np.testing.assert_array_equal(correct_wow_flutter(stereo.T, sr, deviation, t), corrected.T)
+    np.testing.assert_array_equal(correct_wow_flutter(stereo, sr, np.zeros_like(t), t), stereo)
+
+
 def test_bandlimited_warp_integer_positions_exact() -> None:
     rng = np.random.default_rng(1)
     x = rng.standard_normal(500).astype(np.float32)

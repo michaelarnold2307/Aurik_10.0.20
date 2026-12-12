@@ -2,7 +2,7 @@
 §v10.15 ExportQualityGate — prüft die finale Audio-Qualität VOR dem Export.
 
 Misst:
-  - True Peak (dBTP) nach ITU-R BS.1770-4
+  - True Peak (dBTP) nach ITU-R BS.1770-5
   - Integrated LUFS
   - Listening Fatigue Score
   - Stereo-Korrelation (Mono-Kompatibilität)
@@ -32,7 +32,7 @@ _RESTORATION_LUFS_TARGET: float = -16.0
 _STUDIO_LUFS_TARGET: float = -12.0
 _LUFS_TOLERANCE: float = 2.0  # ±2 LUFS Toleranz
 
-# True Peak (dBTP) — ITU-R BS.1770-4
+# True Peak (dBTP) — ITU-R BS.1770-5
 # Oversampling 4× für genaue Intersample-Peak-Erkennung
 _TRUEPEAK_OVERSAMPLE: int = 4
 _TRUEPEAK_WARN_DBTP: float = -0.3

@@ -61,6 +61,8 @@ LAUF_BASIS = ROOT / "output_audio" / "hoersitzung"
 SCHEMA_PLAN = "aurik.hoersitzung_plan/1"
 SCHEMA_ANTWORT = "aurik.hoersitzung_antwort/1"
 SCHEMA_STATS = "aurik.ab_stats/2"
+SCHEMA_HOERBELEG = "aurik.hoerbeleg/1"  # perzeptive Schranke der Annahme (scripts/perzeptive_schranke.py, D-K3-155)
+SUFFIX_GEGENPROBE = "_gegenprobe"
 
 SEED = 42
 GAP_S = 0.8  # Stille zwischen den beiden Proben eines Versuchs
@@ -79,7 +81,17 @@ ALPHA = 0.05
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 # Reihenfolge der Blöcke in der Sitzung (empfohlen im Hör-Batch-Brief).
-BLOCK_REIHENFOLGE = ("declip", "witness_", "stereo", "c4_vocos", "m5_rekonstruktion", "dereverb")
+BLOCK_REIHENFOLGE = (
+    "declip",
+    "witness_",
+    "stereo",
+    "c4_vocos",
+    "m5_rekonstruktion",
+    "dereverb",
+    "cantus",
+    "cantus_gegenprobe",
+    "amtstraeger_",
+)
 
 
 # ── Datenmodell ──────────────────────────────────────────────────────────────
@@ -213,6 +225,73 @@ def _lade_datei_schluessel(proben: Path, ordner_name: str, block_id: str, name: 
     return Block(block_id, name, None, paare, nachbau)
 
 
+def _lade_cantus(proben: Path, ordner_name: str, block_id: str, name: str, nachbau: str) -> Block | None:
+    """Cantus-v3-Paare (``erstelle_cantus_hoerpaare.py``): A = wiener_basis (Bestand), B = cantus_v3 (Kandidat).
+
+    Layout ``<ordner>/<stamm>/{manifest.jsonl, probe01_a.wav, probe01_b.wav}``; eine abweichende
+    Rollen-Zuordnung ist fail-closed (ValueError) — ein vertauschtes Paar würde die Richtung kippen.
+    """
+    wurzel = proben / ordner_name
+    if not wurzel.is_dir():
+        return None
+    paare = []
+    for ordner in sorted(p for p in wurzel.iterdir() if p.is_dir()):
+        manifest = ordner / "manifest.jsonl"
+        if not manifest.is_file():
+            continue
+        for i, zeile in enumerate(z for z in manifest.read_text(encoding="utf-8").splitlines() if z.strip()):
+            d = json.loads(zeile)
+            if d.get("a_rolle") != "wiener_basis" or d.get("b_rolle") != "cantus_v3":
+                raise ValueError(
+                    f"{ordner_name} '{ordner.name}': Rollen nicht konform "
+                    f"(a={d.get('a_rolle')!r}, b={d.get('b_rolle')!r}; erwartet wiener_basis/cantus_v3)"
+                )
+            stamm = str(d.get("stamm", ordner.name))
+            paare.append(
+                Paar(
+                    block_id,
+                    f"{block_id}__{ordner.name}__{i + 1:02d}",
+                    stamm,
+                    bestand=ordner / f"probe{i + 1:02d}_a.wav",
+                    kandidat=ordner / f"probe{i + 1:02d}_b.wav",
+                )
+            )
+    return Block(block_id, name, None, paare, nachbau) if paare else None
+
+
+def _lade_amtstraeger(proben: Path, kanal: str) -> Block | None:
+    """Amtsträger-Paare (``erstelle_hoerpaare_amtstraeger.py``): A=amtstraeger_aktiv → A ist Kandidat,
+    A=pass_through → A ist Bestand; jede andere Zuordnung wirft (fail-closed)."""
+    ordner = proben / f"amtstraeger_{kanal}"
+    schluessel = ordner / "schluessel.json"
+    if not schluessel.is_file():
+        return None
+    key = json.loads(schluessel.read_text(encoding="utf-8"))
+    paare = []
+    for stamm, zuordnung in sorted(key.items()):
+        zuordnung = str(zuordnung).strip()
+        if zuordnung not in ("A=amtstraeger_aktiv", "A=pass_through"):
+            raise ValueError(f"Amtsträger-Schlüssel '{stamm}': unbekannte Zuordnung {zuordnung!r}")
+        a, b = ordner / f"{stamm}_A.wav", ordner / f"{stamm}_B.wav"
+        a_ist_kandidat = zuordnung == "A=amtstraeger_aktiv"
+        paare.append(
+            Paar(
+                f"amtstraeger_{kanal}",
+                f"amtstraeger_{kanal}__{stamm}",
+                stamm,
+                bestand=b if a_ist_kandidat else a,
+                kandidat=a if a_ist_kandidat else b,
+            )
+        )
+    return Block(
+        f"amtstraeger_{kanal}",
+        f"Amtsträger {kanal}: aktiv (Kandidat) vs. Pass-Through (Bestand)",
+        None,
+        paare,
+        f".venv_aurik/bin/python -B scripts/erstelle_hoerpaare_amtstraeger.py --kanal {kanal}",
+    )
+
+
 def _lade_witness(proben: Path) -> list[Block]:
     wurzel = proben / "witness_kopf"
     bloecke = []
@@ -274,6 +353,17 @@ def lade_bloecke(proben: Path = PROBEN) -> list[Block]:
     )
     if dereverb:
         bloecke.append(dereverb)
+    for ordner_name, block_id, name in (
+        ("cantus", "cantus", "Cantus-v3: Cantus (Kandidat) vs. Wiener-Basis (Bestand)"),
+        ("cantus_gegenprobe", "cantus_gegenprobe", "Cantus-v3 Gegenprobe (fremdes Material, D-K3-161)"),
+    ):
+        cantus = _lade_cantus(proben, ordner_name, block_id, name, "scripts/erstelle_cantus_hoerpaare.py --paare 6")
+        if cantus:
+            bloecke.append(cantus)
+    for ordner in sorted(proben.glob("amtstraeger_*")) if proben.is_dir() else []:
+        amt = _lade_amtstraeger(proben, ordner.name[len("amtstraeger_") :])
+        if amt:
+            bloecke.append(amt)
     rang = {b: i for i, b in enumerate(BLOCK_REIHENFOLGE)}
 
     def _schluessel(block: Block) -> tuple[int, str]:
@@ -916,6 +1006,57 @@ def _anker_richtig(eintrag: dict[str, Any], antwort: str) -> bool:
     return (antwort == "1") == original_zuerst
 
 
+def _hoerbeleg_kanal(block_id: str) -> str:
+    """Kanalname des Hörbelegs: ``witness_<klasse>`` → ``<klasse>``, sonst die Block-ID."""
+    return block_id[len("witness_") :] if block_id.startswith("witness_") else block_id
+
+
+def _hoerbeleg_ergebnis(verdikt: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "n": verdikt["n_entscheidend"],
+        "kandidat": verdikt["siege_kandidat"],
+        "bestand": verdikt["siege_bestand"],
+        "signifikant": verdikt["signifikant"],
+        "richtung": verdikt["richtung"],
+    }
+
+
+def _schreibe_hoerbelege(verdikte: dict[str, dict[str, Any]], ergebnis_dir: Path) -> list[str]:
+    """Schreibt je Block einen ``aurik.hoerbeleg/1``-Beleg (Mensch formt keinen Beleg von Hand).
+
+    ``<block>_gegenprobe`` (fremdes Material, D-K3-161) wird dem Beleg von ``<block>`` als
+    ``gegenprobe`` beigelegt, sonst ``null`` (die Schranke lehnt das fail-closed ab). Simulierte
+    oder ungültige Sitzungen erzeugen Belege, die ``pruefe_hoerbeleg`` nicht akzeptieren kann:
+    ``signifikant`` ist dann False.
+    """
+    geschrieben = []
+    for block_id, verdikt in verdikte.items():
+        if block_id.endswith(SUFFIX_GEGENPROBE):
+            continue
+        gueltig = bool(verdikt["gueltig"] and verdikt["vollstaendig"] and not verdikt["simuliert"])
+        beleg = {"schema": SCHEMA_HOERBELEG, "kanal": _hoerbeleg_kanal(block_id), **_hoerbeleg_ergebnis(verdikt)}
+        beleg["signifikant"] = bool(beleg["signifikant"] and gueltig)
+        gp = verdikte.get(block_id + SUFFIX_GEGENPROBE)
+        if gp is None:
+            beleg["gegenprobe"] = None
+        else:
+            gp_gueltig = bool(gp["gueltig"] and gp["vollstaendig"] and not gp["simuliert"])
+            beleg["gegenprobe"] = _hoerbeleg_ergebnis(gp)
+            beleg["gegenprobe"]["signifikant"] = bool(gp["signifikant"] and gp_gueltig)
+        beleg.update(
+            {
+                "hoerer": verdikt["hoerer"],
+                "sitzung_id": verdikt["sitzung_id"],
+                "simuliert": verdikt["simuliert"],
+                "quelle": "scripts/hoersitzung.py",
+            }
+        )
+        name = f"hoerbeleg_{beleg['kanal']}.json"
+        (ergebnis_dir / name).write_text(json.dumps(beleg, indent=2, ensure_ascii=False), encoding="utf-8")
+        geschrieben.append(name)
+    return geschrieben
+
+
 def auswerten(ausgang: Path, *, min_anker: float = ANKER_MIN_RICHTIG) -> dict[str, Any]:
     """Löst A/B auf Kandidat/Bestand auf, prüft Validität und schreibt richtungs-explizite Belege."""
     plan = json.loads((ausgang / "plan.json").read_text(encoding="utf-8"))
@@ -999,9 +1140,12 @@ def auswerten(ausgang: Path, *, min_anker: float = ANKER_MIN_RICHTIG) -> dict[st
                 _signoff_entwurf(verdikt, validitaet, ergebnis_dir), encoding="utf-8"
             )
 
+    hoerbelege = _schreibe_hoerbelege(verdikte, ergebnis_dir)
+
     zusammenfassung = {
         "sitzung_id": plan["sitzung_id"],
         "simuliert": simuliert,
+        "hoerbelege": hoerbelege,
         "hoerer": validitaet,
         "gueltige_hoerer": gueltige,
         "ausgeschlossene_hoerer": ausgeschlossen,

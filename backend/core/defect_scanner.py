@@ -13,7 +13,7 @@ Analoge Defekte:
     - Godsill & Rayner (1998) Digital Audio Restoration, Springer
         AR-Prädiktionsmodell für Clicks, Bayesian-Crackle, probabilistisches
         Defektmodell - Standardreferenz für alle analogen Defekttypen
-    - Janssen, Veldhuis & Vries (1986) IEEE TASLP 34:203
+    - Janssen, Veldhuis & Vries (1986), IEEE Trans. ASSP 34(2):317–330 (AR-Interpolation)
         AR-basierte Click-Detektion via Prädiktionsfehler - Grundlage Click/Crackle
     - Maher (1993) J. Acoust. Soc. Am. 93:1679
         Click- und Pop-Detektion im Zeitbereich - Laufzeit-Diskriminator
@@ -25,7 +25,7 @@ Analoge Defekte:
         Modulations-Rauschen bei Bandaufnahmen - Basis MODULATION_NOISE
     - Dahimene, Richard & David (2008) IEEE TASLP 16:757
         Dropout-Erkennung via Energietransiente - DROPOUTS-Schwellwert-Kalibrierung
-    - IEC 60386:1987
+    - IEC 60386:1972 + AMD1:1988 (Gerätemessung, nicht das Messverfahren dieses Musik-Scanners)
         Wow/Flutter-Messnorm - definiert Frequenzgrenzen WOW (<0.5 Hz) / FLUTTER (0.5-200 Hz)
 
 Digitale Defekte:
@@ -190,11 +190,11 @@ class DefectType(Enum):
     """
 
     # --- Ursprüngliche 11 ---
-    CLICKS = "clicks"  # Impulsartige Einzelstörungen - Janssen, Veldhuis & Vries (1986) IEEE TASLP 34:203
+    CLICKS = "clicks"  # Impulsartige Einzelstörungen
     CRACKLE = "crackle"  # Hochdichte Impulsfolgen (Vinyl-Knistern) - Bailey, Casebeer & Fazekas (2019) AES 147th Conv.
     HUM = "hum"
-    WOW = "wow"  # Tonhöhenschwankung < 0.5 Hz (IEC 60386 - Motorexzentrizität, Plattenteller-Gleichlaufschwankung)
-    FLUTTER = "flutter"  # Tonhöhenschwankung 0.5-200 Hz (IEC 60386 - mechanische Vibration, Führungsrolle, Bandantrieb)
+    WOW = "wow"  # Aurik-Klassenband < 0.5 Hz (Motorexzentrizität, Plattenteller-Gleichlaufschwankung)
+    FLUTTER = "flutter"  # Aurik-Klassenband 0.5-200 Hz (mechanische Vibration, Führungsrolle, Bandantrieb)
     STEREO_IMBALANCE = "stereo_imbalance"
     DIGITAL_ARTIFACTS = "digital_artifacts"
     LOW_FREQ_RUMBLE = "low_freq_rumble"
@@ -2685,7 +2685,7 @@ class DefectScanner:
             (DefectType.CLICKS, lambda: self._detect_clicks(audio_mono if not is_stereo else audio)),
             (DefectType.CRACKLE, lambda: self._detect_crackle(audio_mono)),
             (DefectType.HUM, lambda: self._detect_hum(audio_mono)),
-            (DefectType.WOW, lambda: self._detect_wow(audio_mono)),  # IEC 60386 < 0.5 Hz
+            (DefectType.WOW, lambda: self._detect_wow(audio_mono)),
             # FLUTTER läuft NICHT im Pool: der Subband-FM-Kern öffnet intern
             # bis zu 6 Threads; im 8-Worker-Pool parallel zu WOW erzeugte das
             # verschachtelte Pools + GIL-Stau (17 s _thread.lock-acquire im
@@ -4996,7 +4996,7 @@ class DefectScanner:
         }
 
     def _detect_wow(self, audio: np.ndarray) -> DefectScore:
-        """Erkennt WOW: slow pitch modulation < 0.5 Hz (IEC 60386, Blum 1984).
+        """Erkennt WOW im langsamen Aurik-Modulationsband (< 0.5 Hz).
 
         Upgraded v10.0.0b: Dual-track detection using both RMS-envelope AND
         instantaneous-frequency (Hilbert analytic signal) for pitch-based WOW.
@@ -5782,7 +5782,7 @@ class DefectScanner:
         }
 
     def _detect_flutter(self, audio: np.ndarray) -> DefectScore:
-        """Erkennt FLUTTER: rapid pitch modulation 0.5-200 Hz (IEC 60386).
+        """Erkennt FLUTTER im schnellen Aurik-Modulationsband (0.5-200 Hz).
 
         Upgraded v10.0.0b: Spectral-centroid modulation analysis replaces
         primitive ZCR. Flutter causes rapid spectral centroid oscillation

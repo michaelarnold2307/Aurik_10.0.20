@@ -1,4 +1,4 @@
-"""Dither-Messung (report-only) — §V5 / §III.8 (copilot-instructions.md), D-K3-134.
+"""Dither-Messung und Durchsetzungs-Gate — §V5 / §III.8 (copilot-instructions.md), D-K3-134/D-K3-171.
 
 Misst die im Repo vorhandenen Dither-Kerne bei 16 bit (und optional 24 bit) gegen TPDF und gegen nacktes Runden:
 
@@ -7,14 +7,15 @@ Misst die im Repo vorhandenen Dither-Kerne bei 16 bit (und optional 24 bit) gege
 * Kleinsignal-Gain eines 0,3-LSB-Sinus (1,0 = linear, nacktes Runden = 0): ob der Dither Sub-LSB-Anteile
   (Ausklänge, Hallfahnen) linearisiert.
 
-Die 24-bit-Messung ist die offene §III.8-Zusage („24-bit: ≥ 14 dB unter TPDF“) — die Zahlen werden hier
-belegt, nicht erzwungen (Beleg-Bericht `docs/reports/current/2026-12-04_sota_pfad_inventur_runde2.md`).
-Die Schwellen des Norm-Vorschlags N4 (Gain ≥ 0,9; ATH-gewichtet ≤ TPDF) werden ebenfalls NICHT erzwungen.
+Mit ``--fail-on`` wird der Produktionskern des Exports (``powr_dither.apply_powr_dither``) erzwungen
+(fail-closed, Exit 3): Kleinsignal-Gain ≥ 0,9 und ATH-gewichtetes Fehlerrauschen ≥ 6 dB unter TPDF
+(gemessen −13 dB, 16 und 24 bit). Die übrigen Kerne sind Baselines und werden nur berichtet.
 
 Nutzung:
   python scripts/dither_abnahme_messung.py                     # Tabelle (16 bit)
   python scripts/dither_abnahme_messung.py --bit-depth 24      # §III.8-Messung
   python scripts/dither_abnahme_messung.py --json              # Maschinen-Ausgabe
+  python scripts/dither_abnahme_messung.py --fail-on           # Durchsetzungs-Gate (Exit 3 bei Verletzung)
 """
 
 from __future__ import annotations
@@ -41,6 +42,10 @@ _KERNEL_SEED = 7
 
 Kernel = Callable[[np.ndarray, int], np.ndarray]
 
+PRODUCTION_KERNEL = "AudioExporter: powr_dither.apply_powr_dither"
+GATE_MIN_SMALL_SIGNAL_GAIN = 0.9
+GATE_MAX_ATH_VS_TPDF_DB = -6.0
+
 
 def _lsb(bit_depth: int) -> float:
     return 2.0 / 2**bit_depth
@@ -58,7 +63,9 @@ def _tpdf_factory(bit_depth: int) -> Kernel:
 def _kernels(bit_depth: int) -> dict[str, Kernel]:
     kernels: dict[str, Kernel] = {
         "TPDF (Referenz)": _tpdf_factory(bit_depth),
-        "nur Rundung (kein Dither)": lambda x, sr: x,
+        "nur Rundung (kein Dither)": lambda x, sr: (
+            np.rint(x.astype(np.float64) * 2 ** (bit_depth - 1)) / 2 ** (bit_depth - 1)
+        ),
     }
     try:
         from backend.core.dsp.powr_dither import apply_powr_dither
@@ -95,13 +102,14 @@ def _kernels(bit_depth: int) -> dict[str, Kernel]:
 
 
 def _quantize(y: np.ndarray, bit_depth: int) -> np.ndarray:
-    """Integer-Quantisierung wie libsndfile (×max, gerundet), zurück auf ±1.0.
+    """Integer-Quantisierung wie libsndfile 1.2.2 (``floor(x · 2^(bit−1))``, auf den Wertebereich begrenzt), zurück auf ±1.0.
 
-    16 bit = ×32767 (kanonische Skala der registrierten 16-bit-Messung,
-    `2026-12-04_sota_pfad_inventur_runde2.md`), 24 bit = ×8388607.
+    Gemessen an ``soundfile.write`` (float → PCM): Werte auf dem Raster k/2^(bit−1) bleiben verlustfrei,
+    alles dazwischen wird nach unten gekürzt — ein Kern ohne Raster-Quantisierung verliert dadurch zusätzlich
+    ca. 0,5 LSB Gleichanteil (außerhalb des Messbands 20 Hz–20 kHz ohne Wirkung auf die Gewichtungen).
     """
-    full_scale = float(2 ** (bit_depth - 1) - 1)
-    return np.rint(np.clip(y.astype(np.float64) * full_scale, -full_scale, full_scale)) / full_scale
+    full = float(2 ** (bit_depth - 1))
+    return np.floor(np.clip(y.astype(np.float64) * full, -full, full - 1.0)) / full
 
 
 def _ath_db_spl(freq_hz: np.ndarray) -> np.ndarray:
@@ -139,7 +147,7 @@ def _music_surrogate(n: int, sample_rate: int) -> np.ndarray:
 
 
 def _small_signal_gain(kernel: Kernel, sample_rate: int, seconds: float, bit_depth: int) -> float:
-    full_scale = float(2 ** (bit_depth - 1) - 1)
+    full_scale = float(2 ** (bit_depth - 1))
     n = np.arange(int(sample_rate * max(seconds, 1.0)))
     ref = np.sin(2 * np.pi * 1000.0 * n / sample_rate)
     sig = (SMALL_SIGNAL_LSB / full_scale * ref).astype(np.float32)
@@ -176,18 +184,41 @@ def _format_table(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _enforce_gate(result: dict[str, Any]) -> int:
+    """Erzwingt die Dither-Schwellen am Produktionskern; 0 = bestanden, 3 = verletzt/fehlend."""
+    row = result["kernels"].get(PRODUCTION_KERNEL)
+    if row is None:
+        sys.stderr.write(f"DITHER-GATE NICHT BESTANDEN: Produktionskern fehlt ({PRODUCTION_KERNEL})\n")
+        return 3
+    violations = []
+    if row["small_signal_gain"] < GATE_MIN_SMALL_SIGNAL_GAIN:
+        violations.append(f"Kleinsignal-Gain {row['small_signal_gain']:.2f} < {GATE_MIN_SMALL_SIGNAL_GAIN}")
+    if row["error_ath_weighted_vs_tpdf_db"] > GATE_MAX_ATH_VS_TPDF_DB:
+        violations.append(
+            f"ATH-gewichtet {row['error_ath_weighted_vs_tpdf_db']:+.1f} dB > {GATE_MAX_ATH_VS_TPDF_DB:+.1f} dB vs. TPDF"
+        )
+    if violations:
+        sys.stderr.write("DITHER-GATE NICHT BESTANDEN: " + "; ".join(violations) + "\n")
+        return 3
+    sys.stderr.write("DITHER-GATE BESTANDEN\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Dither-Kerne gegen TPDF messen (report-only, D-K3-134)")
+    parser = argparse.ArgumentParser(description="Dither-Kerne gegen TPDF messen (D-K3-134/D-K3-171)")
     parser.add_argument("--seconds", type=float, default=20.0, help="Länge des Messsignals in Sekunden")
     parser.add_argument(
         "--bit-depth", type=int, default=DEFAULT_BIT_DEPTH, choices=(16, 24), help="Bit-Tiefe (16 oder 24)"
     )
     parser.add_argument("--json", action="store_true", help="Maschinen-Ausgabe")
+    parser.add_argument(
+        "--fail-on", action="store_true", help="Schwellen am Produktionskern erzwingen (Exit 3 bei Verletzung)"
+    )
     args = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT))
     result = measure(seconds=args.seconds, bit_depth=args.bit_depth)
     sys.stdout.write((json.dumps(result, indent=2, ensure_ascii=False) if args.json else _format_table(result)) + "\n")
-    return 0
+    return _enforce_gate(result) if args.fail_on else 0
 
 
 if __name__ == "__main__":

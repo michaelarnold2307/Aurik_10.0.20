@@ -3,8 +3,7 @@
 Deckt:
 - EXAKTE a0-/L_TQ-Tabellen nach DIN 45631 (Zwicker-Verfahren) / ISO 532-1:2017
   (a0[1 kHz] = 0 dB, L_TQ[1 kHz] = 0 dB, Tiefstwert −4,1 dB @ 3,15 kHz)
-- ``compute_time_varying_loudness`` (DIN-45631/A1-Struktur): Kurzzeit-Lautheit
-  + Angriffs-/Abkling-Zeitbewertung + N5/N10-Perzentile
+- ``compute_time_varying_loudness``: ISO-532-1-Zeitmodell, N5/N10-Perzentile
 - Deterministisch, NaN-sicher, Stereo→Mittel, kurze Eingaben ohne Fehler
 
 Autor: Aurik Testing Team
@@ -55,8 +54,8 @@ class TestTimeVaryingLoudness:
         r = zl.compute_time_varying_loudness(x, SR)
         assert len(r.time_seconds) > 10
         assert len(r.loudness_sone_t) == len(r.time_seconds)
-        # Nach dem Einschwingen (~erste Frames) konstant
-        tail = r.loudness_sone_t[10:]
+        # ISO-Zeitbewertung enthält auch den langsamen 70-ms-Anteil.
+        tail = r.loudness_sone_t[r.time_seconds >= 0.5]
         assert float(np.std(tail)) < 1e-3 * (float(np.mean(tail)) + 1e-9) + 1e-6
         # Stationäre Referenz: N ≈ 1 sone
         assert float(np.mean(tail)) == pytest.approx(1.0, rel=0.15)
@@ -78,12 +77,8 @@ class TestTimeVaryingLoudness:
         assert r.peak_sone >= r.n5_sone
 
     def test_attack_faster_than_release(self):
-        # 300 ms Stille, dann 400 ms Ton, dann 300 ms Stille — Angriff (τ≈5 ms)
-        # deutlich schneller als Abklingen (τ≈100 ms). Gemessen über die
-        # 63 %-/37 %-Zeitpunkte (Zeitkonstanten-Definition), robust gegen den
-        # spektralen Leakage-Artefakt an den Fenstergrenzen (Befund 2026-09-15:
-        # teilgefüllte Hann-Fenster verteilen Energie über Bänder und heben die
-        # Kurzzeit-Lautheit am Ton-Ende kurz an — kein physikalischer Transient).
+        # 300 ms Stille, 400 ms Ton, 300 ms Stille: kausale, asymmetrische
+        # Zeitantwort statt frei gewählter 5-/100-ms-EMA.
         period = np.sin(2 * np.pi * np.arange(48, dtype=np.float32) / 48.0)
         seg = np.tile(period, 400)  # 400 Perioden = 0,4 s
         seg = np.concatenate([seg, np.zeros(1, dtype=np.float32)])
@@ -110,9 +105,58 @@ class TestTimeVaryingLoudness:
         rise_ms = (t[rise_idx] - t_on) * 1000.0
         fall_ms = (t[fall_idx] - t_off) * 1000.0
 
-        assert rise_ms < 25.0  # Angriff: τ 5 ms + Fenster 10 ms
-        assert fall_ms > 60.0  # Abklingen: τ 100 ms
+        assert np.max(n_t[t < t_on]) == 0.0
+        assert rise_ms < 25.0
         assert rise_ms < fall_ms
+
+    def test_output_grid_does_not_change_percentiles(self):
+        x = _sine(1000.0, zl._REF_AMPLITUDE, duration_s=0.5)
+        fine = zl.compute_time_varying_loudness(x, SR, hop_ms=2.0)
+        coarse = zl.compute_time_varying_loudness(x, SR, hop_ms=10.0)
+        np.testing.assert_array_equal(coarse.loudness_sone_t, fine.loudness_sone_t[::5])
+        assert coarse.n5_sone == fine.n5_sone
+        assert coarse.n10_sone == fine.n10_sone
+        with pytest.raises(ValueError, match="Zeitkonstanten"):
+            zl.compute_time_varying_loudness(x, SR, attack_ms=5.0)
+
+    def test_legacy_time_envelope_uses_canonical_model(self):
+        from backend.core.dsp.psychoacoustics import compute_time_varying_loudness
+
+        x = _sine(1000.0, zl._REF_AMPLITUDE, duration_s=0.5)
+        expected = zl.compute_time_varying_loudness(x, SR, window_ms=200.0, hop_ms=50.0)
+        np.testing.assert_array_equal(compute_time_varying_loudness(x, SR), expected.loudness_sone_t)
+
+    def test_dynamic_adapter_is_calibrated_including_silence(self):
+        from backend.core.dsp.dynamic_loudness_model import binaural_loudness, dynamic_loudness
+
+        assert dynamic_loudness(np.zeros(SR), SR).stl_sone == 0.0
+        x = _sine(1000.0, zl._REF_AMPLITUDE)
+        expected = zl.compute_time_varying_loudness(x, SR, hop_ms=2.0)
+        measured = dynamic_loudness(x, SR)
+        assert measured.stl_sone == expected.mean_sone
+        assert measured.stl_sone == pytest.approx(1.0, rel=0.15)
+        assert measured.stl_peak_sone == expected.peak_sone
+        diotic = binaural_loudness(np.stack([x, x]), SR)
+        opposite = binaural_loudness(np.stack([x, -x]), SR)
+        assert diotic.stl_sone == pytest.approx(measured.stl_sone)
+        assert opposite.stl_sone == pytest.approx(diotic.stl_sone)
+        assert opposite.binaural_advantage_db == pytest.approx(0.0, abs=1e-12)
+        assert diotic.as_dict()["binaural_model"] == "project_proxy_not_iso_532_3"
+
+    def test_nonzero_tail_cannot_change_leading_silence(self):
+        x = np.zeros(SR)
+        x[SR // 2 :] = _sine(1000, 0.01, duration_s=0.5)
+        result = zl.compute_time_varying_loudness(x, SR, hop_ms=2.0)
+        assert np.max(result.loudness_sone_t[result.time_seconds < 0.49]) == 0.0
+
+    def test_compiled_decay_matches_reference_without_circular_initial_state(self):
+        from mosqito.sq_metrics.loudness.loudness_zwtv._nonlinear_decay import _nl_loudness
+
+        core = np.random.default_rng(42).uniform(0, 2, (21, 100))
+        # Null am Ende neutralisiert den zirkulären Startfehler der Referenz.
+        core[:, -1] = 0.0
+        np.testing.assert_allclose(zl._iso_nonlinear_decay(core), _nl_loudness(core), rtol=1e-13, atol=1e-14)
+        np.testing.assert_array_equal(zl._iso_nonlinear_decay(core), zl._iso_nonlinear_decay.py_func(core))
 
     def test_determinism(self):
         x = _sine(440.0, zl._REF_AMPLITUDE * 3.0, duration_s=0.5)

@@ -67,6 +67,7 @@ from scipy import signal
 
 from backend.core.audio_utils import to_channels_last
 from backend.core.defect_scanner import MaterialType
+from backend.core.dsp.energie_erhalt import energie_erhalt_makeup
 from backend.core.ml_model_readiness import check_ml_model_ready
 
 from .phase_interface import PhaseCategory, PhaseInterface, PhaseMetadata, PhaseResult
@@ -352,6 +353,11 @@ class StereoBalancePhaseV2(PhaseInterface):
         # Step 4: Final global balance check
         final_imbalance = self._measure_global_imbalance(corrected_audio)
 
+        # Energie-Erhalt-Invariante (Klasse A, Taxonomie 2026-12-08): die Balance-Korrektur
+        # verändert das L/R-Verhältnis, nicht die Gesamtenergie — gemeinsamer Makeup-Gain
+        # (beide Kanäle identisch) + Peak-Guard in energie_erhalt_makeup.
+        corrected_audio, _energie_makeup_db15 = energie_erhalt_makeup(audio, corrected_audio)
+
         # Step 5: Safety clip (no peak normalization)
         corrected_audio = np.clip(corrected_audio, -1.0, 1.0)
 
@@ -402,6 +408,7 @@ class StereoBalancePhaseV2(PhaseInterface):
                 "effective_strength": _effective_strength,
                 "rms_drop_db": 0.0,
                 "loudness_makeup_db": 0.0,
+                "energie_erhalt_makeup_db": round(float(_energie_makeup_db15), 4),
             },
             metrics={
                 "stereo": True,

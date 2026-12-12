@@ -226,6 +226,7 @@ def _log_system_profile() -> None:
     if _psutil is None:
         return
     try:
+        # NOTFALL: einmaliges Diagnose-Profil beim Import — keine Verarbeitungs-Entscheidung
         vm = _psutil.virtual_memory()
         swap = _psutil.swap_memory()
         cpu_count = _psutil.cpu_count(logical=True)
@@ -334,6 +335,7 @@ def _available_memory_mb() -> float:
     """Gibt available system memory in MB, or inf if psutil is unavailable zurück."""
     if _psutil is None:
         return float("inf")
+    # NOTFALL: Evict-Notbremse (Überlebensbereich, §G5 (copilot-instructions.md)); Normalpfad plant über ram_deferral_projektion
     return float(_psutil.virtual_memory().available / (1024 * 1024))
 
 
@@ -352,6 +354,7 @@ def is_system_thrashing() -> bool:
     if _psutil is None:
         return False
     try:
+        # NOTFALL: Swap-Thrashing-Notbremse — Überlebensbereich, kein Normalpfad-Kriterium
         swap = _psutil.swap_memory()
         vm = _psutil.virtual_memory()
         swap_used_pct = swap.percent  # 0–100
@@ -410,6 +413,7 @@ def _allow_lightweight_under_pressure(model_name: str, size_gb: float) -> bool:
     if model_name not in _PRESSURE_LIGHT_MODEL_ALLOWLIST:
         return False
     try:
+        # NOTFALL: Pressure-Light-Allowlist nur unter Thrashing-Notbremse (Überlebensbereich)
         vm = _psutil.virtual_memory()
         swap = _psutil.swap_memory()
         avail_ratio = vm.available / max(vm.total, 1)
@@ -491,6 +495,7 @@ def _should_block_heavy_ml_load(size_gb: float) -> bool:
     if size_gb < _HEAVY_MODEL_PREEMPTIVE_MIN_GB:
         return False
     try:
+        # NOTFALL: präventive Heavy-Modell-Sperre vor OOM (Überlebensbereich)
         vm = _psutil.virtual_memory()
         swap = _psutil.swap_memory()
         swap_pct = float(getattr(swap, "percent", 0.0) or 0.0)

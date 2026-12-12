@@ -17,8 +17,19 @@ wenn er auf JEDEM Titel nie schlechter als der Amtsinhaber und nie schlechter
 als der Input ist. Kein Flag-Flip — der Befund ist ein Zeuge (Hörordnung §7);
 die Freigabe bleibt §4/Hör-Instanz.
 
+
+Perzeptive Schranke + Volltitel-Arm (Zielformel-Verdrahtungs-Vertrag 2026-12-08, D-K3-155/D-K3-161):
+die objektiven Messungen oben sind Zeugen, nie Entscheider. Die Annahme verlangt
+zusätzlich (a) einen gültigen Blind-Paar-Hörbefund inkl. Gegenprobe (``--hoerbeleg``,
+``scripts/perzeptive_schranke.py::pruefe_hoerbeleg``, Kanal ``declip``) und (b) die
+Volltitel-gepaarte Messung (``--volltitel-paare`` JSONL ``{titel, schaden, clean}``,
+``pruefe_volltitel``: medianer musik_mos-Gewinn ≥ JND UND Clean-Never-worsen auf
+GANZEN Titeln). ``volltitel_bestanden`` ist fail-closed False, solange keine
+Volltitel-Paare gemessen wurden — die bisherigen Segment-Messungen ersetzen die
+Volltitel-Messung nicht.
+
 Aufruf:
-    python3 -B scripts/verify_aspade_declipper_gate.py [--out ...]
+    python3 -B scripts/verify_aspade_declipper_gate.py [--out ...] [--hoerbeleg ...] [--volltitel-paare ...]
 CPU-only (ONNX), deterministisch (§G5 (copilot-instructions.md)).
 """
 
@@ -35,7 +46,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.perzeptive_schranke import pruefe_hoerbeleg, pruefe_volltitel
+
 SR = 48000
+KANAL = "declip"
 JND = 0.05  # eine Wahrheit: wohlklang_zeuge.JND_TOLERANZ
 
 
@@ -141,6 +155,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Bewertetes Fenster je Titel (schlimmstes Clipping-Fenster; Standard-Declip-Evaluation — sonst läuft APPLADE Stunden pro Ganz-Titel)",
     )
     ap.add_argument("--out", default="")
+    ap.add_argument("--hoerbeleg", default=None, help="aurik.hoerbeleg/1 (Kanal declip, inkl. Gegenprobe) — Pflicht")
+    ap.add_argument(
+        "--volltitel-paare", default=None, help="JSONL {titel, schaden, clean} (Ganz-Titel, DRT-8) — Pflicht"
+    )
     args = ap.parse_args(argv)
 
     schaden_dir = Path(args.schaden_dir)
@@ -202,7 +220,13 @@ def main(argv: list[str] | None = None) -> int:
     nie_schlechter_pchip = all(z["sdr_aspade_db"] >= z["sdr_pchip_db"] - 1e-3 for z in zeilen)
     nie_schlechter_input = all(z["sdr_aspade_db"] >= z["sdr_input_db"] - 1e-3 for z in zeilen)
     harmonik_ok = all(z["harmonik_aspade"] <= z["harmonik_input"] + 1e-6 for z in zeilen)
-    gate = bool(nie_schlechter_pchip and nie_schlechter_input and harmonik_ok)
+    objektiv = bool(nie_schlechter_pchip and nie_schlechter_input and harmonik_ok)
+    perzeptiv_bestanden, perzeptiv_status = pruefe_hoerbeleg(Path(args.hoerbeleg) if args.hoerbeleg else None, KANAL)
+    volltitel_bestanden, volltitel_status = pruefe_volltitel(
+        Path(args.volltitel_paare) if args.volltitel_paare else None,
+        lambda audio, sr: _declip_lauf(audio, sr, aspade_an=True),
+    )
+    gate = bool(objektiv and perzeptiv_bestanden and volltitel_bestanden)
     befund = {
         "schema": "aurik.aspade_gate/1",
         "titel": [z["titel"] for z in zeilen],
@@ -210,6 +234,11 @@ def main(argv: list[str] | None = None) -> int:
         "nie_schlechter_gegen_pchip": nie_schlechter_pchip,
         "nie_schlechter_gegen_input": nie_schlechter_input,
         "harmonik_never_worsen": harmonik_ok,
+        "objektiv_bestanden": objektiv,
+        "perzeptiv_bestanden": perzeptiv_bestanden,
+        "perzeptiv_status": perzeptiv_status,
+        "volltitel_bestanden": volltitel_bestanden,
+        "volltitel_status": volltitel_status,
         "gate_bestanden": gate,
         "hinweis": "Objektiver Teil der D-K4-1-Aktivierung. Blindes A/B + Hörordnungs-Sign-off bleiben §4/Hör-Instanz — kein Flag-Flip.",
     }
@@ -221,7 +250,8 @@ def main(argv: list[str] | None = None) -> int:
             f"  {z['titel'][:50]}: SDR input={z['sdr_input_db']} pchip={z['sdr_pchip_db']} aspade={z['sdr_aspade_db']}"
         )
     print(
-        f"Gate: {'BESTANDEN' if gate else 'NICHT BESTANDEN'} (pchip-nw={nie_schlechter_pchip}, input-nw={nie_schlechter_input}, harmonik={harmonik_ok})"
+        f"Gate: {'BESTANDEN' if gate else 'NICHT BESTANDEN'} (pchip-nw={nie_schlechter_pchip}, input-nw={nie_schlechter_input}, harmonik={harmonik_ok}, "
+        f"perzeptiv={perzeptiv_bestanden} [{perzeptiv_status}], volltitel={volltitel_bestanden} [{volltitel_status}])"
     )
     return 0 if gate else 3
 

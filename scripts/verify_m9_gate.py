@@ -39,6 +39,16 @@ CPU-only (keine GPU-Kette stören), deterministisch (§G5 (copilot-instructions.
 feste Track-Auswahl über Seed 42. Kein Flag-Flip, kein Deploy — ein
 bestandenes Gate ist die Voraussetzung für das §4-Verfahren, nicht dessen
 Ersatz.
+
+Perzeptive Schranke + Volltitel-Arm (Zielformel-Verdrahtungs-Vertrag 2026-12-08, D-K3-155/D-K3-161):
+die objektiven Messungen oben sind Zeugen, nie Entscheider. Die Annahme verlangt
+zusätzlich (a) einen gültigen Blind-Paar-Hörbefund inkl. Gegenprobe (``--hoerbeleg``,
+``scripts/perzeptive_schranke.py::pruefe_hoerbeleg``, Kanal ``m9``) und (b) die
+Volltitel-gepaarte Messung (``--volltitel-paare`` JSONL ``{titel, schaden, clean}``,
+``pruefe_volltitel``: medianer musik_mos-Gewinn ≥ JND UND Clean-Never-worsen auf
+GANZEN Titeln). ``volltitel_bestanden`` ist fail-closed False, solange keine
+Volltitel-Paare gemessen wurden — die bisherigen Segment-Messungen ersetzen die
+Volltitel-Messung nicht.
 """
 
 from __future__ import annotations
@@ -60,9 +70,12 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from scripts.perzeptive_schranke import pruefe_hoerbeleg, pruefe_volltitel
+
 logger = logging.getLogger("verify_m9_gate")
 
 SCHEMA = "aurik.m9_gate/1"
+KANAL = "m9"
 MUSDB_TEST = _ROOT / "data" / "musdb18hq" / "test"
 REPORT_DIR = _ROOT / "docs" / "reports" / "current"
 SR = 48000  # Pipeline-Rate — Quellen (z.B. MUSDB 44,1 kHz) werden deterministisch auf 48 kHz resampelt
@@ -258,6 +271,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="ONNX-Pfad des zu messenden Kandidaten (Default: Produktions-Artifakt models/tf_gridnet/tf_gridnet_quality.onnx)",
     )
+    ap.add_argument(
+        "--hoerbeleg", type=Path, default=None, help="aurik.hoerbeleg/1 (Kanal m9, inkl. Gegenprobe) — Pflicht"
+    )
+    ap.add_argument(
+        "--volltitel-paare", type=Path, default=None, help="JSONL {titel, schaden, clean} (Ganz-Titel, DRT-8) — Pflicht"
+    )
     args = ap.parse_args(argv)
 
     SEGMENT_S = args.seconds
@@ -289,7 +308,11 @@ def main(argv: list[str] | None = None) -> int:
     rausch = [m for m in messungen if m.arm == "rausch"]
     never_worsen = all(_never_worsen_ok(m) for m in clean)
     vorteile = sum(1 for m in rausch if _vorteil(m))
-    bestanden = never_worsen and vorteile >= BENEFIT_MIN_TRACKS
+    perzeptiv_bestanden, perzeptiv_status = pruefe_hoerbeleg(args.hoerbeleg, KANAL)
+    volltitel_bestanden, volltitel_status = pruefe_volltitel(
+        args.volltitel_paare, lambda audio, sr: m9.denoise(audio, sr)
+    )
+    bestanden = never_worsen and vorteile >= BENEFIT_MIN_TRACKS and perzeptiv_bestanden and volltitel_bestanden
 
     beleg = {
         "schema": SCHEMA,
@@ -302,6 +325,11 @@ def main(argv: list[str] | None = None) -> int:
         "never_worsen": never_worsen,
         "vorteile_rauscharm": vorteile,
         "vorteile_min": BENEFIT_MIN_TRACKS,
+        "objektiv_bestanden": bool(never_worsen and vorteile >= BENEFIT_MIN_TRACKS),
+        "perzeptiv_bestanden": perzeptiv_bestanden,
+        "perzeptiv_status": perzeptiv_status,
+        "volltitel_bestanden": volltitel_bestanden,
+        "volltitel_status": volltitel_status,
         "gate_bestanden": bestanden,
         "limitation": (
             "Provenienz-Manifest der 25 Trainingspaare fehlt — Leak-Freiheit der Track-Auswahl "
@@ -320,6 +348,8 @@ def main(argv: list[str] | None = None) -> int:
         f"- Datum: {beleg['datum']} | Seed {beleg['seed']} | {len(tracks)} MUSDB18HQ-Test-Tracks × 2 Arme",
         f"- Never-worsen (clean): {'✓ BESTANDEN' if never_worsen else '✗ VERFEHLT'}",
         f"- Rausch-Arm-Vorteile: {vorteile}/{len(rausch)} (min {BENEFIT_MIN_TRACKS})",
+        f"- Perzeptive Schranke: {'✓' if perzeptiv_bestanden else '✗'} ({perzeptiv_status})",
+        f"- Volltitel-Arm: {'✓' if volltitel_bestanden else '✗'} ({volltitel_status})",
         f"- **Gate: {'BESTANDEN' if bestanden else 'NICHT BESTANDEN'}** (Exit {'0' if bestanden else '1'})",
         "",
         "Hinweis: bestandenes Gate = Voraussetzung für §4-Hör-Abnahme, kein Deploy.",

@@ -44,12 +44,14 @@ _PAD = 4096  # Tail-Pad = masking_model._N_FFT: garantiert zwei volle Frames
 # Forward-Masking direkt nach starkem Masker (≈10–20 dB, Moore 2003; Fastl &
 # Zwicker §7.2); die bestehende margin_db bleibt zusätzlich bestehen.
 _TEMPORAL_BOOST_DB_PER_BOOST = 15.0
-# Cross-Ear/BMLD-Bonus (Hörordnung §4, L3 aus dem Spec-SOTA-Audit 2026-11-09):
-# Ein diotischer Rest (beide Ohren kohärent) wird durch die binaurale
-# Verarbeitung besser maskiert (BMLD bis ~15 dB NπS0 vs. N0S0, §8b);
-# konservativ auf 6 dB begrenzt, proportional zur interauralen
-# Lowband-Kohärenz (250 Hz–1 kHz) des Rests.
-_BINAURAL_BOOST_MAX_DB = 6.0
+# Cross-Ear/BMLD-Freisetzung (Hörordnung §4, L3; Modell korrigiert 2026-12-12, D-K3-169 C5):
+# Die binaurale Verarbeitung kann einen Defekt nur HÖRBARER machen als die monaurale/diotische
+# Schätzung (BMLD = Schwellensenkung, wenn sich die interaurale Konfiguration von Ziel und
+# Maskierer unterscheidet; N0S0 = 0 dB). Modell: Equalization-Cancellation
+# (`interaural_cues.bmld_release_db`) aus den signierten Lowband-Korrelationen (250 Hz–1 kHz)
+# von Maskierer (Kontext) und Ziel (Rest). Breitband-Obergrenze 6 dB: die 15 dB gelten bei
+# ~500 Hz, oberhalb ~1,5 kHz fällt der Effekt auf wenige dB (Durlach & Colburn 1978).
+_BINAURAL_RELEASE_MAX_DB = 6.0
 _MISSING = {
     "audible": True,
     "objective_met": False,
@@ -58,7 +60,9 @@ _MISSING = {
     "threshold_db_eff": 0.0,
     "temporal_boost_db": 0.0,
     "binaural_boost_db": 0.0,
+    "binaural_release_db": 0.0,
     "bmld_rest_corr": 0.0,
+    "bmld_ctx_corr": 0.0,
     "in_forward_mask_zone": False,
     "target_db": 0.0,
     "overshoot_db": 0.0,
@@ -182,10 +186,12 @@ def residual_audibility(
                     _tm_exc,
                 )
         threshold_db_eff = threshold_db + temporal_boost_db
-        # Cross-Ear/BMLD-Bonus (Hörordnung §4, L3, 2026-11-09): nur bei
-        # Stereo-Paar (Rest, Kontext) und kohärentem Rest — fail-closed 0.
+        # Cross-Ear/BMLD-Freisetzung (Hörordnung §4, L3): nur mit Stereo-Paar (Rest, Kontext);
+        # senkt die effektive Schwelle (binaural_boost_db ≤ 0) — fail-closed 0.
         binaural_boost_db = 0.0
+        binaural_release_db = 0.0
         bmld_rest_corr = 0.0
+        bmld_ctx_corr = 0.0
         if stereo_pair is not None:
             try:
                 _rest_st, _ctx_st = stereo_pair
@@ -195,15 +201,15 @@ def residual_audibility(
                     _rest_st.ndim == 2 and _ctx_st.ndim == 2 and _rest_st.shape[0] == 2 and _ctx_st.shape[0] == 2
                 )
                 if _both_stereo:
-                    from backend.core.dsp.interaural_cues import compute_interaural_profile
+                    from backend.core.dsp.interaural_cues import bmld_release_db, compute_interaural_profile
 
-                    _prof = compute_interaural_profile(_rest_st, sr)
-                    bmld_rest_corr = float(_prof.lowband_corr)
-                    if bmld_rest_corr > 0.0:
-                        binaural_boost_db = min(_BINAURAL_BOOST_MAX_DB, bmld_rest_corr * _BINAURAL_BOOST_MAX_DB)
+                    bmld_rest_corr = float(compute_interaural_profile(_rest_st, sr).lowband_corr)
+                    bmld_ctx_corr = float(compute_interaural_profile(_ctx_st, sr).lowband_corr)
+                    binaural_release_db = min(_BINAURAL_RELEASE_MAX_DB, bmld_release_db(bmld_ctx_corr, bmld_rest_corr))
+                    binaural_boost_db = -binaural_release_db
             except Exception as _be_exc:
                 logger.debug(
-                    "Cross-Ear-Bonus in residual_audibility nicht verfügbar (fail-closed boost=0): %s",
+                    "Cross-Ear-Freisetzung in residual_audibility nicht verfügbar (fail-closed 0): %s",
                     _be_exc,
                 )
         threshold_db_eff = threshold_db + temporal_boost_db + binaural_boost_db
@@ -222,7 +228,9 @@ def residual_audibility(
         "threshold_db_eff": round(threshold_db_eff, 2),
         "temporal_boost_db": round(temporal_boost_db, 2),
         "binaural_boost_db": round(binaural_boost_db, 2),
+        "binaural_release_db": round(binaural_release_db, 2),
         "bmld_rest_corr": round(bmld_rest_corr, 3),
+        "bmld_ctx_corr": round(bmld_ctx_corr, 3),
         "in_forward_mask_zone": in_zone,
         "target_db": round(target_db, 2),
         "overshoot_db": round(delta_db - threshold_db_eff, 2),

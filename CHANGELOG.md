@@ -1,4 +1,17 @@
-# Changelog — Aurik 10.14.1
+# Changelog — Aurik 10.15.0
+
+## 10.15.0 (2026-12-11)
+
+* **fix(psychoakustik):** Gemeinsame normbasierte Lautheits-/Schärfe-Kerne und referenzgeprüfte Daniel-Weber-Rauigkeit ersetzen widersprüchliche Einheiten in Gates, HPE und Alt-APIs. Zeitlautheit ist kausal; Stille bleibt 0 sone statt positiver DLM-Potenzsumme. Messfehler bestehen das Einladungs-Gate nicht mehr. Die binaurale Erweiterung bleibt ausdrücklich ein unvalidierter Proxy.
+* **fix(wow):** IF-Schätzung berücksichtigt Bin-Phasenvorschub und F0; AM wird im Referenzfall nicht mehr als FM gemessen. Der Sinc-Zeitwarp korrigiert in der richtigen Richtung und erhält beide Kanäle. Neuer Tonhöhenzeuge im Fingerprint ist report-only, keine unkalibrierte Änderung der Trägerentscheidung.
+* **feat(inpainting):** Leak-freier Gap-wise-Janssen-Kandidat mit rangaufdeckendem QR-Solve und Vergleich gegen gleichparametriges Burg. Drei Gesangskontexte zeigen keinen allgemeinen Vorteil; hohe Laufzeit, keine Produktionsaktivierung.
+* **fix(audit):** Inpainting-Kandidaten sehen die fehlenden Samples nicht mehr. Die Hörproben verwenden denselben Ausschnitt und pegelgleiche Anker; der Pilot ist kein Release-Beleg. Die CD-Profil-Diagnose prüft Ein- und Ausblendungen auf derselben Zeitskala bei verschiedenen Abtastraten. Keine Aktivierung aus Komponentenwerten.
+* **feat(audit): SOTA-Evidenz und psychoakustische Messverträge nachgezogen** — dBFS/SPL-Annahme vereinheitlicht, BMLD-Schwellenkorrektur als report-only Zeuge dokumentiert, CD-Rauschprofil-Onset-Messartefakt behoben; offene Hörpanel- und Real-Audio-Nachweise bleiben ausdrücklich offen.
+* **feat(dither): deterministischer, noise-geformter TPDF-Quantisierungspfad** — POW-r-Kern samt Mess- und Abnahme-Gates; die Hörstudie zum geformten Spektrum bleibt ausstehend und wird nicht als Hörnachweis ausgegeben.
+* **feat(preference): Preference-Orakel und D-K3-167 Ursachenanalyse erweitert** — vollständige Gate-Abdeckung (7.788/7.788) und dokumentierte Rezept-Befunde; menschliche Hörurteile bleiben Voraussetzung für Aktivierungen.
+* **refactor(contracts): N11-Bridge-Duplikate konsolidiert** — AST-identische Implementierungen auf kanonische Re-Exports umgestellt; Drift-Namen erfasst und das Paar-Gate in den Pre-Commit-Smoke aufgenommen.
+* **fix(specs): Literatur- und Normtexte an gemessenen Code-Iststand angepasst** — unter anderem ISO-532-Kalibrierung, BS.1770-/BS.1534-Referenzen, SII-Proxy-Kennzeichnung sowie dokumentierte Grenzen nicht validierter Hörbehauptungen.
+* **ci(security): Snyk-Manifestprüfung vervollständigt** — alle Projektmanifeste werden im Scan berücksichtigt; CI-Guard und Ergebnisbehandlung nachgezogen.
 
 ## 10.14.1 (2026-12-06)
 

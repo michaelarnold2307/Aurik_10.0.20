@@ -388,6 +388,30 @@ def bmld_advantage_db(iacc_ref: float) -> float:
     return float(np.clip(15.0 * (1.0 - abs(float(iacc_ref))), 0.0, 15.0))
 
 
+# Interne Rauschvarianz des EC-Modells (normiert): begrenzt den NπS0-Vorteil auf ~15 dB
+# (Durlach 1963; Culling, Colburn & Spurchise 2001) und liefert NuS0 ≈ 2,7 dB.
+_EC_INTERNAL_NOISE = 0.063
+
+
+def bmld_release_db(masker_corr: float, target_corr: float) -> float:
+    """BMLD-Freisetzung (dB, ≥ 0) nach dem Equalization-Cancellation-Modell (Durlach 1963).
+
+    Der binaurale Detektor wählt den besseren von Summen- und Differenzkanal. Mit der
+    Interaural-Korrelation ρ_m des Maskierers und ρ_t des Ziels (signiert, 250 Hz–1 kHz):
+    SNR_sum = (1 + ρ_t) / (1 + ρ_m + σ²), SNR_diff = (1 − ρ_t) / (1 − ρ_m + σ²); der
+    monaurale Bezug (N0S0) ist SNR = 1. Ergebnis: N0S0 → 0 dB, NuS0 ≈ 2,7 dB,
+    NπS0 und N0Sπ ≈ 15 dB. Die Freisetzung kann die Schwelle nur SENKEN (Defekt
+    hörbarer), nie anheben — ein diotischer Defekt unter diotischem Maskierer
+    erfährt keinen zusätzlichen Maskierungsschutz.
+    """
+    rho_m = float(np.clip(masker_corr, -1.0, 1.0))
+    rho_t = float(np.clip(target_corr, -1.0, 1.0))
+    snr_sum = (1.0 + rho_t) / (1.0 + rho_m + _EC_INTERNAL_NOISE)
+    snr_diff = (1.0 - rho_t) / (1.0 - rho_m + _EC_INTERNAL_NOISE)
+    best = max(snr_sum, snr_diff, 1.0)
+    return float(10.0 * np.log10(best))
+
+
 # ── Sphärisches Kopfmodell (Duda & Martens 1998) — First-Order-HRTF-Cues ─────
 
 
@@ -579,6 +603,7 @@ __all__ = [
     "compute_ild_db",
     "compute_iacc",
     "bmld_advantage_db",
+    "bmld_release_db",
     "interaural_cue_integrity",
     "woodworth_itd_us",
     "head_shadow_ild_db",

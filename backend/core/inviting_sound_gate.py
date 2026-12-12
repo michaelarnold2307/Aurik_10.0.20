@@ -4,7 +4,7 @@ Positives psychoakustisches Kriterium für „Wohlklang, in den sich das Ohr
 hineinlegt": gemessen als Fenster-Gate (5 s, überlappend), nicht als Einzelwert.
 
 Regeln (normativ, Hörordnung §6):
-- Roughness (Zwicker, asper): keine Spitze > 0.5 asper in Stimm-/Klimax-Zonen.
+- Roughness (Daniel-Weber, asper): keine Spitze > 0.5 asper in Stimm-/Klimax-Zonen.
 - Loudness (Zwicker/ISO 532-1, phon): **delta-basiertes Sprung-Kriterium** —
   keine Lautheits-Sprünge zwischen benachbarten Fenstern, die den Input um
   mehr als die JND-Marge (1.0 phon) übersteigen (Guard-Kalibrierungs-Grundsatz:
@@ -20,19 +20,22 @@ Regeln (normativ, Hörordnung §6):
   Boden; V42-Logik auf Song-Ebene). Ohne `reference_audio` ist der vacil-Wert
   rein diagnostisch — ohne Referenz ist Pumpen von musikalischem Puls nicht
   unterscheidbar. Schwelle = Panel-Vorbelegung (`vorbelegung_hoerpanel_offen`,
-  Golden-Ear-Konvention Hörordnung §4). Messstrecke: 60-s-Zentrum
-  (Welch-Auflösung nperseg = 2 s; 5-s-Fenster lösen 4-Hz-Modulation nicht
-  auf). Gemessen 2026-11-08: 15 % Pump-Tiefe auf Rauschhintergrund =
-  0.27 vacil, ungepumpt < 0.01.
-- Sharpness (Bismarck-Näherung, acum): keine Sprünge > 0.2 acum zwischen
-  benachbarten Fenstern.
+  Golden-Ear-Konvention Hörordnung §4). Messstrecke: GANZER Titel in
+  60-s-Abschnitten, Maximalwert zählt; bei gleicher Länge wird die Regression
+  Abschnitt für Abschnitt gepaart. Welch nutzt bis zu 2-s-Segmente; die
+  60-s-Abschnitte sind eine Aggregationskonvention, keine Mindestdauer zur
+  Auflösung von 4 Hz. Gemessen 2026-11-08: 15 % Pump-Tiefe auf
+  Rauschhintergrund = 0.27 vacil, ungepumpt < 0.01.
+- Sharpness (DIN 45692, acum): keine Sprünge > 0.2 acum zwischen
+  benachbarten Fenstern. Die spezifische Lautheit wird über das GANZE
+  Fenster gemessen, nicht nur den ersten Frame.
 - Ermüdung: fatigue_index > 0.40 ⇒ `fatigue_abort` — beendet die Optimierung
   (kein Veto des Audio-Ergebnisses, sondern Abbruch-Signal für Schleifen).
 
 Das Gate erzeugt keine neuen Mess-Module: Roughness kommt aus
 `backend/core/dsp/zwicker_metrics.py`, Ermüdung aus dem Fatigue-Analyzer bzw.
-dem experience_runtime-Index. Sharpness (Bismarck) war als Funktion noch nicht
-vorhanden und ist hier als schlanke Bark-basierte Näherung implementiert.
+dem experience_runtime-Index. Schärfe nutzt denselben DIN-45692-Kern wie das
+Artefakt-Gate, aus spezifischer ISO-532-1-Lautheit.
 
 [RELEASE_MUST]-Frei: advisory-first; das Gate loggt und markiert, erzwingt aber
 keinen harten Export-Stopp (§0 Primum non nocere — die Hör-Instanz entscheidet).
@@ -57,38 +60,6 @@ _LOUDNESS_JND_MARGIN_PHON = 1.0  # Hörordnung §6: Lautheits-Sprung-Regression 
 _SHARPNESS_JUMP_LIMIT = 0.20  # Hörordnung §6: Sprung > 0.2 acum
 _FATIGUE_ABORT_THRESHOLD = 0.40  # Hörordnung §6: Ermüdung > 0.40 → Abbruch
 
-# Bark-Grenzen (ISO 11172-3, 25 Grenzen für 24 Bänder bis 15.5 kHz Näherung)
-_BARK_EDGES_HZ = np.array(
-    [
-        0,
-        100,
-        200,
-        300,
-        400,
-        510,
-        630,
-        770,
-        920,
-        1080,
-        1270,
-        1480,
-        1720,
-        2000,
-        2320,
-        2700,
-        3150,
-        3700,
-        4400,
-        5300,
-        6400,
-        7700,
-        9500,
-        12000,
-        15500,
-    ],
-    dtype=np.float64,
-)
-
 
 @dataclass
 class InvitingGateResult:
@@ -112,40 +83,17 @@ class InvitingGateResult:
 
 
 def compute_sharpness_acum(audio: np.ndarray, sr: int) -> float:
-    """Sharpness (Bismarck-Näherung) in acum.
+    """DIN-45692-Schärfe des ganzen Fensters, ohne Stichproben oder Mess-Clip."""
+    from backend.core.dsp.zwicker_loudness import compute_sharpness_acum as measure_sharpness
 
-    N = 0.11 * sum(N'(z) * g(z) * z) / sum(N'(z)), z = Bark-Nummer,
-    g(z) = 1 für z < 15.8, sonst 0.15*exp(0.42*(z-15.8)) + 0.85.
-    Spezifische Lautheit N'(z) genähert über (Band-Energie)^0.23 (Zwicker).
-    Kalibriert auf typische Musik: ~0.4-1.2 acum.
-    """
-    if audio is None or audio.size == 0:
-        return 0.0
-    mono = np.asarray(audio, dtype=np.float64)
-    if mono.ndim == 2:
-        mono = mono.mean(axis=-1)
-    mono = mono - float(np.mean(mono))
-    n_fft = 4096
-    if len(mono) < n_fft:
-        return 0.0
-    spec = np.abs(np.fft.rfft(mono[: min(len(mono), sr * 60)], n=n_fft)) ** 2
-    freqs = np.fft.rfftfreq(n_fft, 1.0 / sr)
-    band_energy = np.zeros(len(_BARK_EDGES_HZ) - 1)
-    for b in range(len(band_energy)):
-        mask = (freqs >= _BARK_EDGES_HZ[b]) & (freqs < _BARK_EDGES_HZ[b + 1])
-        if np.any(mask):
-            band_energy[b] = float(np.sum(spec[mask]))
-    specific_loudness = band_energy**0.23
-    z = np.arange(1, len(band_energy) + 1, dtype=np.float64)
-    g = np.where(z < 15.8, 1.0, 0.15 * np.exp(0.42 * (z - 15.8)) + 0.85)
-    num = float(np.sum(specific_loudness * g * z))
-    den = float(np.sum(specific_loudness)) + 1e-12
-    acum = 0.11 * num / den
-    # Sehr leise/stille Fenster (Energie ~0) erzeugen numerischen Müll → 0.
-    rms = float(np.sqrt(np.mean(mono**2)) + 1e-12)
-    if rms < 1e-5:
-        acum = 0.0
-    return float(np.clip(acum, 0.0, 4.0))
+    return float(measure_sharpness(audio, sr))
+
+
+def _finite_metric(value: float) -> float:
+    value = float(value)
+    if not np.isfinite(value):
+        raise ValueError("Messung liefert einen nichtendlichen Wert")
+    return value
 
 
 def _window_slices(total: int, sr: int, window_s: float, hop_s: float) -> list[tuple[int, int]]:
@@ -161,6 +109,17 @@ def _window_slices(total: int, sr: int, window_s: float, hop_s: float) -> list[t
         if end >= total:
             break
         start += h
+    return out
+
+
+def _vacil_slices_60s(total: int, sr: int) -> list[tuple[int, int]]:
+    """Deckt den ganzen Titel in 60-s-Abschnitten ab (letzter Abschnitt endet am Titelende)."""
+    seg = sr * 60
+    if total <= seg:
+        return [(0, total)]
+    out = [(s, s + seg) for s in range(0, total - seg + 1, seg)]
+    if out[-1][1] < total:
+        out.append((total - seg, total))
     return out
 
 
@@ -191,6 +150,9 @@ def check_inviting_gate(
             delta-basierte Pumpen-Kriterium (Hörordnung §6, 2026-11-08).
     """
     res = InvitingGateResult()
+    measurement_errors: list[str] = []
+    res.details["measurement_errors"] = measurement_errors
+    res.details["measurement_complete"] = False
     mono = np.asarray(audio, dtype=np.float64)
     if mono.ndim == 2 and mono.shape[0] <= 8:
         mono = mono.mean(axis=0)
@@ -198,16 +160,18 @@ def check_inviting_gate(
         mono = mono.mean(axis=-1)
     total = len(mono)
     if total < sr // 2:
+        logger.warning("Einladungs-Gate: Signal zu kurz, Abnahme unbewiesen")
+        measurement_errors.append("audio_too_short")
+        res.passed = False
         res.details["skipped"] = "audio_too_short"
         return res
 
     try:
         from backend.core.dsp.zwicker_metrics import compute_fluctuation_strength_vacil, compute_roughness_asper
-    except Exception as exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) zwicker_metrics.berechnen_roughness_asper nicht verfügbar — Gate mit Default-Werten zurückgegeben: %s",
-            exc,
-        )
+    except ImportError as exc:
+        logger.warning("Einladungs-Gate: Messkern nicht verfügbar, Abnahme unbewiesen: %s", exc)
+        measurement_errors.append(f"zwicker_unavailable: {exc}")
+        res.passed = False
         res.details["skipped"] = "zwicker_unavailable"
         return res
 
@@ -220,33 +184,30 @@ def check_inviting_gate(
         from backend.core.dsp.zwicker_loudness import compute_loudness_phon
 
         _phon_fn = compute_loudness_phon
-    except Exception as _phon_exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) compute_loudness_phon nicht verfügbar — Lautheits-Sprünge bleiben 0.0: %s",
-            _phon_exc,
-        )
+    except ImportError as _phon_exc:
+        logger.warning("Einladungs-Gate: Lautheitskern nicht verfügbar, Abnahme unbewiesen: %s", _phon_exc)
+        measurement_errors.append(f"loudness_unavailable: {_phon_exc}")
     for wi, (s, e) in enumerate(windows):
         seg = mono[s:e]
         try:
-            asper = float(compute_roughness_asper(seg.astype(np.float32), sr))
-        except Exception as exc:
-            logger.debug(
-                "§V6 (copilot-instructions.md) berechnen_roughness_asper fehlgeschlagen — 0.0 zurückgegeben (Window %d): %s",
-                wi,
-                exc,
-            )
+            asper = _finite_metric(compute_roughness_asper(seg.astype(np.float32), sr))
+        except (ImportError, ValueError, RuntimeError) as exc:
+            logger.warning("Einladungs-Gate: Rauigkeit unbewiesen (Fenster %d): %s", wi, exc)
+            measurement_errors.append(f"roughness[{wi}]: {exc}")
             asper = 0.0
-        sharp = compute_sharpness_acum(seg, sr)
+        try:
+            sharp = _finite_metric(compute_sharpness_acum(seg, sr))
+        except (ImportError, ValueError, RuntimeError) as exc:
+            logger.warning("Einladungs-Gate: Schärfe unbewiesen (Fenster %d): %s", wi, exc)
+            measurement_errors.append(f"sharpness[{wi}]: {exc}")
+            sharp = 0.0
         _phon = 0.0
         if _phon_fn is not None:
             try:
-                _phon = float(_phon_fn(seg.astype(np.float32), sr))
-            except Exception as _phon_m_exc:
-                logger.debug(
-                    "§V6 (copilot-instructions.md) compute_loudness_phon fehlgeschlagen — 0.0 (Window %d): %s",
-                    wi,
-                    _phon_m_exc,
-                )
+                _phon = _finite_metric(_phon_fn(seg.astype(np.float32), sr))
+            except (ImportError, ValueError, RuntimeError) as _phon_m_exc:
+                logger.warning("Einladungs-Gate: Lautheit unbewiesen (Fenster %d): %s", wi, _phon_m_exc)
+                measurement_errors.append(f"loudness[{wi}]: {_phon_m_exc}")
         asper_values.append(asper)
         sharp_values.append(sharp)
         phon_values.append(_phon)
@@ -264,26 +225,27 @@ def check_inviting_gate(
     )
     res.loudness_jump_max = _raw_loudness_jump
     res.details["phon_per_window"] = [round(p, 2) for p in phon_values]
-    # Fluktuationsstärke (Hörordnung §6): Ganzsignal-Größe auf einem 60-s-Zentrum —
-    # 4-Hz-Modulation löst sich in 5-s-Fenstern nicht auf (Welch nperseg = 2 s).
-    # Pumpen ist ein global wahrnehmbarer Effekt: der Wert gilt immer als kritisch
+    # Fluktuationsstärke (Hörordnung §6): Pumpen ist ein global wahrnehmbarer Effekt;
+    # Gemessen wird der GESAMTE Titel in 60-s-Abschnitten (§G2 (copilot-instructions.md)),
+    # der Maximalwert zählt — zuvor deckte nur das 60-s-Zentrum ab, Pumpen am
+    # Titelanfang/-ende blieb unsichtbar. Der Wert gilt immer als kritisch
     # (max_vacil_in_voice = max_vacil), konsistent mit "ohne Maske = alle Zonen
     # kritisch".
-    _vacil_seg = mono
-    if total > sr * 60:
-        _c = total // 2
-        _vacil_seg = mono[_c - (sr * 60) // 2 : _c + (sr * 60) // 2]
+    _vacil_slices = _vacil_slices_60s(total, sr)
     try:
-        vacil = float(compute_fluctuation_strength_vacil(_vacil_seg.astype(np.float32), sr))
-    except Exception as exc:
-        logger.debug(
-            "§V6 (copilot-instructions.md) berechnen_fluctuation_strength_vacil fehlgeschlagen — 0.0 zurückgegeben: %s",
-            exc,
-        )
-        vacil = 0.0
+        vacil_segments = [
+            _finite_metric(compute_fluctuation_strength_vacil(mono[_vs:_ve].astype(np.float32), sr))
+            for _vs, _ve in _vacil_slices
+        ]
+    except (ImportError, ValueError, RuntimeError) as exc:
+        logger.warning("Einladungs-Gate: Fluktuation unbewiesen: %s", exc)
+        measurement_errors.append(f"fluctuation: {exc}")
+        vacil_segments = [0.0]
+    vacil = float(max(vacil_segments))
     res.max_vacil = vacil
     res.max_vacil_in_voice = vacil
-    res.details["vacil_center_segment_s"] = round(len(_vacil_seg) / sr, 2)
+    res.details["vacil_segments"] = [round(v, 3) for v in vacil_segments]
+    res.details["vacil_covered_s"] = round(sum(_ve - _vs for _vs, _ve in _vacil_slices) / sr, 2)
     # Delta-basiertes Pumpen-Kriterium (Hörordnung §6, 2026-11-08): der
     # musikalische Grundpuls (2–4 Hz) liegt im Fluktuationsband — nur eine
     # REGRESSION gegenüber dem Input ist ein Pumpen-Befund, nie der Absolutwert
@@ -297,41 +259,50 @@ def check_inviting_gate(
             _ref_mono = _ref_mono.mean(axis=-1)
         _ref_total = len(_ref_mono)
         if _ref_total >= sr // 2:
-            _ref_seg = _ref_mono
-            if _ref_total > sr * 60:
-                _ref_c = _ref_total // 2
-                _ref_seg = _ref_mono[_ref_c - (sr * 60) // 2 : _ref_c + (sr * 60) // 2]
+            _ref_slices = _vacil_slices_60s(_ref_total, sr)
             try:
-                _ref_vacil = float(compute_fluctuation_strength_vacil(_ref_seg.astype(np.float32), sr))
-            except Exception as exc:
-                logger.debug(
-                    "§V6 (copilot-instructions.md) Referenz-vacil fehlgeschlagen — 0.0: %s",
-                    exc,
-                )
-                _ref_vacil = 0.0
+                _ref_segments = [
+                    _finite_metric(compute_fluctuation_strength_vacil(_ref_mono[_rs:_re].astype(np.float32), sr))
+                    for _rs, _re in _ref_slices
+                ]
+            except (ImportError, ValueError, RuntimeError) as exc:
+                logger.warning("Einladungs-Gate: Referenz-Fluktuation unbewiesen: %s", exc)
+                measurement_errors.append(f"reference_fluctuation: {exc}")
+                _ref_segments = [0.0]
+            _ref_vacil = float(max(_ref_segments))
             res.max_vacil_input = _ref_vacil
-            res.fluctuation_regression = bool(res.max_vacil > _ref_vacil * 1.20 and res.max_vacil > _VACIL_LIMIT)
-            # Loudness-Sprünge der Referenz (delta-basis für das Sprung-Kriterium)
+            if len(_ref_segments) == len(vacil_segments):
+                # Gleiche Titellänge ⇒ Abschnitt für Abschnitt gepaart: ein Pumpen-Abschnitt
+                # wird nicht durch den lauten Puls eines anderen Abschnitts verdeckt.
+                res.fluctuation_regression = any(
+                    v > r * 1.20 and v > _VACIL_LIMIT for v, r in zip(vacil_segments, _ref_segments, strict=True)
+                )
+            else:
+                res.fluctuation_regression = bool(res.max_vacil > _ref_vacil * 1.20 and res.max_vacil > _VACIL_LIMIT)
+            # Loudness-Sprünge der Referenz (delta-basis für das Sprung-Kriterium):
+            # IDENTISCHE Mess-Strecke wie beim Ausgang (ganzer Titel, gleiche Fenster) —
+            # ein anderes Segment erzeugt bei identischem Signal einen Phantom-Sprung
+            # (Referenz-Disziplin der Ziel-Messung, copilot-instructions.md).
             if _phon_fn is not None:
                 try:
-                    _ref_windows = _window_slices(len(_ref_seg), sr, window_s, hop_s)
+                    _ref_windows = _window_slices(_ref_total, sr, window_s, hop_s)
                     _ref_phons: list[float] = []
                     for _rs, _re in _ref_windows:
-                        _ref_phons.append(float(_phon_fn(_ref_seg[_rs:_re].astype(np.float32), sr)))
+                        _ref_phons.append(_finite_metric(_phon_fn(_ref_mono[_rs:_re].astype(np.float32), sr)))
                     res.loudness_jump_max_input = (
                         float(max(abs(_ref_phons[i + 1] - _ref_phons[i]) for i in range(len(_ref_phons) - 1)))
                         if len(_ref_phons) > 1
                         else 0.0
                     )
-                except Exception as _ref_phon_exc:
-                    logger.debug(
-                        "§V6 (copilot-instructions.md) Referenz-Lautheitssprünge fehlgeschlagen — 0.0: %s",
-                        _ref_phon_exc,
-                    )
+                except (ImportError, ValueError, RuntimeError) as _ref_phon_exc:
+                    logger.warning("Einladungs-Gate: Referenz-Lautheit unbewiesen: %s", _ref_phon_exc)
+                    measurement_errors.append(f"reference_loudness: {_ref_phon_exc}")
             res.loudness_jump_regression = bool(
                 res.loudness_jump_max > res.loudness_jump_max_input + _LOUDNESS_JND_MARGIN_PHON
             )
         else:
+            logger.warning("Einladungs-Gate: Referenz zu kurz, Delta-Abnahme unbewiesen")
+            measurement_errors.append("reference_too_short")
             res.details["vacil_reference_skipped"] = "reference_too_short"
     _raw_jump_max = (
         float(max(abs(sharp_values[i + 1] - sharp_values[i]) for i in range(len(sharp_values) - 1)))
@@ -379,7 +350,8 @@ def check_inviting_gate(
     res.fatigue_abort = bool(fatigue_index > _FATIGUE_ABORT_THRESHOLD)
     res.fatigue_score = float(np.clip(1.0 - float(fatigue_index), 0.0, 1.0))
 
-    failed = []
+    res.details["measurement_complete"] = not measurement_errors
+    failed = [f"measurement_unproven: {error}" for error in measurement_errors]
     if res.max_asper_in_voice > _ASPER_LIMIT:
         failed.append(f"roughness_spike={res.max_asper_in_voice:.3f}asper")
     if res.fluctuation_regression:

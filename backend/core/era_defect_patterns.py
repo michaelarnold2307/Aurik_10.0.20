@@ -16,7 +16,7 @@ Scientific references:
   Katz (2007) «Mastering Audio» — transfer chain degradation
   Zeller (2012) «DDR Rundfunktechnik»
   Eargle (2004) «The Microphone Book»
-  IEC 60386:1987 — wow/flutter limits per medium
+  IEC 60386:1972 + AMD1:1988 — Gerätemessung, keine Grenzwerte je Trägermedium
   IASA-TC 04 (2009) — access copy guidelines
 
 Usage::

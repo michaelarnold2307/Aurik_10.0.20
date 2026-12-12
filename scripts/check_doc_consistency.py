@@ -7,11 +7,17 @@ Prüft Konsistenz zwischen Dokumentation und Code:
   4. Veraltete Versionsreferenzen (v8.0, v10.0.8)
   5. Pre-Commit-Script-Existenz (alle referenzierten Scripts vorhanden)
   6. Requirements-Konsistenz (importierte Pakete in requirements.txt)
+  7. Ratchet auf tote Markdown-Links (N12/D-K3-153, Schema ``aurik.doc_links/1``):
+     die Anzahl toter relativer Links über docs/, .github/ und die Root-Dokumente darf
+     die Baseline ``reports/doc_links_baseline.json`` (Feld ``anzahl_tote_links``) nie
+     überschreiten — fail-closed, auch ohne ``--ci``; Abbau senkt die Baseline nur
+     explizit per ``--update-baseline``.
 
 Nutzung:
   python scripts/check_doc_consistency.py          # Vollständiger Check
   python scripts/check_doc_consistency.py --ci      # CI-Mode: Exit 1 bei Fehlern
   python scripts/check_doc_consistency.py --json    # JSON-Ausgabe
+  python scripts/check_doc_consistency.py --update-baseline  # Baseline aus dem Ist-Zustand schreiben
 
 Exit-Codes:
   0 = Alles konsistent
@@ -31,6 +37,13 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+SCHEMA_DOC_LINKS = "aurik.doc_links/1"
+DOC_LINKS_BASELINE = REPO_ROOT / "reports" / "doc_links_baseline.json"
+_LINK_RE = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+_DOC_ROOT_DATEIEN = ("README.md", "AGENTS.md", "CLAUDE.md")
+_DOC_VERZEICHNISSE = ("docs", ".github")
+_UEBERSPRUNG_TEILE = {"reports", "node_modules", ".venv_aurik", "archive", "_archive"}
 
 
 def get_actual_version() -> str:
@@ -153,6 +166,59 @@ def check_dead_links() -> list[dict]:
     return issues
 
 
+def _doc_dateien() -> list[Path]:
+    dateien = [REPO_ROOT / n for n in _DOC_ROOT_DATEIEN if (REPO_ROOT / n).is_file()]
+    for ordner in _DOC_VERZEICHNISSE:
+        basis = REPO_ROOT / ordner
+        if basis.is_dir():
+            dateien.extend(
+                p for p in sorted(basis.rglob("*.md")) if not _UEBERSPRUNG_TEILE & set(p.relative_to(REPO_ROOT).parts)
+            )
+    return dateien
+
+
+def sammle_tote_links() -> list[str]:
+    """Alle toten relativen Markdown-Links (``datei -> ziel``), deterministisch sortiert."""
+    tot: list[str] = []
+    for datei in _doc_dateien():
+        try:
+            text = datei.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            logger.warning("Doku-Datei nicht lesbar (%s): %s", datei, exc)
+            continue
+        text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        for roh in _LINK_RE.findall(text):
+            ziel = roh.split("#", 1)[0].split("?", 1)[0]
+            if not ziel or "://" in ziel or ziel.startswith(("mailto:", "/", "<")):
+                continue
+            if not (datei.parent / ziel).resolve().exists():
+                tot.append(f"{datei.relative_to(REPO_ROOT)} -> {ziel}")
+    return sorted(set(tot))
+
+
+def pruefe_tote_links_ratchet(baseline_pfad: Path = DOC_LINKS_BASELINE) -> tuple[bool, str, list[str]]:
+    """Ratchet: Anzahl toter Links ≤ Baseline (fail-closed bei Anstieg oder fehlender/ungültiger Baseline)."""
+    tot = sammle_tote_links()
+    try:
+        baseline = json.loads(baseline_pfad.read_text(encoding="utf-8"))
+        erlaubt = baseline["anzahl_tote_links"]
+        if baseline.get("schema") != SCHEMA_DOC_LINKS or not isinstance(erlaubt, int):
+            raise ValueError("Schema/Feld ungültig")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return False, f"Baseline unlesbar ({exc}) — mit --update-baseline aus dem Ist-Zustand erzeugen", tot
+    if len(tot) > erlaubt:
+        return False, f"Tote Links gestiegen: {len(tot)} > Baseline {erlaubt}", tot
+    return True, f"Tote Links {len(tot)} ≤ Baseline {erlaubt}", tot
+
+
+def schreibe_baseline(baseline_pfad: Path = DOC_LINKS_BASELINE) -> int:
+    tot = sammle_tote_links()
+    daten = {"schema": SCHEMA_DOC_LINKS, "anzahl_tote_links": len(tot), "dateien": tot}
+    baseline_pfad.parent.mkdir(parents=True, exist_ok=True)
+    baseline_pfad.write_text(json.dumps(daten, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return len(tot)
+
+
 def check_precommit_scripts() -> list[dict]:
     """Prüft ob alle in .pre-commit-config.yaml referenzierten Scripts existieren."""
     issues: list[dict] = []
@@ -210,7 +276,12 @@ def main():
     p = argparse.ArgumentParser(description="Aurik Document Consistency Check (F7)")
     p.add_argument("--ci", action="store_true", help="CI-Mode: Exit 1 bei Fehlern")
     p.add_argument("--json", action="store_true", help="JSON-Ausgabe")
+    p.add_argument("--update-baseline", action="store_true", help="Tote-Links-Baseline aus dem Ist-Zustand schreiben")
     args = p.parse_args()
+
+    if args.update_baseline:
+        print(f"Baseline geschrieben: {schreibe_baseline()} tote Links ({DOC_LINKS_BASELINE.relative_to(REPO_ROOT)})")
+        return 0
 
     all_issues = []
     all_issues.extend(check_version_consistency())
@@ -241,6 +312,11 @@ def main():
             print("\n✅ Alle Dokumente konsistent")
         print(f"\n{'❌ CI-Gate: FEHLGESCHLAGEN' if all_issues else '✅ CI-Gate: BESTANDEN'}")
 
+    ratchet_ok, ratchet_msg, _tot = pruefe_tote_links_ratchet()
+    if not args.json:
+        print(f"{'✅' if ratchet_ok else '❌'} Tote-Links-Ratchet: {ratchet_msg}")
+    if not ratchet_ok:
+        return 1
     return 1 if (args.ci and all_issues) else 0
 
 

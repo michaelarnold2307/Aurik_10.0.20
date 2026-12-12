@@ -5,8 +5,10 @@ Jede Phase kann den 2–5 kHz-Bereich übersteuern. Der ComfortGuard prüft
 NACH jeder Phase und wendet bei Bedarf eine sanfte psychoakustische
 Korrektur an — unhörbar für den Laien, spürbar bei Langzeithören.
 
-Algorithmus (ISO 532-B Zwicker Sharpness angelehnt):
-  1. Berechne Sharpness im 2–5 kHz-Bereich (Weighted Energy Ratio)
+Algorithmus (Energie-Anteil-Proxy, KEINE Zwicker-Schärfe in acum, DIN 45692):
+  1. Berechne Sharpness im 2–5 kHz-Bereich (Weighted Energy Ratio) über den
+     GANZEN Titel: mittleres Betragsspektrum aller 8192-Sample-Frames
+     (§G2 (copilot-instructions.md); Befund C7 D-K3-169 behoben)
   2. Wenn Sharpness > COMFORT_THRESHOLD: Berechne needed_attenuation
   3. Wende High-Shelf-Filter an (fc=2.5 kHz, Q=0.5, max -3 dB)
   4. Validiere: Sharpness nach Korrektur < COMFORT_THRESHOLD
@@ -36,6 +38,7 @@ CRITICAL_HIGH_HZ: float = 5000.0  # Obergrenze kritischer Bereich
 COMFORT_THRESHOLD: float = 0.12  # Max Sharpness-Ratio vor Korrektur (12%)
 MAX_ATTENUATION_DB: float = 3.0  # Max Shelf-Cut (konservativ — unhörbar aber wirksam)
 TARGET_SHARPNESS: float = 0.09  # Ziel-Sharpness (9% = sehr komfortabel)
+_SHARPNESS_FRAME: int = 8192  # Analyse-Frame (≈0,17 s bei 48 kHz); Mittelung über alle Frames
 SHELF_FC_HZ: float = 2500.0  # High-Shelf Eckfrequenz
 SHELF_Q: float = 0.5  # Sanfter Shelf (kein resonantes Bell-Filter)
 
@@ -54,8 +57,8 @@ class ComfortResult:
 def _compute_sharpness(audio: np.ndarray, sr: int) -> float:
     """Berechnet gewichtete Energie-Ratio im 2–5 kHz-Bereich.
 
-    Vereinfachte Sharpness nach Zwicker (ISO 532-B):
-    Sharpness = Summe(Energie × Bark-Gewicht) / Gesamtenergie
+    Energie-Anteil-Proxy (angelehnt an Zwicker-Schärfe, aber nicht acum/DIN 45692):
+    Proxy = Summe(Betrag × f/5 kHz im 2–5-kHz-Band) / Gesamtsumme
     """
     mono = np.mean(audio, axis=-1) if audio.ndim > 1 else audio
     mono = mono.astype(np.float32).flatten()
@@ -63,9 +66,15 @@ def _compute_sharpness(audio: np.ndarray, sr: int) -> float:
     if len(mono) < sr * 0.1:
         return 0.0
 
-    n_fft = min(4096, len(mono) // 2)
-    spec = np.abs(np.fft.rfft(mono[: n_fft * 2]))
-    freqs = np.fft.rfftfreq(n_fft * 2, d=1.0 / sr)
+    # Ganzer Titel (§G2 (copilot-instructions.md)): mittleres Betragsspektrum aller
+    # nicht überlappenden Frames; Rest-Frame wird mit Nullen aufgefüllt.
+    n_frame = _SHARPNESS_FRAME
+    n_frames = max(1, -(-len(mono) // n_frame))
+    padded = np.zeros(n_frames * n_frame, dtype=np.float32)
+    padded[: len(mono)] = np.nan_to_num(mono, nan=0.0, posinf=0.0, neginf=0.0)
+    frames = padded.reshape(n_frames, n_frame) * np.hanning(n_frame).astype(np.float32)
+    spec = np.mean(np.abs(np.fft.rfft(frames, axis=1)), axis=0)
+    freqs = np.fft.rfftfreq(n_frame, d=1.0 / sr)
 
     mask = (freqs >= CRITICAL_LOW_HZ) & (freqs <= CRITICAL_HIGH_HZ)
     critical_energy = float(np.sum(spec[mask]))

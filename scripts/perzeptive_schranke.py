@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +46,9 @@ MIN_PAARE = 6  # kleinste Paarzahl, bei der der Vorzeichentest signifikant werde
 # Teacher-Lesefenster (plugins/musik_mos_plugin.py::estimate_mos): 32768 Samples
 # = 0,68 s @ 48 kHz — Basis des titelweiten Fenster-Medians (mos_volltitel_median).
 MOS_FENSTER = 2048 * 16
+
+MIN_VOLLTITEL = 3  # Mess-Material-Konsistenz (Hörordnung §6): drei Vertrags-Referenz-Titel
+VOLLTITEL_SR = 48000
 
 
 def mos_volltitel_median(welle: np.ndarray, sr: int = 48000) -> float | None:
@@ -128,3 +132,58 @@ def pruefe_hoerbeleg(beleg: Path | None, kanal: str, min_n: int = MIN_PAARE) -> 
     if gegenprobe.get("richtung") != "kandidat":
         return False, f"Gegenprobe Richtung {gegenprobe.get('richtung')!r} != 'kandidat'"
     return True, f"bestanden: n={n}, kandidat/bestand={daten.get('kandidat')}/{daten.get('bestand')} (inkl. Gegenprobe)"
+
+
+def pruefe_volltitel(
+    paare: Path | None,
+    verarbeite: Callable[[np.ndarray, int], np.ndarray | None],
+    sr: int = VOLLTITEL_SR,
+    min_titel: int = MIN_VOLLTITEL,
+) -> tuple[bool, str]:
+    """Volltitel-gepaarte Messung (DRT-8, Zielformel-Verdrahtungs-Vertrag Punkt 4, D-K3-161).
+
+    ``paare`` ist eine JSONL-Datei mit Zeilen ``{"titel", "schaden", "clean"}``
+    (Pfade zu GANZEN Titeln, keine Feuer-Regionen-Stichprobe). ``verarbeite`` ist
+    der echte Produktionsschritt des Kandidaten (mono float32 → mono float32).
+    Bestanden ⇔ ≥ ``min_titel`` Titel UND medianer musik_mos-Gewinn
+    (Ausgang(schaden) − schaden, Fenster-Median ``mos_volltitel_median``) ≥ JND
+    UND Clean-Never-worsen auf JEDEM Titel (Ausgang(clean) − clean ≥ −JND).
+    Fail-closed ohne Paare, bei Ladefehler oder fehlendem Teacher
+    (§V6 (copilot-instructions.md)); ein Befund ist Zeuge, kein Flag-Flip.
+    """
+    if paare is None:
+        return False, "fehlt — Annahme erfordert Volltitel-gepaarte Messung (--volltitel-paare, DRT-8)"
+    if not paare.is_file():
+        return False, f"Volltitel-Paare nicht lesbar: {paare}"
+    from backend.core.dsp.wohlklang_zeuge import JND_TOLERANZ
+
+    try:
+        import librosa
+
+        zeilen = [json.loads(z) for z in paare.read_text(encoding="utf-8").splitlines() if z.strip()]
+        if len(zeilen) < min_titel:
+            return False, f"nicht entscheidungsreif ({len(zeilen)} Titel, < {min_titel})"
+        gewinne: list[float] = []
+        clean_deltas: list[float] = []
+        for zeile in zeilen:
+            schaden = np.nan_to_num(librosa.load(zeile["schaden"], sr=sr, mono=True)[0]).astype(np.float32)
+            clean = np.nan_to_num(librosa.load(zeile["clean"], sr=sr, mono=True)[0]).astype(np.float32)
+            out_s = verarbeite(schaden, sr)
+            out_c = verarbeite(clean, sr)
+            if out_s is None or out_c is None:
+                return False, f"Kandidat nicht angewandt auf {zeile.get('titel')!r}"
+            mos = [mos_volltitel_median(w, sr) for w in (schaden, np.nan_to_num(out_s), clean, np.nan_to_num(out_c))]
+            if any(m is None for m in mos):
+                return False, f"musik_mos-Teacher ohne Wert auf {zeile.get('titel')!r}"
+            gewinne.append(float(mos[1]) - float(mos[0]))  # type: ignore[arg-type]
+            clean_deltas.append(float(mos[3]) - float(mos[2]))  # type: ignore[arg-type]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        logger.warning("§V6 (copilot-instructions.md): Volltitel-Messung nicht möglich (%s)", exc)
+        return False, f"Volltitel-Messung nicht möglich: {exc}"
+    median_gewinn = float(np.median(gewinne))
+    min_clean = float(min(clean_deltas))
+    if median_gewinn < JND_TOLERANZ:
+        return False, f"medianer Gewinn {median_gewinn:+.4f} < JND {JND_TOLERANZ}"
+    if min_clean < -JND_TOLERANZ:
+        return False, f"Clean-Never-worsen verletzt (min {min_clean:+.4f} < -{JND_TOLERANZ})"
+    return True, f"bestanden: {len(gewinne)} Titel, medianer Gewinn {median_gewinn:+.4f}, min Clean {min_clean:+.4f}"

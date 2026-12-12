@@ -68,6 +68,7 @@ from scipy import signal
 
 from backend.core.audio_utils import safe_filtfilt, stereo_channel_view, stereo_like  # §v10.101
 from backend.core.defect_scanner import MaterialType
+from backend.core.dsp.energie_erhalt import energie_erhalt_makeup
 from backend.core.ml_model_readiness import check_ml_model_ready
 
 from .phase_interface import PhaseCategory, PhaseInterface, PhaseMetadata, PhaseResult
@@ -350,6 +351,11 @@ class StereoEnhancementPhaseV2(PhaseInterface):
             enhanced_audio = self._reduce_width_for_compatibility(enhanced_audio, audio)
             final_correlation = self._measure_correlation(enhanced_audio)
 
+        # Energie-Erhalt-Invariante (Klasse A, Taxonomie 2026-12-08): die Breiten-Korrektur
+        # verändert das Side/Mid-Verhältnis, nicht die Gesamtenergie — gemeinsamer Makeup-Gain
+        # (beide Kanäle identisch) + Peak-Guard in energie_erhalt_makeup.
+        enhanced_audio, _energie_makeup_db13 = energie_erhalt_makeup(audio, enhanced_audio)
+
         # Step 5: Safety clip (no peak normalization)
         enhanced_audio = np.clip(enhanced_audio, -1.0, 1.0)
 
@@ -377,6 +383,7 @@ class StereoEnhancementPhaseV2(PhaseInterface):
             metadata={
                 "material": material_type.name,
                 "enhancement_applied": True,
+                "energie_erhalt_makeup_db": round(float(_energie_makeup_db13), 4),
                 "algorithm": "multiband_ms_processing_v2",
                 "num_bands": 4,
                 "band_splits_hz": self.BAND_SPLITS,

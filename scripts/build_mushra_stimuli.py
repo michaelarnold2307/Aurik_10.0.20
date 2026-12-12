@@ -5,16 +5,18 @@ output/supervised_run/ (Aurik-Ausgaben):
   - 6 Szenarien (rock worn, cassette wow, mp3 64k, cd clipped, reel dropout,
     jazz scratched als Ersatz für das fehlende e2e_jazz_studio2026 — im
     Manifest dokumentiert)
-  - Bedingungen: reference, low_anchor (3,5-kHz-Tiefpass, −6 LUFS), aurik
+  - Bedingungen: reference, low_anchor (3,5-kHz-Tiefpass, Referenz-LUFS), mid_anchor
+    (7-kHz-Tiefpass, Referenz-LUFS; ITU-R BS.1534-3 verlangt beide Anker), aurik
   - BS.1770-5-Lautheitsabgleich aller Bedingungen auf die Referenz-LUFS
     (pyloudnorm, Block 0,4 s — Repo-Konvention export_transparency.py)
   - 500-ms-Raised-Cosine-Ein/Ausblendung an den Segmenträndern
   - 48 kHz, Mono; deterministisch (§G5 (GEBOTE.md)): Cut-Position per
     Energie-argmax, Reihenfolge per Seed 42, Manifest OHNE Zeitstempel
 
-Quellen-Prüfung (§0c-Konsequenz 2026-09-14): Szenarien, deren Aurik-Ausgabe
-fehlt oder leer ist (50-Byte-Header), werden im Manifest als
-`quelle_fehlt` markiert und NICHT exportiert — kein stiller Leer-Stimulus.
+Ohne verwendbaren Eingang entfällt das Szenario. Bei fehlender/leerer
+Aurik-Ausgabe bleiben nur Referenz und Anker im Manifest (`aurik_leer`).
+Ein unvollständiges Set ergibt einen Fehlerstatus; maßgeblich sind die im
+aktuellen Manifest aufgeführten Stimuli, nicht alte WAVs im Zielverzeichnis.
 
 Ausgabe: output/mushra_study/pilot/<szenario>/<bedingung>.wav + manifest.json
 """
@@ -32,8 +34,9 @@ import numpy as np
 _ROOT = Path(__file__).resolve().parent.parent
 _SR = 48000
 _FADE_S = 0.500
-_LOW_ANCHOR_DB = -6.0
+_LUFS_TOLERANCE = 0.5
 _LOWPASS_HZ = 3500.0
+_MID_LOWPASS_HZ = 7000.0
 
 # (id, input, aurik) — Pfade relativ zum Repo-Root.
 _SCENARIOS: list[tuple[str, str, str]] = [
@@ -57,7 +60,7 @@ _SCENARIOS: list[tuple[str, str, str]] = [
     ),
 ]
 
-_BUILD_VERSION = "mushra_pilot_v1_seed42"
+_BUILD_VERSION = "mushra_pilot_v2"
 
 
 def _load_mono_48k(path: Path) -> np.ndarray | None:
@@ -71,16 +74,17 @@ def _load_mono_48k(path: Path) -> np.ndarray | None:
         return None
     try:
         data, sr = sf.read(str(path), dtype="float32")
-    except Exception:
+    except sf.LibsndfileError:
         return None
     if data is None or np.asarray(data).size == 0:
         return None
     arr = np.asarray(data, dtype=np.float32)
     mono = arr.mean(axis=-1) if arr.ndim == 2 else arr
-    mono = np.nan_to_num(mono, nan=0.0, posinf=0.0, neginf=0.0)
+    if not np.isfinite(mono).all():
+        raise ValueError(f"Nicht endliche Samples in Hörprobenquelle: {path}")
     # Befund 2026-09-14: 50-Byte-Exports (Quality-Gate-Fail) enthalten nur den
     # WAV-Header + 2 Restsamples — als leere Quelle behandeln.
-    if len(mono) < int(0.5 * _SR):
+    if len(mono) < int(0.5 * sr):
         return None
     if sr != _SR:
         g = gcd(int(sr), _SR)
@@ -90,19 +94,20 @@ def _load_mono_48k(path: Path) -> np.ndarray | None:
     return mono
 
 
-def _cut_energetic(x: np.ndarray, duration_s: float, guard_s: float = 2.0) -> np.ndarray:
-    """Deterministischer Cut: 1-s-Fenster-Energie-argmax, Guard an den Rändern."""
-    n = int(round(duration_s * _SR))
-    if len(x) <= n:
-        return x
-    win = _SR  # 1-s-Energie-Fenster
-    energy = np.convolve(x**2, np.ones(win, dtype=np.float64) / win, mode="valid")
-    lo, hi = int(guard_s * _SR), max(int(guard_s * _SR) + 1, len(energy) - n - int(guard_s * _SR))
-    if hi <= lo:
-        start = (len(x) - n) // 2
+def _paired_window(x: np.ndarray, duration_s: float) -> slice:
+    """Ein Schnitt auf der Referenz; der Kandidat darf die Stelle nicht wählen."""
+    n = min(len(x), round(duration_s * _SR))
+    room = len(x) - n
+    guard = 2 * _SR
+    if room < 2 * guard:
+        start = room // 2
     else:
-        start = lo + int(np.argmax(energy[lo:hi]))
-    return x[start : start + n]
+        win = min(n, _SR)
+        lo, hi = guard, room - guard
+        powers = np.square(x[lo : hi + win], dtype=np.float64)
+        prefix = np.concatenate(([0.0], np.cumsum(powers)))
+        start = lo + int(np.argmax(prefix[win:] - prefix[:-win]))
+    return slice(start, start + n)
 
 
 def _edge_fade(x: np.ndarray) -> np.ndarray:
@@ -117,41 +122,35 @@ def _edge_fade(x: np.ndarray) -> np.ndarray:
     return out
 
 
-def lowpass_butter(x: np.ndarray, cutoff_hz: float) -> np.ndarray:
-    """Butterworth-4.-Ordnung, zero-phase (filtfilt)."""
-    # Bughunt 2026-10-08: safe_filtfilt (Kurz-Signal-Crash-Guard, §v10.101).
-    from scipy.signal import butter
+def _anchor_lowpass(x: np.ndarray, cutoff_hz: float) -> np.ndarray:
+    """BS.1534-3 §5.1: Vor-/Rückwärtsfilterung verdoppelt die Welligkeit in dB."""
+    from scipy.signal import ellip, sosfiltfilt
 
-    from backend.core.audio_utils import safe_filtfilt
-
-    b, a = butter(4, cutoff_hz / (_SR / 2.0), btype="low")
-    # np.asarray-Wrap: safe_filtfilt ist untyped (→ Any, no-any-return);
-    # asarray bindet den Rückgabewert strikt an ndarray und konvertiert float32.
-    return np.asarray(safe_filtfilt(b, a, x), dtype=np.float32)
+    sos = ellip(8, 0.04, 45, cutoff_hz, fs=_SR, output="sos")
+    return np.asarray(sosfiltfilt(sos, x), dtype=np.float32)
 
 
-def _measure_lufs(x: np.ndarray) -> float | None:
-    try:
-        import pyloudnorm as pln
+def _measure_lufs(x: np.ndarray) -> float:
+    import pyloudnorm as pln
 
-        meter = pln.Meter(rate=_SR, block_size=0.400)
-        return float(meter.integrated_loudness(x.astype(np.float64)))
-    except Exception:
-        return None
+    loudness = float(pln.Meter(rate=_SR, block_size=0.400).integrated_loudness(x.astype(np.float64)))
+    if not np.isfinite(loudness):
+        raise ValueError("Keine endliche integrierte Lautheit; Hörprobe nicht vergleichbar")
+    return loudness
 
 
 def _gain_to_lufs(x: np.ndarray, target: float) -> tuple[np.ndarray, float]:
     """Gain auf Ziel-LUFS; Peak-Deckel 0.99 (erreichte LUFS wird zurückgegeben)."""
     measured = _measure_lufs(x)
-    if measured is None:
-        return x.astype(np.float32), float("nan")
     gain_db = target - measured
     out = x * (10.0 ** (gain_db / 20.0))
     peak = float(np.max(np.abs(out))) + 1e-12
     if peak > 0.99:
         out = out * (0.99 / peak)
     achieved = _measure_lufs(out)
-    return out.astype(np.float32), float(achieved) if achieved is not None else float("nan")
+    if abs(achieved - target) > _LUFS_TOLERANCE:
+        raise ValueError(f"Pegelabgleich nicht erreichbar: {achieved:.2f} statt {target:.2f} LUFS")
+    return out.astype(np.float32), achieved
 
 
 def _sha256(path: Path) -> str:
@@ -161,7 +160,7 @@ def _sha256(path: Path) -> str:
 
 
 def _presentation_orders(seed: int, n_scenarios: int, n_conditions: int) -> list[list[int]]:
-    """Latin-Square-Basis pro Szenario (deterministisch, Seed 42)."""
+    """Deterministische Pilot-Reihenfolge pro Szenario, kein Teilnehmer-Latin-Square."""
     rng = np.random.default_rng(seed)
     orders = []
     for s in range(n_scenarios):
@@ -178,8 +177,10 @@ def build_study(
     scenarios: list[tuple[str, str, str]] | None = None,
 ) -> dict:
     """Baut das Pilot-Set; liefert das Manifest (dict)."""
-    import soundfile as sf
+    from scipy.io import wavfile
 
+    if not np.isfinite(duration_s) or duration_s < 0.5:
+        raise ValueError("Hörproben müssen mindestens 0,5 s lang sein")
     scenarios = scenarios if scenarios is not None else _SCENARIOS
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest: dict = {
@@ -187,10 +188,13 @@ def build_study(
         "seed": seed,
         "target_duration_s": duration_s,
         "sr": _SR,
-        "low_anchor": {"lowpass_hz": _LOWPASS_HZ, "lufs_offset_db": _LOW_ANCHOR_DB},
+        "reference_role": "input_not_verified_clean",
+        "release_evidence": False,
+        "low_anchor": {"lowpass_hz": _LOWPASS_HZ, "lufs_offset_db": 0.0},
+        "mid_anchor": {"lowpass_hz": _MID_LOWPASS_HZ, "lufs_offset_db": 0.0},
         "scenarios": [],
     }
-    conditions = ["reference", "low_anchor", "aurik"]
+    conditions = ["reference", "low_anchor", "mid_anchor", "aurik"]
     orders = _presentation_orders(seed, len(scenarios), len(conditions))
 
     for idx, (scenario_id, input_rel, aurik_rel) in enumerate(scenarios):
@@ -200,7 +204,7 @@ def build_study(
             "id": scenario_id,
             "input": input_rel,
             "aurik": aurik_rel,
-            "presentation_order": [conditions[i] for i in orders[idx]],
+            "presentation_order": [],
             "stimuli": [],
         }
         ref = _load_mono_48k(input_path)
@@ -208,22 +212,22 @@ def build_study(
             entry["status"] = "input_fehlt"
             manifest["scenarios"].append(entry)
             continue
-        ref_cut = _edge_fade(_cut_energetic(ref, duration_s))
-        ref_lufs = _measure_lufs(ref_cut)
-        target = ref_lufs if ref_lufs is not None else -23.0
+        window = _paired_window(ref, duration_s)
+        entry["start_sample_48k"] = window.start
+        ref_cut = _edge_fade(ref[window])
+        target = _measure_lufs(ref_cut)
         sdir = out_dir / scenario_id
         sdir.mkdir(parents=True, exist_ok=True)
 
         def _emit(cond: str, audio: np.ndarray, source: str, sdir: Path, note: str = "") -> dict:
-            audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
             wav = sdir / f"{cond}.wav"
-            sf.write(str(wav), audio.astype(np.float32), _SR)
+            wavfile.write(wav, _SR, np.asarray(audio, dtype=np.float32))
             stim = {
                 "condition": cond,
                 "path": str(wav.relative_to(out_dir)),
                 "source": source,
                 "duration_s": round(len(audio) / _SR, 3),
-                "integrated_lufs": round(float(_measure_lufs(audio) or float("nan")), 1),
+                "integrated_lufs": round(_measure_lufs(audio), 1),
                 "sha256": _sha256(wav),
             }
             if note:
@@ -231,19 +235,28 @@ def build_study(
             return stim
 
         entry["stimuli"].append(_emit("reference", ref_cut, input_rel, sdir, note="Ziellautheit"))
-        anchor_raw = lowpass_butter(ref_cut, _LOWPASS_HZ)
-        anchor, anchor_lufs = _gain_to_lufs(anchor_raw, target + _LOW_ANCHOR_DB)
+        anchor_raw = _anchor_lowpass(ref_cut, _LOWPASS_HZ)
+        anchor, _ = _gain_to_lufs(anchor_raw, target)
         entry["stimuli"].append(
-            _emit("low_anchor", anchor, input_rel, sdir, note=f"LP {_LOWPASS_HZ} Hz, Ziel {_LOW_ANCHOR_DB} LUFS")
+            _emit("low_anchor", anchor, input_rel, sdir, note=f"LP {_LOWPASS_HZ} Hz, Ziel Referenz-LUFS")
+        )
+        mid_raw = _anchor_lowpass(ref_cut, _MID_LOWPASS_HZ)
+        mid, _ = _gain_to_lufs(mid_raw, target)
+        entry["stimuli"].append(
+            _emit("mid_anchor", mid, input_rel, sdir, note=f"LP {_MID_LOWPASS_HZ} Hz, Ziel Referenz-LUFS")
         )
         aurik = _load_mono_48k(aurik_path)
         if aurik is None:
             entry["status"] = "aurik_leer"
+        elif len(aurik) < window.stop:
+            entry["status"] = "aurik_zu_kurz"
         else:
-            aurik_cut = _edge_fade(_cut_energetic(aurik, duration_s))
+            aurik_cut = _edge_fade(aurik[window])
             aurik_aligned, _ = _gain_to_lufs(aurik_cut, target)
             entry["stimuli"].append(_emit("aurik", aurik_aligned, aurik_rel, sdir))
             entry["status"] = "ok"
+        present = {stim["condition"] for stim in entry["stimuli"]}
+        entry["presentation_order"] = [conditions[i] for i in orders[idx] if conditions[i] in present]
         manifest["scenarios"].append(entry)
 
     manifest_path = out_dir / "manifest.json"
@@ -260,18 +273,20 @@ def main() -> int:
     args = ap.parse_args()
     out_dir = _ROOT / args.out
     if args.dry_run:
+        ready = bool(_SCENARIOS)
         for scenario_id, inp, aur in _SCENARIOS:
-            status_in = "OK" if (_ROOT / inp).is_file() else "FEHLT"
+            status_in = "OK" if _load_mono_48k(_ROOT / inp) is not None else "LEER/FEHLT"
             status_au = "OK" if _load_mono_48k(_ROOT / aur) is not None else "LEER/FEHLT"
             print(f"{scenario_id}: input={status_in} aurik={status_au}")
-        return 0
+            ready &= status_in == status_au == "OK"
+        return 0 if ready else 1
     manifest = build_study(out_dir, seed=args.seed, duration_s=args.duration)
     n_ok = sum(1 for s in manifest["scenarios"] if s.get("status") == "ok")
     n_total = len(manifest["scenarios"])
     print(f"Studien-Set gebaut: {n_ok}/{n_total} Szenarien mit Aurik-Stimulus → {out_dir}")
     for s in manifest["scenarios"]:
         print(f"  {s['id']}: {s.get('status', 'ok')} ({len(s.get('stimuli', []))} Stimuli)")
-    return 0
+    return 0 if n_total and n_ok == n_total else 1
 
 
 if __name__ == "__main__":

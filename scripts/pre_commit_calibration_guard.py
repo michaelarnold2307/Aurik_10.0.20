@@ -72,6 +72,7 @@ _PHYSICAL_CONSTANTS: set[str] = {
     "_VOICED_RMS_THRESHOLD",  # Stimmhaftigkeits-Floor fuer ACF-HNR-Schaetzung
     "_PLOSIVE_CREST_FACTOR_MIN",  # Plosiv-Crest-Faktor aus Phonem-Boundary-DSP
     "_LUFS_WINDOW_S",  # 400-ms Mikro-Dynamik-Fenster fuer Goosebumps-Metrik
+    "_LUFS_TOLERANCE",  # 0,5-LU-Lautheits-Match-Toleranz beim MUSHRA-Stimuli-Bau (BS.1770-Messgroesse, kein Laufzeit-Schwellwert)
     "MIN_RMS_REDUCTION_DB",  # per-defect Mindestverbesserung fuer repaired_ok
     "MAX_RMS_REDUCTION_DB",  # Over-Repair-Schutz fuer per-defect Verifikation
     "_SILENCE_RMS_FLOOR",  # ~-80 dBFS Silence-Floor fuer Click-LPC-Reparatur

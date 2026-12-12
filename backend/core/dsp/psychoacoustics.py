@@ -6,16 +6,14 @@ Implementiert `compute_specific_loudness_zwicker()` — stationäre Methode nach
 Zwicker & Fastl (Psychoacoustics, 2nd ed. 1999) / ISO 532-1:2017.
 
 Warum LUFS allein nicht ausreicht (§4.1b):
-  ITU-R BS.1770-5 K-Weighting detektiert Tieftonrumpeln (200–300 Hz) NICHT
-  als Lautheitszunahme, die das Gehör mit bis zu +6 Phon wahrnimmt
-  (ISO 226:2003 Equal-Loudness-Contours). Rumble-Filter-Phasen werden bei
-  LUFS-Only-Check fälschlich als lautheitsneutral eingestuft.
+  ITU-R BS.1770-5 misst K-gewichtete Energie, nicht die pegelabhängige
+  kritische-Band-Lautheit und Zeitbewertung des Zwicker-Modells. Auch
+  200–300-Hz-Anteile gehen in LUFS ein; eine pauschale Blindheit wäre falsch.
 
-Algorithmus (stationäre ISO 532-1):
-  1. Bark-Filterbank: 24 kritische Bänder (Zwicker 1961, Bark-Skala)
-  2. Spezifische Lautheit N' pro Band (sone/Bark): aus Bandpegel → Phon → Sone
-  3. Gesamt-Lautheit N (sone): ∫ N'(z) dz über 24 Bänder
-  4. ΔN = N_out − N_in: Pipeline-Reaktion nach §4.1b-Tabelle
+Stationäre und zeitvariable Lautheit delegieren an ``zwicker_loudness``:
+MoSQITo/ISO 532-1, gemeinsamer 100-dB-SPL-Bezug für einen 0-dBFS-Sinus.
+Die historische 24-Bark-API mittelt die spezifische Lautheit aus dem
+0,1-Bark-Raster; sie berechnet keine zweite Lautheitsformel.
 
 Referenz-Veröffentlichungen:
   - Zwicker E. & Fastl H. (1999): "Psychoacoustics — Facts and Models", 2nd ed.
@@ -24,7 +22,7 @@ Referenz-Veröffentlichungen:
   - Chalupper J. & Fastl H. (2002): "Dynamic loudness model (DLM) based on
     Moore's loudness model" — for tonality correction reference
 
-Performance: ≤ 50 ms für 5-s-Fenster bei 48 000 Hz auf modernem Desktop-CPU.
+Die übrigen Maskierungs-/Komfortrausch-Helfer sind eigene Projektmodelle.
 
 Author: Aurik 10.0.0 Engineering
 Version: 1.0.0  (§4.1b RELEASE_MUST)
@@ -43,6 +41,16 @@ import numpy as np
 from scipy import signal as _sp_signal
 
 from backend.core.audio_layout import mono_mix as _mono_mix
+from backend.core.dsp.zwicker_loudness import (
+    DB_SPL_FULL_SCALE,
+    _stationary_loudness,
+)
+from backend.core.dsp.zwicker_loudness import (
+    _sone_to_phon as _canonical_sone_to_phon,
+)
+from backend.core.dsp.zwicker_loudness import (
+    compute_time_varying_loudness as _canonical_time_loudness,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -228,10 +236,11 @@ _REF_PHON: float = 40.0  # 1 sone = 40 Phon @ 1 kHz
 _EXP_HIGH: float = 0.1  # exponent for Lp ≥ 40: N = 2^(0.1 * (Lp - 40))
 _EXP_LOW: float = 2.642  # exponent for Lp < 40: N = (Lp/40)^2.642
 
-# Assumed SPL calibration: full-scale (0 dBFS) ≡ 90 dB SPL (typical studio level)
-# This is a conservative studio reference; Aurik does not perform absolute SPL
-# calibration, so this constant maps dBFS to an approximate dB SPL domain.
-_DBFS_TO_SPL_OFFSET: float = 90.0  # dBFS 0 → 90 dB SPL
+# Assumed SPL calibration: 0 dBFS ≡ 100 dB SPL — dieselbe Annahme wie zwicker_loudness.py,
+# cd_noise_profile.py und das Masking-Modell (§G6 (copilot-instructions.md): uneinheitliche
+# 90/94/100-dB-Annahmen waren unzulässig, D-K3-169 B4). Aurik kalibriert den Absolutpegel nicht;
+# Sone-/Phon-Ausgaben gelten relativ zur Vollaussteuerung unter dieser Annahme.
+_DBFS_TO_SPL_OFFSET: float = DB_SPL_FULL_SCALE
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -367,38 +376,30 @@ def compute_specific_loudness_zwicker(audio: np.ndarray, sr: int) -> float:
 def compute_specific_loudness_zwicker_detailed(
     audio: np.ndarray,
     sr: int,
-    analysis_window_s: float = 5.0,
+    analysis_window_s: float | None = None,
     center_window: bool = True,
 ) -> ZwickerLoudnessResult:
     """
-    Stationäre ISO 532-1 Zwicker-Lautheitsmessung für Aurik 10.0.0 §4.1b.
-
-    Algorithmus:
-      1. Stereo → Mono (Downmix)
-      2. 24-Band Bark-Butterworth-Filterbank (4. Ordnung, SOS)
-      3. RMS-Leistungspegel pro Band (dBFS → dB SPL via Kalibrieroffset)
-      4. ISO 226:2003 Frequenzkorrektur (Equal-Loudness-Gewichtung)
-      5. ATH-Gating (Bänder unterhalb Hörschwelle → L'=0)
-      6. Sone-Konversion: N'_b = f(L'_b) nach ISO 532-1
-      7. Gesamt-Lautheit: N = Σ N'_b × ΔBark (trapz-Integration)
+    Stationäre ISO-532-1-Lautheit über den gemeinsamen Messkern.
+    Der Standard misst das gesamte Signal; explizite Fenster sind nur Proben.
+    ``specific_loudness`` enthält 24 Bark-Mittelwerte, ``band_levels_db_spl``
+    bleibt None: die Norm-Erregung wird nicht als gemessener Bandpegel ausgegeben.
 
     Args:
         audio:             Float-Array, mono oder stereo (beliebige Konvention)
         sr:                Sample-Rate in Hz
-        analysis_window_s: Analysefenster-Länge in Sekunden (max. Mitte → STI)
+        analysis_window_s: Optionale Begrenzung auf eine ausdrücklich gewählte Probe.
         center_window:     True → zentriertes Fenster (stabiler für Pipeline-Vergleich)
 
     Returns:
         ZwickerLoudnessResult — enthält total_loudness_sone, specific_loudness, loudness_phon
 
-    Laufzeit: ≤ 50 ms für 5-s-Fenster bei 48 000 Hz.
-
     Raises:
-        Kein raise — alle Fehler werden als computation_valid=False mit Fallback-0 gemeldet.
+        Messfehler werden mit Warnung und computation_valid=False gemeldet.
     """
     try:
         return _compute_zwicker_internal(audio, sr, analysis_window_s, center_window)
-    except Exception as _e:
+    except (ImportError, ValueError, RuntimeError) as _e:
         logger.warning("berechnen_specific_loudness_zwicker Fehler (Ersatzpfad 0): %s", _e)
         return ZwickerLoudnessResult(
             total_loudness_sone=0.0,
@@ -411,26 +412,17 @@ def compute_specific_loudness_zwicker_detailed(
 def _compute_zwicker_internal(
     audio: np.ndarray,
     sr: int,
-    analysis_window_s: float,
+    analysis_window_s: float | None,
     center_window: bool,
 ) -> ZwickerLoudnessResult:
     """Interne Berechnung — wird von compute_specific_loudness_zwicker() gewrapped."""
 
-    # ── 1. Mono Downmix ──────────────────────────────────────────────
-    arr = np.asarray(audio, dtype=np.float64)
-    arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
-    if arr.ndim == 2:
-        # Handle both (N, 2) and (2, N) layouts
-        if arr.shape[0] == 2 and arr.shape[1] != 2:
-            arr = arr.mean(axis=0)
-        elif arr.shape[1] == 2:
-            arr = arr.mean(axis=1)
-        else:
-            arr = arr.mean(axis=0)
-    elif arr.ndim > 2:
-        arr = arr.flatten()
+    if sr <= 0:
+        raise ValueError("Zwicker-Lautheit braucht eine positive Abtastrate")
+    arr = _mono_mix(np.asarray(audio, dtype=np.float64))
 
     if arr.size == 0:
+        logger.warning("Zwicker-Lautheit: leeres Signal, Messung unbewiesen")
         return ZwickerLoudnessResult(
             total_loudness_sone=0.0,
             specific_loudness=np.zeros(N_BARK, dtype=np.float64),
@@ -458,75 +450,23 @@ def _compute_zwicker_internal(
         )
 
     # ── 2. Analysefenster auswählen ──────────────────────────────────
-    max_samples = int(analysis_window_s * sr)
-    if arr.size > max_samples:
-        if center_window:
-            start_idx = (arr.size - max_samples) // 2
+    if analysis_window_s is not None:
+        if not np.isfinite(analysis_window_s) or analysis_window_s < 0.1:
+            raise ValueError("Explizites Lautheitsfenster muss mindestens 100 ms umfassen")
+        max_samples = int(analysis_window_s * sr)
+        if arr.size > max_samples:
+            start_idx = (arr.size - max_samples) // 2 if center_window else 0
             arr = arr[start_idx : start_idx + max_samples]
-        else:
-            arr = arr[:max_samples]
 
-    # ── 3. Bark-Filterbank anwenden ──────────────────────────────────
-    filters = _build_bark_filterbank(sr)
-
-    band_levels_db_spl = np.zeros(N_BARK, dtype=np.float64)
-    specific_loudness = np.zeros(N_BARK, dtype=np.float64)
-
-    for b in range(N_BARK):
-        sos = filters[b]
-        if sos is None:
-            # Degenerate band — zero contribution
-            continue
-
-        try:
-            filtered = _sp_signal.sosfiltfilt(sos, arr)
-        except Exception:
-            logger.debug("Stiller optionaler Ausnahmefall ignoriert", exc_info=True)
-            continue
-
-        # RMS → dBFS
-        rms = float(np.sqrt(np.mean(filtered**2)))
-        if rms < 1e-12:
-            band_levels_db_spl[b] = -120.0  # Below computational floor
-            continue
-
-        db_fs = 20.0 * np.log10(rms)
-
-        # dBFS → dB SPL (studio calibration: 0 dBFS ≡ 90 dB SPL)
-        db_spl = db_fs + _DBFS_TO_SPL_OFFSET
-
-        # ISO 226:2003 Equal-Loudness-Correction (frequency weighting)
-        db_spl_corrected = db_spl - _ISO226_CORRECTION_DB[b]
-
-        band_levels_db_spl[b] = db_spl_corrected
-
-        # ── 4. ATH-Gating: Bänder unterhalb Hörschwelle → N'=0 ──────
-        ath_for_band = _ATH_SPL[b]
-        if db_spl_corrected <= ath_for_band:
-            # Sub-threshold: no loudness contribution (ISO 532-1 §6.2.4)
-            specific_loudness[b] = 0.0
-            continue
-
-        # Effective level above ATH (excitation level)
-        l_eff = db_spl_corrected - ath_for_band + 40.0  # map to phon above threshold
-
-        # ── 5. Sone-Konversion (ISO 532-1) ───────────────────────────
-        specific_loudness[b] = _spl_to_sone(l_eff)
-
-    # ── 6. Gesamt-Lautheit: Trapez-Integration über Bark-Bänder ──────
-    # ΔBark = 1.0 Bark pro Band (uniform), so N = Σ N'_b × 1 Bark
-    total_loudness_sone = float(np.sum(specific_loudness))
-    total_loudness_sone = max(0.0, total_loudness_sone)
-
-    # ── 7. Phon-Äquivalent ───────────────────────────────────────────
-    loudness_phon = _sone_to_phon(total_loudness_sone)
+    total_loudness_sone, specific = _stationary_loudness(arr, sr)
+    specific_loudness = specific.reshape(N_BARK, -1).mean(axis=1)
+    loudness_phon = _canonical_sone_to_phon(total_loudness_sone)
 
     return ZwickerLoudnessResult(
         total_loudness_sone=total_loudness_sone,
         specific_loudness=specific_loudness,
         loudness_phon=loudness_phon,
         n_bark_bands=N_BARK,
-        band_levels_db_spl=band_levels_db_spl,
         computation_valid=True,
     )
 
@@ -915,7 +855,7 @@ def synthesize_comfort_noise(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# §2.45a-IV Zeitvariante Loudness (von Bismarck 1974 / Moore 2014)
+# §2.45a-IV Zeitvariante Loudness (gemeinsamer ISO-532-1-Kern)
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -926,80 +866,8 @@ def compute_time_varying_loudness(
     window_ms: float = 200.0,
     hop_ms: float = 50.0,
 ) -> np.ndarray:
-    """Compute time-varying loudness envelope in sone (simplified model).
-
-    Based on Moore, Glasberg & Baer (1997) temporal integration model
-    with simplified attack/release time constants from von Bismarck (1974):
-      - Attack τ ≈ 20 ms (fast rise to perceived loudness)
-      - Release τ ≈ 100 ms (slow decay — masking persistence)
-
-    This provides a perceptually-weighted loudness envelope that captures
-    subjective loudness changes missed by LUFS and Zwicker stationäre Methode.
-
-    §2.45a-II: Used for envelope-aware gain compensation — gain adjustments
-    follow the perceived loudness contour, not the RMS contour.
-
-    Args:
-        audio: Mono or stereo float audio.
-        sr: Sample rate.
-        window_ms: Analysis window in ms (default 200 ms — temporal integration).
-        hop_ms: Hop between measurements in ms.
-
-    Returns:
-        np.ndarray shape (n_frames,) — instantaneous loudness in sone per frame.
-    """
-    try:
-        arr = np.asarray(audio, dtype=np.float64)
-        arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
-        if arr.ndim == 2:
-            arr = arr.mean(axis=0) if arr.shape[0] <= 2 else arr.mean(axis=1)
-
-        win_samples = max(64, int(window_ms * sr / 1000.0))
-        hop_samples = max(16, int(hop_ms * sr / 1000.0))
-        n_frames = max(1, (len(arr) - win_samples) // hop_samples + 1)
-
-        # Frame-level stationäre Loudness
-        raw_loudness = np.zeros(n_frames, dtype=np.float64)
-        for fi in range(n_frames):
-            s = fi * hop_samples
-            e = s + win_samples
-            if e > len(arr):
-                break
-            frame = arr[s:e]
-            # Fast RMS → approximate loudness via Stevens' power law:
-            # L = k * I^0.3 (sone approximation for broadband signals)
-            rms = float(np.sqrt(np.mean(frame**2) + 1e-12))
-            # Convert RMS to approximate SPL (dB), then to sone
-            rms_db = 20.0 * np.log10(max(rms, 1e-10))
-            # Map dBFS to approximate Phon (40 phon ≈ -20 dBFS for typical mastering)
-            approx_phon = max(0.0, rms_db + 60.0)  # rough mapping
-            # Zwicker sone formula: N = 2^((P-40)/10) for P >= 40 phon
-            if approx_phon >= 40.0:
-                raw_loudness[fi] = 2.0 ** ((approx_phon - 40.0) / 10.0)
-            elif approx_phon > 0.0:
-                raw_loudness[fi] = (approx_phon / 40.0) ** 2.7  # sub-threshold approximation
-            else:
-                raw_loudness[fi] = 0.0
-
-        # Apply temporal integration (attack/release smoothing)
-        # τ_attack ≈ 20 ms, τ_release ≈ 100 ms (von Bismarck 1974)
-        dt = hop_ms / 1000.0
-        alpha_attack = 1.0 - np.exp(-dt / 0.020)  # 20 ms attack
-        alpha_release = 1.0 - np.exp(-dt / 0.100)  # 100 ms release
-
-        smoothed = np.zeros_like(raw_loudness)
-        smoothed[0] = raw_loudness[0]
-        for fi in range(1, len(raw_loudness)):
-            if raw_loudness[fi] > smoothed[fi - 1]:
-                smoothed[fi] = smoothed[fi - 1] + alpha_attack * (raw_loudness[fi] - smoothed[fi - 1])
-            else:
-                smoothed[fi] = smoothed[fi - 1] + alpha_release * (raw_loudness[fi] - smoothed[fi - 1])
-
-        return np.asarray(np.nan_to_num(smoothed, nan=0.0, posinf=0.0, neginf=0.0))  # type: ignore[no-any-return]
-
-    except Exception as _e:
-        logger.debug("berechnen_time_varying_loudness error: %s", _e)
-        return np.asarray(np.zeros(1))  # type: ignore[no-any-return]
+    """ISO-532-1-Zeitlautheit; window_ms ist Mindestdauer, hop_ms das Ausgaberaster."""
+    return _canonical_time_loudness(audio, sr, window_ms=window_ms, hop_ms=hop_ms).loudness_sone_t
 
 
 def compute_loudness_envelope_delta(
@@ -1533,12 +1401,6 @@ _THRESHOLD_QUIET_DB: list[float] = [
     45.0,
 ]
 
-# ── Digital-to-SPL offset ──────────────────────────────────────────────
-# 0 dBFS ≈ 94 dB SPL (standard studio monitoring level assumption).
-# This is an approximation — the absolute value doesn't matter for
-# the ΔN comparison (input_sone vs output_sone), only relative accuracy.
-_DBFS_TO_SPL_OFFSET_ZWICKER: float = 94.0
-
 # ── ISO 532-1 Inter-Band Spreading Function slopes (Zwicker & Fastl 2007, Table 8.1) ──
 # Upward spread: masker at lower frequency raises threshold for higher frequencies
 #   Slope: 25 dB/Bark  (gentler — dominant masking effect for music)
@@ -1874,7 +1736,7 @@ def compute_specific_loudness_moore(audio: np.ndarray, sr: int) -> np.ndarray:
             # ATH-Schwelle: Energie, die der Hörschwelle entspricht
             fc = float(erb_centers_hz[b])
             ath_spl = _ath_at_freq_spl(fc)
-            ath_dbfs = ath_spl - 100.0
+            ath_dbfs = ath_spl - DB_SPL_FULL_SCALE
             ath_energy = 10.0 ** (ath_dbfs / 10.0)
 
             # Spezifische Lautheit (vereinfacht): N' = (E / E0) ** 0.2

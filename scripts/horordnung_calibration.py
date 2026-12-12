@@ -47,14 +47,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 def _noise(sr: int, dur_s: float, rms: float, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
     x = rng.standard_normal(int(sr * dur_s))
-    return (x / (np.sqrt(np.mean(x**2)) + 1e-12) * rms).astype(np.float64)
+    result: np.ndarray = (x / (np.sqrt(np.mean(x**2)) + 1e-12) * rms).astype(np.float64)
+    return result
 
 
 def _lowpass(x: np.ndarray, sr: int, cutoff_hz: float) -> np.ndarray:
     from scipy.signal import butter, sosfiltfilt
 
     sos = butter(4, cutoff_hz / (sr / 2), btype="low", output="sos")
-    return sosfiltfilt(sos, x).astype(np.float64)
+    result: np.ndarray = sosfiltfilt(sos, x).astype(np.float64)
+    return result
 
 
 def _click_at(audio: np.ndarray, sr: int, t: float, amp: float) -> np.ndarray:
@@ -287,8 +289,8 @@ def main() -> int:
         from backend.core.go_nogo_export_gate import evaluate as _cal_gn
 
         class _R:
-            metadata = {}
-            warnings = []
+            metadata: dict[str, object] = {}
+            warnings: list[str] = []
             quality_estimate = 0.8
 
         if _cal_gn(_R()).verdict != "GO":
@@ -317,6 +319,9 @@ def main() -> int:
         _n_l = float(_cal_dlm(_sine_l, sr).stl_sone)
         if not (_n_l > _n_q):
             failures.append(f"DLM-Pegelmonotonie verletzt (quiet={_n_q:.2f}, loud={_n_l:.2f})")
+        _n_ref = float(_cal_dlm(_sine_q * 0.1, sr).stl_sone)
+        if abs(_n_ref - 1.0) > 0.15 or _cal_dlm(np.zeros(sr), sr).stl_sone != 0.0:
+            failures.append(f"DLM-Absolutkalibrierung verletzt (40-dB-SPL-Referenz={_n_ref:.3f})")
         _dio = _cal_bin(np.stack([_sine_q, _sine_q], axis=1).astype(np.float32), sr)
         _unc = _cal_bin(
             np.stack(
@@ -544,32 +549,64 @@ def main() -> int:
     except Exception as exc:  # pragma: no cover
         failures.append(f"SII-Proxy nicht verfügbar: {exc}")
 
-    # 21) Cross-Ear/BMLD-Bonus in residual_audibility (Hörordnung §4, L3,
-    #     Spec-SOTA-Audit 2026-11-09): diotischer Rest (beide Ohren identisch)
-    #     ⇒ Bonus nahe 6 dB; inkohärenter Rest ⇒ deutlich weniger; Bonus ≤ 6.
+    # 21) Cross-Ear/BMLD-Freisetzung in residual_audibility (Hörordnung §4, L3; EC-Modell,
+    #     korrigiert 2026-12-12): N0S0 ⇒ 0 dB; NuS0 ⇒ ~2–3 dB; NπS0 ⇒ Cap 6 dB; nie Anhebung.
     try:
         from backend.core.dsp.audibility_targets import residual_audibility
 
         _rng21 = np.random.default_rng(7)
         _ctx21 = (_rng21.standard_normal(sr * 6) * 0.01).astype(np.float64)
+        _ctx21b = (np.random.default_rng(9).standard_normal(sr * 6) * 0.01).astype(np.float64)
         _res21 = np.zeros(sr * 6)
         _res21[sr * 3 : sr * 3 + 480] = 0.05 * _rng21.standard_normal(480)
         _dio21 = np.stack([_res21, _res21])
-        _rng21b = np.random.default_rng(8)
-        _ink21 = np.stack([_res21, np.zeros_like(_res21)])
-        _ink21[1, sr * 3 : sr * 3 + 480] = 0.05 * _rng21b.standard_normal(480)
-        _ctxst21 = np.stack([_ctx21, _ctx21])
-        _a21 = residual_audibility(_res21, _ctx21, sr, temporal_masking=False, stereo_pair=(_dio21, _ctxst21))
-        _b21 = residual_audibility(_res21, _ctx21, sr, temporal_masking=False, stereo_pair=(_ink21, _ctxst21))
-        _bo_a = float(_a21["binaural_boost_db"])
-        _bo_b = float(_b21["binaural_boost_db"])
-        if not (_bo_a > 5.0 and _bo_b < 2.0 and _bo_a <= 6.0):
-            failures.append(f"BMLD-Bonus: diotisch {_bo_a:.2f} (erwartet >5), inkoherent {_bo_b:.2f} (erwartet <2)")
+        _rel = {}
+        for _name, _ctxst in (
+            ("N0S0", np.stack([_ctx21, _ctx21])),
+            ("NuS0", np.stack([_ctx21, _ctx21b])),
+            ("NpiS0", np.stack([_ctx21, -_ctx21])),
+        ):
+            _rel[_name] = float(
+                residual_audibility(_res21, _ctx21, sr, temporal_masking=False, stereo_pair=(_dio21, _ctxst))[
+                    "binaural_release_db"
+                ]
+            )
+        _ok21 = _rel["N0S0"] == 0.0 and 1.5 < _rel["NuS0"] < 4.0 and _rel["NpiS0"] == 6.0
+        if not _ok21:
+            failures.append(f"BMLD-Freisetzung: {_rel} (erwartet N0S0=0, NuS0 1,5–4, NpiS0=6)")
         print(
-            f"21) BMLD-Bonus: diotisch={_bo_a:.2f} dB, inkoherent={_bo_b:.2f} dB  {'OK' if _bo_a > 5.0 and _bo_b < 2.0 and _bo_a <= 6.0 else 'FAIL'}"
+            f"21) BMLD-Freisetzung: N0S0={_rel['N0S0']:.2f} NuS0={_rel['NuS0']:.2f} NpiS0={_rel['NpiS0']:.2f} dB  {'OK' if _ok21 else 'FAIL'}"
         )
     except Exception as exc:  # pragma: no cover
-        failures.append(f"BMLD-Bonus nicht verfügbar: {exc}")
+        failures.append(f"BMLD-Freisetzung nicht verfügbar: {exc}")
+
+    try:
+        from backend.core.dsp.zwicker_loudness import compute_loudness_sone
+        from backend.core.dsp.zwicker_loudness import compute_sharpness_acum as iso_sharpness
+        from backend.core.dsp.zwicker_metrics import compute_roughness_asper
+
+        reference_time = np.arange(sr, dtype=np.float64) / sr
+        reference_tone = np.sin(2 * np.pi * 1000 * reference_time)
+        levels = [compute_loudness_sone(reference_tone * 10 ** ((level - 100) / 20), sr) for level in (40, 60, 80)]
+        sharpness = iso_sharpness(reference_tone * 0.001, sr)
+        modulated = reference_tone * (1 + np.sin(2 * np.pi * 70 * reference_time))
+        modulated *= 0.01 / np.sqrt(2 * np.mean(modulated**2))
+        asper = compute_roughness_asper(modulated, sr)
+        repeated_asper = compute_roughness_asper(np.tile(modulated, 2), sr)
+        reference_ok = (
+            np.allclose(levels, [1.0, 4.0, 16.0], rtol=0.15)
+            and abs(sharpness - 1.0) < 0.1
+            and abs(asper - 1.0) < 0.15
+            and abs(repeated_asper - asper) < 0.02 * asper
+        )
+        if not reference_ok:
+            failures.append(f"Physikalische Messkerne: sone={levels}, acum={sharpness}, asper={asper}/{repeated_asper}")
+        print(
+            f"22) Referenzkerne (0-dBFS-Sinus=100 dB SPL): sone={levels}, "
+            f"acum={sharpness:.4f}, asper={asper:.4f}/{repeated_asper:.4f}  {'OK' if reference_ok else 'FAIL'}"
+        )
+    except (ImportError, ValueError, RuntimeError) as exc:
+        failures.append(f"Physikalische Messkerne nicht verfügbar: {exc}")
 
     print()
     if failures:

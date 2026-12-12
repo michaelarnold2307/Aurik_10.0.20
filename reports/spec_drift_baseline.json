@@ -1,11 +1,11 @@
 {
-  ".github/copilot-instructions.md": "704d703f361c4f6ef5b583515fe41890c27162a957a7c43ca3e1f17b3001688f",
-  ".github/instructions/hoerordnung.instructions.md": "2ae3da3cfefd8f09d983bf4ea6812021a6a1858ced38c2b12aeea939ac5b8dec",
+  ".github/copilot-instructions.md": "4b3727cb7997e141f9fa6d1cb325387c64eb7f496874cbaa7d377e58ab05a2f1",
+  ".github/instructions/hoerordnung.instructions.md": "8129cff0cbd30638b432ada3039dd944a2dbf0642dff2bdcdc95ee57ff34f6d8",
   ".github/specs/01_musical_goals.md": "1c1a876b9d908cba293d9a9b4499171ffc422134317d4586d2bdd51e3a49b80c",
   ".github/specs/02_pipeline_architecture.md": "ac336bbce8558ac5b22dbdce7bbcf63e57313c2e2993c6378792934d0aa8b0c0",
-  ".github/specs/03_cognitive_modules.md": "c427219f359f5ab5a6c72b2903c3c264c774f44297f3182369270b9222d2c222",
-  ".github/specs/04_dsp_standards.md": "e345576566bc6030957078d798870e646652ca1310e5faa265d68059226654b2",
-  ".github/specs/05_material_system.md": "8069152229c01401c26bde6aebcc2740b50f99fbd96d00f295910145880828af",
+  ".github/specs/03_cognitive_modules.md": "57209c62de6dfd4d7f7c34d8f0e23d1ccabfd84ab8ad35d7f94e59a53b2773a2",
+  ".github/specs/04_dsp_standards.md": "e8df9bdd7ec7f3005b5fa113fcdb62a42a0c340d30616bdcbf095bfb42f15435",
+  ".github/specs/05_material_system.md": "d814317279ca4663c24882aa6434f7985b136417b3541b502e3a817338b5dd55",
   ".github/specs/06_phases_system.md": "39a83d806f8fe69187e4d0d3a30690f29008255156cf28b187fd40d475102bd0",
   ".github/specs/07_quality_and_tests.md": "8d02e5c95ae3c823893e232ce241cac70bb04b11597c1e148c32aa416c8e7d20",
   ".github/specs/08_architecture_and_distribution.md": "016bb109c9d9560c996dd01d5e810ef643a9589ddd569458ec07616bbc7771d4",
@@ -15,13 +15,13 @@
   "tests/normative/test_material_priority_phases_gate.py": "026496cf1f4aedc357125b22af79b897eb9f7d2a5a4a242fdf4ecc5b7e63d929",
   "tests/normative/test_weltklasse_kette.py": "c45dca6febe1ba84e80a5571834bbae25178a19b49a29f56010d3ab97f481524",
   "scripts/release_must_coverage_check.py": "d81acc70c2dae8351e7602d20cc8a06e94f8e0a3e60fb954a90b912972c5ae40",
-  "scripts/compliance_check.py": "9fe0b0b3c99cc6ff369c585f1091d9239adc5b3e10947f11387642c6d1e230e7",
+  "scripts/compliance_check.py": "efe57ada79418b2c60154383b5bd1c57a37e65a9600b516bbd36690e6ed77866",
   "scripts/check_musical_goals.py": "2a2665955188401c25d457cd5e1a40255c28d92b8a2f510ebf1a3e1689b3241b",
   ".github/ID_REGISTRY.md": "1570d62da1d7935333195514be275571ec8ce50f253d16bb6964b5bbbefb5e33",
-  ".github/FILE_REGISTRY.md": "c06d471d673d44fe26c485b9d65f456c5154af36e58f0ad7276ec21eb228b9d5",
+  ".github/FILE_REGISTRY.md": "d0bd84ca49681cf3e8a642f15b7850f22663e977cc3c2bdf2f3d79947615b64e",
   ".github/GEBOTE_INTEGRATION_MATRIX.md": "bfa4f6a0bf5364b4f4a40128a32d310f60bad83ab1217a89f8b4a70de8f91f11",
   ".github/specs/00_SPEC_INDEX.md": "c8c404f34ca556673b9718dfb567eb9c7d580763ee580b591957085e0fb5c534",
   "scripts/gen_integration_matrix.py": "629740944935b08e3079d70dde8c86ee193ca33ea8161ea5eef6809241bb5dd3",
   "docs/ID_COLLISION_MAP.md": "44b8be2c56e87cb768bc4d67b1fd76c39358f2d59752982f05839dd58390a136",
-  "AGENTS.md": "a7c2c86ad2dc7038c835bdde11ef07145e8564b7f1f144a7ebd76bf8cc47b6ec"
+  "AGENTS.md": "5586fd24e345b1e690f81261e73a62b68879ffc1882fc2481cbef1bc60bbb514"
 }

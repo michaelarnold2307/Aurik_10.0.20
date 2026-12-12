@@ -645,7 +645,7 @@ DEFAULT_BANDS: tuple = (250.0, 4000.0)  # Low-Crossover, High-Crossover
 MAX_GAIN_DB: float = 6.0  # Maximale Gain-Anpassung pro Band
 MIN_GAIN_DB: float = -6.0
 CROSSFADE_MS: float = 12.0  # Standard Cross-fade-Dauer
-LUFS_GATE_DB: float = -10.0  # ITU-R BS.1770-4 relativer Gate-Threshold
+LUFS_GATE_DB: float = -10.0  # ITU-R BS.1770-5 relativer Gate-Threshold
 ADAPTIVE_CONTEXT_MS: float = 50.0  # Kontext-Fenster für Envelope-Messung
 STEREO_DRIFT_THRESHOLD_DB: float = 0.3  # Max. L/R-Pegel-Drift
 MIN_PHASE_CORRELATION: float = 0.85  # Min. Inter-Channel-Korrelation
@@ -656,7 +656,7 @@ TRANSIENT_RATIO_THRESHOLD: float = 4.0  # Onset-Detektion (Energie-Verhältnis)
 
 | Säule | Methode | Norm | Zweck |
 | --- | --- | --- | --- |
-| **1. LUFS-Matching** | `measure_lufs()` | ITU-R BS.1770-4 | Lautheit statt RMS - menschliche Wahrnehmung |
+| **1. LUFS-Matching** | `measure_lufs()` | ITU-R BS.1770-5 | Lautheit statt RMS - menschliche Wahrnehmung |
 | **2. Multi-Band-Envelope** | `measure_band_envelope()` | 3 Bänder: <250 Hz / 250-4000 Hz / >4000 Hz | Jedes Band bekommt eigene Gain-Kurve |
 | **3. Transienten-Schutz** | `detect_transients()` | Energie-Ratio > 4:1 | Onsets/Attacken werden nie von Reparatur weichgebügelt |
 | **4. Stereo-Balance** | `measure_stereo_balance()` | L/R-Drift ≤ 0.3 dB | Panning bleibt exakt erhalten |
@@ -703,7 +703,7 @@ RepairDynamicsGuard
 | Stereo-Drift | \|Δ\| ≤ 0.3 dB | L/R-Balance vor/nach |
 | Phasen-Korrelation | r ≥ 0.85 | Pearson L/R |
 | Crest-Faktor-Änderung | ≤ 5 % | Peak/RMS vor/nach |
-| LUFS-Drift | ≤ 1.0 LU | ITU-R BS.1770-4 integrated |
+| LUFS-Drift | ≤ 1.0 LU | ITU-R BS.1770-5 integrated |
 | Transienten-Erhalt | ≤ 10 % Verlust | Onset-Detektion vor/nach |
 
 ### AD + AE Integration

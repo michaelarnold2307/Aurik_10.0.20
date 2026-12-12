@@ -136,7 +136,7 @@ Details immer in der normativen Kette (§1) nachlesen.
   erzwingt Abdeckung im PR).
 - **Determinismus (§G5 (copilot-instructions.md))**: gleicher Input + gleiche Version ⇒ bit-identischer
   Output. Seeds pro Session; kein `time.time()` in Entscheidungslogik.
-- **Dither (§V5 (copilot-instructions.md))**: bei bit_depth < 32 immer POW-r Type 3 (primär) oder TPDF
+- **Dither (§V5 (copilot-instructions.md))**: bei bit_depth < 32 immer noise-geformter TPDF-Dither (primär, Kern `powr_dither.py`) oder TPDF
   (Fallback); kein nacktes `astype(np.int16)`.
 - **Silent-Failure-Verbot (§V6 (copilot-instructions.md))**: jeder ML→DSP-Fallback mit
   `logger.warning()` + Begründung.

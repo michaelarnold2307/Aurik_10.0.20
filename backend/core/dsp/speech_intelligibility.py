@@ -91,6 +91,7 @@ _SII_SLOPE_DB = 30.0  # Audibility-Anstieg je Band (dB)
 
 # Panel-Vorbelegung: hörbarer SII-Verlust (0.05 ≈ SII-JND in der Literatur).
 SII_JND_VORBELEGUNG = 0.05
+_SII_SEGMENT_S = 2.0  # Abschnittslänge der Worst-Case-Messung (Entwurfswert, Panel offen)
 
 
 def _band_levels_db(audio: np.ndarray, sr: int) -> np.ndarray:
@@ -109,13 +110,14 @@ def _band_levels_db(audio: np.ndarray, sr: int) -> np.ndarray:
         return np.zeros(18, dtype=np.float64) - 120.0  # type: ignore[no-any-return]
     n_fft = 2048
     hop = n_fft // 2
-    seg = mono[: min(mono.size, sr * 60)]
+    seg = mono
     if seg.size < n_fft:
         seg = np.pad(seg, (0, n_fft - seg.size))
     # Zeitliche Mittelung statt EINEM 42-ms-Fenster: ein Lauf kann mit Stille
     # oder Fade beginnen — ein Einzelfenster wäre dann blind (SII 0 auf beiden
     # Seiten). Deterministisch: feste Hann-Fenster, festes Hop, gedeckelte
-    # Frame-Zahl mit gleichmäßigem Raster (§G5 (copilot-instructions.md)).
+    # Frame-Zahl mit gleichmäßigem Raster über das GANZE übergebene Signal
+    # (§G2/§G5 (copilot-instructions.md)); zuvor wurden nur die ersten 60 s gemessen.
     n_frames = 1 + (seg.size - n_fft) // hop
     max_frames = 512
     if n_frames > max_frames:
@@ -182,20 +184,52 @@ def eingang_brauchbar(audio: object, min_samples: int = 512) -> tuple[bool, str]
     return True, ""
 
 
+def _mono_1d(audio: np.ndarray) -> np.ndarray:
+    """Layout-sicherer Mono-Kollaps ((C, N) bei shape[0] ≤ 8, sonst (N, C))."""
+    mono = np.asarray(audio, dtype=np.float64)
+    if mono.ndim == 2 and mono.shape[0] <= 8:
+        mono = mono.mean(axis=0)
+    elif mono.ndim == 2:
+        mono = mono.mean(axis=-1)
+    return mono.ravel()  # type: ignore[no-any-return]
+
+
 def sii_delta(pre: np.ndarray, post: np.ndarray, sr: int) -> dict[str, float | bool | str]:
     """Delta-basierte Verständlichkeits-Schutzgröße (Hörordnung §3, L1).
 
     Nur eine VERSCHLECHTERUNG gegenüber dem Input ist ein Befund
     (Guard-Kalibrierungs-Grundsatz); Schwelle = Panel-Vorbelegung.
+
+    Gemessen wird der GANZE Titel in 2-s-Abschnitten; ``delta`` ist das
+    SCHLECHTESTE Abschnitts-Delta (ein lokaler Verständlichkeits-Verlust wird
+    nicht durch den Rest des Titels verdünnt), ``delta_gesamt`` das Delta über
+    das Gesamtsignal.
     """
     sii_pre = sii_index(pre, sr)
     sii_post = sii_index(post, sr)
-    delta = sii_post - sii_pre
+    delta_gesamt = sii_post - sii_pre
+    mono_pre, mono_post = _mono_1d(pre), _mono_1d(post)
+    n = min(mono_pre.size, mono_post.size)
+    seg = int(sr * _SII_SEGMENT_S)
+    worst = delta_gesamt
+    worst_start_s = 0.0
+    n_segments = 1
+    if n > seg:
+        starts = list(range(0, n - seg + 1, seg))
+        if starts[-1] + seg < n:
+            starts.append(n - seg)
+        n_segments = len(starts)
+        deltas = [sii_index(mono_post[s : s + seg], sr) - sii_index(mono_pre[s : s + seg], sr) for s in starts]
+        i_worst = int(np.argmin(deltas))
+        worst, worst_start_s = deltas[i_worst], starts[i_worst] / sr
     return {
         "sii_pre": round(sii_pre, 4),
         "sii_post": round(sii_post, 4),
-        "delta": round(delta, 4),
-        "verschlechterung": bool(delta < -SII_JND_VORBELEGUNG),
+        "delta": round(worst, 4),
+        "delta_gesamt": round(delta_gesamt, 4),
+        "schlechtester_abschnitt_s": round(worst_start_s, 2),
+        "n_abschnitte": n_segments,
+        "verschlechterung": bool(worst < -SII_JND_VORBELEGUNG),
         "schwelle": SII_JND_VORBELEGUNG,
         "panel_status": "vorbelegung_hoerpanel_offen",
     }

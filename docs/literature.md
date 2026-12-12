@@ -22,8 +22,10 @@
 
 | Referenz | Thema | Code-Referenz |
 |---|---|---|
-| **IEC 60386:1987** | Wow/Flutter-Messnorm (WOW < 0.5 Hz, FLUTTER 0.5–200 Hz) | `defect_scanner.py:29`, `phase_12_wow_flutter_fix.py` |
-| Janssen, Veldhuis & Vries (1986) IEEE TASLP 34:203 | Click-Detektion (autoregressives Modell) | `defect_scanner.py` |
+| [IEC 60386:1972](https://webstore.iec.ch/en/publication/2015), AMD1:1988 | Gewichtete Spitzenwertmessung an Geräten; die Aurik-Klassenbänder sind keine IEC-Messung an Musik | `defect_scanner.py`, Spec 05 |
+| [Sechaud et al. (2024), §IV-B](https://arxiv.org/html/2409.15283v1#S4.SS2) | Selbstüberwachtes Declipping auf GTZAN-Klassik; kein A-SPADE-Vergleich, kein Hörpanel | D-K3-174 |
+| [MagTapeDB (IEEE, 2025)](https://ieeexplore.ieee.org/document/11302824) | Historische Bandaufnahmen, isoliertes Rauschen und Stimmtonbeispiele; möglicher externer Prüfkorpus, keine gepaarte Clean-Referenz zugesichert | D-K3-174 |
+| [Janssen, Veldhuis & Vries (1986), IEEE Trans. ASSP 34(2):317–330](https://doi.org/10.1109/TASSP.1986.1164824) | AR-Interpolation an **bekannten** Fehlstellen, kein Click-Detektor | R-3; Vergleichsverfahren, nicht der Spline-Fill in `surgical_repair.py` |
 | Bailey, Casebeer & Fazekas (2019) AES 147th Conv. | Vinyl-Crackle-Klassifikation (Deep Learning) | `defect_scanner.py` |
 | Maher (2010) J. Audio Eng. Soc. 58:702 | Survey analoger Artefakt-Erkennung | `medium_detector.py` |
 | Dahimene et al. (2008) | Dropout-Detektion in Bandaufnahmen | `phase_24_dropout_repair.py` |
@@ -38,6 +40,7 @@
 | Referenz | Thema | Code-Referenz |
 |---|---|---|
 | Brandenburg & Bosi (1994) J. AES 42:381 | MP3/MPEG-1 Layer III Codec-Artefakte | `medium_detector.py` |
+| [Apollo (2024)](https://arxiv.org/abs/2409.08514) | Synthetische MP3-Degradation auf Musik; SI-SNR/SDR/ViSQOL gegenüber SR-GAN sind kein Hörbeleg für beliebige reale Trägerketten | Phase 0, D-K3-174 |
 | Pan (1995) J. AES 43:529 | AAC/MPEG-2 Codec-Charakteristika | `medium_detector.py` |
 | Herre & Johnston (1996) AES Conv. 101 | MP3/AAC Pre-Echo (Temporal Masking) | `defect_scanner.py` |
 | Müller & Ewert (2011) IEEE Signal Proc. Mag. 28:42 | MDCT-Codec-Fingerprinting | `medium_detector.py` |
@@ -66,9 +69,10 @@
 
 | Referenz | Thema | Code-Referenz |
 |---|---|---|
-| **IEC 60386:1987** | Wow/Flutter-Messung | `defect_scanner.py` |
+| [ISO 532-1:2017](https://www.iso.org/standard/63077.html) (2022 bestätigt) | Zwicker: stationäre und zeitvariable Lautheit, definierte Abhörbedingungen; keine absolute SPL-Kalibrierung durch dBFS allein | `zwicker_loudness.py` |
+| [ECMA-418-2, 4. Ausgabe (2025)](https://www.ecma-international.org/wp-content/uploads/ECMA-418-2_4th_edition_june_2025.pdf) | Sottek-Hörmodell für ITT-Geräusche; Tonhaltigkeit, Rauigkeit, Fluktuationsstärke und Lautheit. Vergleichsmodell, kein Musik-Freigabestandard | D-K3-174 |
 | **ISO 11172-3** | MPEG-1 Layer III (vereinfachtes Maskierungsmodell) | `defect_precision_enhancer.py` |
-| **ITU-R BS.1770-4** | LUFS-Lautheitsmessung | `phase_40_loudness_normalization.py` |
+| **ITU-R BS.1770-5** (11/2023; -4 superseded) | LUFS-Lautheitsmessung | `phase_40_loudness_normalization.py` |
 | **EBU R128** | Loudness-Normalisierung | `phase_40_loudness_normalization.py` |
 | **AES17-2015** | Dynamikbereich-Messung | `phase_26_dynamic_range_expansion.py` |
 | **IEC 61672-1** | Schallpegelmesser (SPL-Proxy) | `musical_goals_metrics.py` |

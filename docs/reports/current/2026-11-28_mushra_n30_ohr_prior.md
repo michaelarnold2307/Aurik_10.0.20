@@ -1,8 +1,13 @@
-# MUSHRA-Runde n≥30 — Hör-Instanz-Kalibrierung (persönlicher Ohr-Prior)
+# Blind-A/B-(2AFC-)Runde n=150 — Hör-Instanz-Kalibrierung (persönlicher Ohr-Prior)
+
+> **Terminologie (2026-12-12, D-K3-173 (c)):** Die Urteile sind Blind-A/B-Paarvergleiche (2AFC) ohne
+> Hidden Reference und Anker — formal **kein MUSHRA** (ITU-R BS.1534-3). Der Dateiname bleibt aus
+> Verweisgründen; das Ergebnis ist ein 2AFC-Befund eines Hörers, keine MUSHRA-Zwischenabnahme.
+
 
 **Datum:** 2026-11-28 · **Hör-Instanz:** blindes A/B (Seiten per Seed 42 verlost,
 10-s-Mittel-Ausschnitte, MUSDB18-HQ-Test-Mixes als Originale, Defekt-Varianten
-rausch/bandlimit/saettigung) · **n = 150 Urteile** (MUSHRA n≥30 weit übererfüllt)
+rausch/bandlimit/saettigung) · **n = 150 Urteile** (2AFC-Urteilszahl; die n≥30-Konvention des MUSHRA-Panels betrifft Hörer, nicht Urteile eines Hörers)
 
 **Belege:** `docs/reports/current/2026-11-28_ohr_urteile_mushra150.json`
 (Urteile, `aurik.ohr_urteile/1`), `models/ohr/ohr_prior.json`

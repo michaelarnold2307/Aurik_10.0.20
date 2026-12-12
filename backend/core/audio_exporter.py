@@ -438,7 +438,7 @@ class AudioExporter:
             )
 
         # ── §V5 (copilot-instructions.md) Truncation-ohne-Dither-Verbot ──
-        # "Bei bit_depth < 32 MUSS POW-r Type 3 Dither (primär) oder TPDF
+        # "Bei bit_depth < 32 MUSS noise-geformter TPDF-Dither (primär) oder TPDF
         # (Fallback) angewandt werden." Genau EIN Dither-Schritt, nach der
         # CD-Rauschprofil-Injektion (§IV), mit deterministischem Seed (§G5 (GEBOTE.md)).
         if bit_depth < 32 and not format_info["lossy"]:
@@ -450,14 +450,18 @@ class AudioExporter:
             except ImportError:
                 # §V6 (copilot-instructions.md): Fallback mit Begründung protokollieren (kein stilles Degradieren).
                 logger.warning(
-                    "§V6 (copilot-instructions.md) POW-r Type 3 nicht verfügbar — TPDF-Ersatzpfad für bit_depth=%d (Seed=%d)",
+                    "§V6 (copilot-instructions.md) noise-geformter Dither nicht verfügbar — TPDF-Ersatzpfad für bit_depth=%d (Seed=%d)",
                     bit_depth,
                     _dither_seed,
                 )
                 _rng = np.random.default_rng(_dither_seed)
                 noise = _rng.uniform(-0.5, 0.5, audio_export.shape) + _rng.uniform(-0.5, 0.5, audio_export.shape)
-                dither_amp = 1.0 / (2 ** (bit_depth - 1))
-                audio_export = (audio_export + (noise * dither_amp)).astype(np.float32)
+                _full = float(2 ** (bit_depth - 1))
+                # Rundung auf das libsndfile-Raster (floor(x·2^(bit−1))) — sonst −0,5 LSB Gleichanteil
+                audio_export = (
+                    np.rint(np.clip(np.asarray(audio_export, dtype=np.float64) * _full + noise, -_full, _full - 1.0))
+                    / _full
+                ).astype(np.float64 if bit_depth > 16 else np.float32)
             except Exception as _dith_exc:
                 logger.warning(
                     "§V6 (copilot-instructions.md) Dither übersprungen (bit_depth=%d, %s) — ungeditherte Quantisierung möglich",

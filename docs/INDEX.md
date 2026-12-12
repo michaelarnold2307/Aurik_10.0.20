@@ -1,6 +1,6 @@
 # Aurik 10 — Dokumentationsindex
 
-Offizielle Dokumentation für Aurik 10 (Version 10.1.0, Stand 2026-09-06).
+Dokumentation für Aurik 10. Der aktuelle Versionsstand steht im [Changelog](../CHANGELOG.md).
 
 ## Normativer Vorrang
 
@@ -16,11 +16,9 @@ normative Kette aus `AGENTS.md` §1 — in dieser Reihenfolge maßgeblich:
 
 ## Kernfakten
 
-- Phasen: 69 Phasen-Dateien (Phase 01–66, Glue Stage, Interface)
+- Phasen: [Produktionsmodule](../backend/core/phases/) und [Phasen-Spec](../.github/specs/06_phases_system.md)
 - Musical Goals: 15 (Spec 01)
-- DetectionTypes: 62
-- Kausal-Ursachen: 62
-- Tests: ~18.400
+- DefectTypes: 65; [Abdeckungsprüfung](../scripts/defect_coverage_check.py) für Harness und Phasen-Zuordnung (kein Reparatur- oder Hörnachweis)
 
 ## Release-Must-Leitplanken
 
@@ -47,9 +45,9 @@ normative Kette aus `AGENTS.md` §1 — in dieser Reihenfolge maßgeblich:
 - [Pipeline-Analyse](architecture/PIPELINE_FLOW_ANALYSIS.md)
 - [CI/CD](CI_CD.md)
 - [Testing Guide (inkl. Gate-Runbook)](development/TESTING.md)
-- [Worldclass Change Acceptance Protocol](archive/WORLDCLASS_CHANGE_ACCEPTANCE_PROTOCOL.md)
+- [GO/NO-GO-Entscheidungsprotokoll](guides/GO_NO_GO_DECISION_PROTOCOL.md)
 - [Spec-Evidenzberichte](reports/spec_evidence/README.md)
-- [Historisches Archiv](archive/README.md) — UAT-Reports, Playbooks, alte Roadmaps
+- [Mess- und Auditberichte](reports/current/)
 
 ## Kanonischer Vertragsfluss (Kurz)
 

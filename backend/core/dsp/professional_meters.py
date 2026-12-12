@@ -2,7 +2,7 @@
 PROFESSIONAL AUDIO METERING
 ============================
 
-ITU-R BS.1770-4 compliant LUFS metering, True Peak detection,
+ITU-R BS.1770-5 compliant LUFS metering, True Peak detection,
 Phase Correlation, and Spectrum Analysis for professional audio workflows.
 """
 

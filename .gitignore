@@ -180,6 +180,10 @@ ausnahmen_results.txt
 reports/*
 # Commit-basierte Drift-Baseline (spec_drift_check.py) — muss für Prettier sichtbar bleiben
 !reports/spec_drift_baseline.json
+# Ratchet-Baselines (tests/normative/test_notfall_marker_ratchet.py, test_beleg_build_ratchet.py, test_perzeptive_schranke_norm.py) — müssen im sauberen Checkout vorhanden sein
+!reports/notfall_inventar_baseline.json
+!reports/beleg_build_baseline.json
+!reports/doc_links_baseline.json
 !docs/reports/
 !docs/reports/spec_evidence/
 !docs/reports/spec_evidence/*.md

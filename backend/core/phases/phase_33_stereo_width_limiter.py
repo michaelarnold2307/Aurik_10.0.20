@@ -80,6 +80,7 @@ from scipy import signal
 
 from backend.core.audio_utils import stereo_channel_view, stereo_like
 from backend.core.defect_scanner import MaterialType
+from backend.core.dsp.energie_erhalt import energie_erhalt_makeup
 from backend.core.phase_strength_contract import resolve_phase_strength_contract
 
 from .phase_interface import PhaseCategory, PhaseInterface, PhaseMetadata, PhaseResult
@@ -344,6 +345,11 @@ class StereoWidthLimiterPhaseV2(PhaseInterface):
         # Step 7: M/S encode
         audio_limited = self._ms_encode(mid_final, side_limited, audio)
 
+        # Energie-Erhalt-Invariante (Klasse A, Taxonomie 2026-12-08): der Breiten-Limiter
+        # verändert das Side/Mid-Verhältnis, nicht die Gesamtenergie — gemeinsamer Makeup-Gain
+        # (beide Kanäle identisch) + Peak-Guard in energie_erhalt_makeup.
+        audio_limited, _energie_makeup_db33 = energie_erhalt_makeup(audio, audio_limited)
+
         if 0.0 < _effective_strength < 1.0:
             audio_limited = audio + _effective_strength * (audio_limited - audio)
 
@@ -373,6 +379,7 @@ class StereoWidthLimiterPhaseV2(PhaseInterface):
             metadata={
                 "material": material.name,
                 "width_limiting_applied": True,
+                "energie_erhalt_makeup_db": round(float(_energie_makeup_db33), 4),
                 "algorithm": "psychoacoustic_multiband_limiting_v2",
                 "binaural_masking_advantage": _bml_33,
                 "binaural_masking_release_tolerance_factor": round(_bmld_factor_33, 4),

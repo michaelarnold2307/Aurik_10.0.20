@@ -13,6 +13,7 @@ starlette==0.50.0
 # --- Wissenschaftliche Bibliotheken (für CI-Tests: benchmarks, normative) ---
 numpy==1.26.4
 scipy>=1.12.0
+mosqito==1.2.1
 soundfile>=0.12.1
 librosa==0.11.0
 resampy==0.4.3

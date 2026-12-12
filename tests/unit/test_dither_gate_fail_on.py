@@ -1,8 +1,8 @@
-"""Vertragstests D-K3-134b — fail-closed-Durchsetzungs-Gate (--fail-on).
+"""Vertragstests D-K3-134b/D-K3-171 — fail-closed-Durchsetzungs-Gate (--fail-on).
 
-Pinnt: N4-Schwellen-Erzwingung (Gain >= 0,9; A-/ATH-gewichtet <= TPDF) am
-N4-Kern, Exit 3 bei Verletzung/fehlendem Kern, Exit 2 bei 24-bit
-(§III.8-Zusage als NICHT erfüllt gebucht — kein Durchsetzungs-Gate).
+Pinnt: Erzwingung der Dither-Schwellen (Kleinsignal-Gain >= 0,9; ATH-gewichtet >= 6 dB unter TPDF)
+am Produktionskern des Exports (TPDF + Error-Feedback-Noise-Shaping), Exit 3 bei Verletzung oder
+fehlendem Kern; 16 und 24 bit werden gleich erzwungen.
 """
 
 from __future__ import annotations
@@ -10,51 +10,51 @@ from __future__ import annotations
 import scripts.dither_abnahme_messung as dam
 
 
-def _n4_row(gain: float = 1.0, a_db: float = -0.2, ath_db: float = -1.1) -> dict:
+def _row(gain: float = 1.0, ath_db: float = -13.1) -> dict:
     return {
-        "error_rms_dbfs": -95.1,
-        "error_a_weighted_vs_tpdf_db": a_db,
+        "error_rms_dbfs": -88.9,
+        "error_a_weighted_vs_tpdf_db": 2.0,
         "error_ath_weighted_vs_tpdf_db": ath_db,
         "small_signal_gain": gain,
     }
 
 
-def _result(n4: dict | None) -> dict:
+def _result(prod: dict | None, bit_depth: int = 16) -> dict:
     kern = {}
-    if n4 is not None:
-        kern["N4-Kern: powr_dither.apply_powr_dither_feedback (research)"] = n4
-    kern["TPDF (Referenz)"] = _n4_row()
-    return {"bit_depth": 16, "sample_rate": 48000, "seconds": 1.0, "kernels": kern}
+    if prod is not None:
+        kern[dam.PRODUCTION_KERNEL] = prod
+    kern["TPDF (Referenz)"] = _row(ath_db=0.0)
+    return {"bit_depth": bit_depth, "sample_rate": 48000, "seconds": 1.0, "kernels": kern}
 
 
 def test_fail_on_besteht_bei_gutem_kern(monkeypatch, capsys) -> None:
-    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_n4_row()))
-    rc = dam.main(["--fail-on", "--json"])
-    assert rc == 0
-    assert "N4-GATE BESTANDEN" in capsys.readouterr().err
+    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_row()))
+    assert dam.main(["--fail-on", "--json"]) == 0
+    assert "DITHER-GATE BESTANDEN" in capsys.readouterr().err
 
 
 def test_fail_on_verletzt_gain(monkeypatch, capsys) -> None:
-    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_n4_row(gain=0.57)))
-    rc = dam.main(["--fail-on"])
-    assert rc == 3
-    assert "N4-GATE NICHT BESTANDEN" in capsys.readouterr().err
+    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_row(gain=0.57)))
+    assert dam.main(["--fail-on"]) == 3
+    assert "DITHER-GATE NICHT BESTANDEN" in capsys.readouterr().err
 
 
 def test_fail_on_verletzt_ath(monkeypatch, capsys) -> None:
-    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_n4_row(ath_db=0.4)))
-    rc = dam.main(["--fail-on"])
-    assert rc == 3
+    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_row(ath_db=-2.0)))
+    assert dam.main(["--fail-on"]) == 3
 
 
-def test_fail_on_24bit_kein_gate(monkeypatch, capsys) -> None:
-    rc = dam.main(["--fail-on", "--bit-depth", "24"])
-    assert rc == 2
-    assert "kein Durchsetzungs-Gate" in capsys.readouterr().err
+def test_fail_on_24bit_wird_erzwungen(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(dam, "measure", lambda **kw: _result(_row(ath_db=-1.0), bit_depth=24))
+    assert dam.main(["--fail-on", "--bit-depth", "24"]) == 3
 
 
 def test_fail_on_kern_fehlt(monkeypatch, capsys) -> None:
     monkeypatch.setattr(dam, "measure", lambda **kw: _result(None))
-    rc = dam.main(["--fail-on"])
-    assert rc == 3
-    assert "N4-Kern fehlt" in capsys.readouterr().err
+    assert dam.main(["--fail-on"]) == 3
+    assert "Produktionskern fehlt" in capsys.readouterr().err
+
+
+def test_fail_on_echter_produktionskern_besteht_16_und_24_bit() -> None:
+    for bit_depth in (16, 24):
+        assert dam.main(["--fail-on", "--seconds", "4", "--bit-depth", str(bit_depth)]) == 0

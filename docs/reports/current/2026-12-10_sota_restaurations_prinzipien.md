@@ -8,6 +8,12 @@ heute in der optimalen Kombination — und umsetzen.
 
 ## 1. Ausgangsbefund (Hör-Instanz, Sitzung 6a312f03eb48, 2026-12-10)
 
+**Einordnung nach dem Re-Audit:** Dies ist die historische Synthese. Das folgende
+24:7 mischt 16 echte Paare und 15 Rezept-Kontraste, nicht 31 unabhängige
+Restaurationsvergleiche. Der damalige Vorschlag einer generativen Pflicht ab
+8 ms in §§4–6 ist durch [R-3](../../../.github/copilot-instructions.md) ersetzt.
+Gründe und Gegenprobe: [Re-Audit](../spec_evidence/2026-12-12_sota_literatur_audit.md).
+
 Balancierte Preference-Paare (45× Schaden vs. restauriert, Seiten balanciert,
 Anker 8/8 gültig): **24× Schaden, 7× Restaurierung** (p=0,003, signifikant
 Richtung Bestand; Beleg `output_audio/hoersitzung/sitzung_pref/ergebnis/

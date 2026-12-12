@@ -60,6 +60,58 @@ def test_short_audio_skipped_gracefully() -> None:
     assert res.details.get("skipped") is not None
 
 
+def test_failed_measurement_cannot_pass_gate(monkeypatch, caplog) -> None:
+    from backend.core.dsp import zwicker_metrics
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("Referenzmessung nicht verfügbar")
+
+    monkeypatch.setattr(zwicker_metrics, "compute_roughness_asper", unavailable)
+    result = check_inviting_gate(_sine(dur_s=0.5), 48000)
+    assert result.passed is False
+    assert result.details["measurement_errors"]
+    assert "Referenzmessung nicht verfügbar" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "backend.core.dsp.zwicker_metrics.compute_roughness_asper",
+        "backend.core.dsp.zwicker_metrics.compute_fluctuation_strength_vacil",
+        "backend.core.dsp.zwicker_loudness.compute_loudness_phon",
+        "backend.core.inviting_sound_gate.compute_sharpness_acum",
+    ],
+)
+def test_nonfinite_measurement_cannot_pass_gate(target, monkeypatch, caplog) -> None:
+    monkeypatch.setattr(target, lambda *args: float("nan"))
+    result = check_inviting_gate(_sine(dur_s=0.5), 48000)
+    assert result.passed is False
+    assert result.details["measurement_complete"] is False
+    assert result.details["measurement_errors"]
+    assert "unbewiesen" in caplog.text
+
+
+def test_fluctuation_kernel_failure_is_not_reported_as_zero(monkeypatch, caplog) -> None:
+    from backend.core.dsp import zwicker_metrics
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("Welch-Messung nicht verfügbar")
+
+    monkeypatch.setattr(zwicker_metrics._sp_signal, "welch", unavailable)
+    result = check_inviting_gate(_sine(dur_s=0.5), 48000)
+    assert result.passed is False
+    assert any("fluctuation" in error for error in result.details["measurement_errors"])
+    assert "Welch-Messung nicht verfügbar" in caplog.text
+
+
+def test_short_reference_cannot_silently_disable_delta_gates(caplog) -> None:
+    result = check_inviting_gate(_sine(dur_s=0.5), 48000, reference_audio=np.zeros(100))
+    assert result.passed is False
+    assert result.details["measurement_complete"] is False
+    assert result.details["measurement_errors"]
+    assert "Referenz" in caplog.text
+
+
 def test_singleton_and_defaults() -> None:
     gate = get_inviting_gate()
     assert gate is get_inviting_gate()
@@ -132,3 +184,44 @@ def test_loudness_jump_delta_basiert() -> None:
     # Ohne Referenz: rein diagnostisch.
     res_noref = check_inviting_gate(stepped, sr, fatigue_index=0.0)
     assert res_noref.loudness_jump_regression is False
+
+
+def test_langer_titel_identitaet_ohne_phantom_regression() -> None:
+    """Referenz und Ausgang werden über dieselbe Strecke gemessen (Referenz-Disziplin).
+
+    Zuvor: Referenz-Sprünge nur auf dem 60-s-Zentrum, Ausgang auf dem ganzen
+    Titel ⇒ Identität erzeugte einen Phantom-Sprung.
+    """
+    sr = 48000
+    rng = np.random.default_rng(5)
+    # Lautheitsstufe in den ersten 5 s — außerhalb des früheren 60-s-Zentrums.
+    quiet = (rng.standard_normal(sr * 3) * 0.01).astype(np.float32)
+    loud = (rng.standard_normal(sr * 67) * 0.04).astype(np.float32)
+    song = np.concatenate([quiet, loud])
+    res = check_inviting_gate(song, sr, fatigue_index=0.0, reference_audio=song)
+    assert res.loudness_jump_regression is False
+    assert res.loudness_jump_max == pytest.approx(res.loudness_jump_max_input, abs=1e-6)
+
+
+def test_pumpen_am_titelende_wird_erkannt() -> None:
+    """4-Hz-Pumpen in den letzten 5 s eines 70-s-Titels liegt außerhalb des 60-s-Zentrums."""
+    sr = 16000
+    rng = np.random.default_rng(11)
+    clean = (rng.standard_normal(sr * 70) * 0.05).astype(np.float32)
+    pumped = clean.copy()
+    t = np.arange(sr * 5) / sr
+    pumped[-sr * 5 :] *= (1.0 + 0.8 * np.sin(2 * np.pi * 4.0 * t)).astype(np.float32)
+    res = check_inviting_gate(pumped, sr, fatigue_index=0.0, reference_audio=clean)
+    assert res.fluctuation_regression is True
+
+
+def test_sharpness_unabhaengig_vom_fensterstart() -> None:
+    """Ein 9-kHz-Anteil nach den ersten 4096 Samples muss die Schärfe anheben."""
+    sr = 48000
+    t = np.arange(sr * 3) / sr
+    base = 0.2 * np.sin(2 * np.pi * 200 * t)
+    late = base.copy()
+    late[sr:] += 0.2 * np.sin(2 * np.pi * 9000 * t[sr:])
+    assert (
+        compute_sharpness_acum(late.astype(np.float32), sr) > compute_sharpness_acum(base.astype(np.float32), sr) + 0.5
+    )

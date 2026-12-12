@@ -12,6 +12,8 @@ import pytest
 from backend.core.dsp.psychoacoustic_frame import (
     PsychoacousticFrame,
     build_psychoacoustic_frame,
+    roughness_asper,
+    sharpness_acum,
 )
 
 
@@ -68,6 +70,60 @@ def test_sharpness_and_loudness_bounded() -> None:
     assert sharp and loud
     assert all(0.0 <= v <= 5.0 for v in sharp)
     assert all(0.0 <= v <= 1.0 for v in loud)
+
+
+def test_sharpness_measures_tail_and_matches_inviting_gate() -> None:
+    from backend.core.inviting_sound_gate import compute_sharpness_acum
+
+    sr = 48000
+    t = np.arange(2 * sr) / sr
+    original = 0.01 * np.sin(2 * np.pi * 1000 * t)
+    candidate = original.copy()
+    candidate[sr // 2 :] = 0.01 * np.sin(2 * np.pi * 8000 * t[sr // 2 :])
+    assert sharpness_acum(candidate, sr) > sharpness_acum(original, sr) + 0.3
+    assert sharpness_acum(candidate, sr) == compute_sharpness_acum(candidate, sr)
+    for stereo in (np.stack([candidate, candidate]), np.column_stack([candidate, candidate])):
+        assert sharpness_acum(stereo, sr) == pytest.approx(sharpness_acum(candidate, sr), abs=1e-12)
+
+
+def test_roughness_reference_and_duration_invariance() -> None:
+    sr = 48000
+    t = np.arange(sr) / sr
+    signal = (1 + np.sin(2 * np.pi * 70 * t)) * np.sin(2 * np.pi * 1000 * t)
+    # 60 dB SPL bei 0 dBFS-Sinus = 100 dB SPL.
+    signal *= (0.01 / np.sqrt(2)) / np.sqrt(np.mean(signal**2))
+    one_second = roughness_asper(signal, sr)
+    assert one_second == pytest.approx(1.0, rel=0.15)
+    assert roughness_asper(np.tile(signal, 4), sr) == pytest.approx(one_second, rel=0.02)
+
+
+def test_roughness_canonical_consumers_agree() -> None:
+    from backend.core.dsp.zwicker_metrics import compute_roughness_asper
+
+    sr = 48000
+    t = np.arange(sr) / sr
+    signal = 0.01 * (1 + 0.5 * np.sin(2 * np.pi * 70 * t)) * np.sin(2 * np.pi * 1000 * t)
+    expected = compute_roughness_asper(signal, sr)
+    assert roughness_asper(signal, sr) == expected
+    for stereo in (np.stack([signal, signal]), np.column_stack([signal, signal])):
+        assert roughness_asper(stereo, sr) == pytest.approx(expected, abs=1e-12)
+
+
+def test_legacy_and_hpe_measurements_use_the_same_physical_units() -> None:
+    from backend.core import human_pleasantness_estimator as hpe
+    from backend.core.dsp import psychoacoustics, roughness_model, zwicker_loudness
+
+    sr = 48000
+    t = np.arange(sr) / sr
+    tone = 0.001 * np.sin(2 * np.pi * 1000 * t)
+    expected = zwicker_loudness.compute_zwicker_loudness(tone, sr).loudness_sone
+    assert psychoacoustics.compute_specific_loudness_zwicker(tone, sr) == expected
+    assert hpe._estimate_loudness_sone(tone, sr) == expected
+    assert hpe._compute_zwicker_sharpness(tone, sr) == sharpness_acum(tone, sr)
+    am = 10 * tone * (1 + np.sin(2 * np.pi * 70 * t))
+    expected_roughness = roughness_asper(am, sr)
+    assert hpe._compute_roughness(am, sr) == expected_roughness
+    assert roughness_model.compute_roughness_asper(am, sr) == expected_roughness
 
 
 def test_window_count_matches_hop_semantics() -> None:

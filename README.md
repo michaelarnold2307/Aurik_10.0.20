@@ -1,11 +1,11 @@
 # 🎵 Aurik 10 — Intelligentes Musik-Restaurierungs- und Rekonstruktionssystem
 
-**Version:** 10.14.1 | **Status:** ✅ Weltspitze-Execution | **Stand:** v10.2.0 — Temporal-Consistency-Guard pro Phase, Phrase-Struktur-Snap, MG-ERB-Masking, Print-Through-Verdrahtung
+**Version:** 10.15.0 | **Stand:** 2026-12-11 — SOTA-Audit und psychoakustische Messverträge nachgezogen
 
 > Normativer Ist-Stand: `.github/specs/`, `.github/copilot-instructions.md`, `CHANGELOG.md`, `denker/README.md`.
 
 ![Tests](https://img.shields.io/badge/tests-19.040%2B%20gr%C3%BCn%20%2F%2019.700%2B%20gesammelt-brightgreen)
-![DefectTypes](https://img.shields.io/badge/Defekttypen-62%2F62%20erkannt%20%26%20gemappt-brightgreen)
+![DefectTypes](https://img.shields.io/badge/Defekttypen-65%2F65%20Harness%20und%20Mapping-blue)
 ![Materials](https://img.shields.io/badge/Materialien-16%20Typen-blue)
 ![Genres](https://img.shields.io/badge/Genres-19%20Profile-blue)
 ![Denker](https://img.shields.io/badge/Denker-Intelligenz-Material%20%2B%20Vocal%20adaptiv-orange)

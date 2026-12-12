@@ -618,7 +618,7 @@ def check_hoerordnung_export_patterns(filepath: str, source: str) -> list[str]:
                 issues.append(
                     f"{filepath}:{i}: H01 nacktes astype(np.int16) ohne Dither "
                     f"(→ Quantisierungsrauschen, §V5 (copilot-instructions.md)). "
-                    f"FIX: POW-r Type 3 / TPDF vor Int16-Export"
+                    f"FIX: noise-geformter TPDF-Dither vor Int16-Export"
                 )
 
         # H02: griffinlim() als Endschritt — VERBOTEN V05 (PGHI/Vocos-Pflicht)

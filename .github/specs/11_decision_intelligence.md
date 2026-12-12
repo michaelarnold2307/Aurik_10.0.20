@@ -79,7 +79,7 @@ Physical-Detektion schlägt statistischen Prior. Era-Information bleibt als Prec
 
 ## §INV-6 [RELEASE_MUST]: Qualitätsmetriken mit Hörbarkeits-Gate
 
-- **GrooveMetric Onset-Guard:** DTW=0 ∧ onset≥90% → Score≥0.85
+- **GrooveMetric Onset-Guard:** DTW-Score < 0.05 ∧ Onset-Erhalt ≥ 95 % (≥ 65 % bei Kettentiefe ≥ 4) ∧ dichte-adaptives DTW-RMS-Limit → Score 0.60–0.75 (kein ≥ 0.85; Details Spec 13 §13.5.3)
 - **PQS-MOS < 2.5:** → `quality_gate_rollback` an ExzellenzDenker
 - **MUSHRA = Similarity** zum degradierten Original — kein absolutes Qualitätsmaß
 

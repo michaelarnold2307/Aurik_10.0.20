@@ -309,6 +309,26 @@ RULES: list[Rule] = [
         ],
         severity="warning",
     ),
+    # R23 — Live-RAM-/Swap-Lesestellen im Verarbeitungspfad (§G5 (copilot-instructions.md), D-K3-152, N6)
+    Rule(
+        id="R23",
+        description=(
+            "Live-RAM-/Swap-Lesestelle im Verarbeitungspfad braucht den Marker `# NOTFALL: <Grund>` im "
+            "±3-Zeilen-Fenster (§G5 (copilot-instructions.md): Last-Unabhängigkeit — Phasen-Teilnahme und "
+            "Speicher-Entscheidungen hängen nur von Maschinen-Konstanten + Input ab; Live-Notbremsen sind "
+            "Überlebensbereich)"
+        ),
+        # Nur Dokumentation — der Scan prüft das Marker-Fenster (_scan_r23_live_ram).
+        pattern=re.compile(r"\b(?:swap_memory\s*\(|virtual_memory\s*\(\s*\)(?!\s*\.total)|MemAvailable)"),
+        allow_in=[
+            "tests/",
+            "scripts/",
+            "plugins/_vendor_muq/",
+            # D-K3-136: Ressourcen-Monitor ist Nicht-Verarbeitungs-Stelle (liefert Telemetrie, entscheidet keine Phase)
+            "backend/core/adaptive_resource_manager.py",
+        ],
+        severity="warning",
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -562,6 +582,34 @@ def _scan_r20_global_rng(content: str, path_str: str, rule: Rule) -> list[Violat
     return violations
 
 
+_R23_NOTFALL_MARKER = "# NOTFALL:"
+_R23_FENSTER = 3
+
+
+def _scan_r23_live_ram(content: str, path_str: str, rule: Rule) -> list[Violation]:
+    """R23: Live-RAM-/Swap-Lesestellen ohne `# NOTFALL: <Grund>` im ±3-Zeilen-Fenster (Report, Ratchet-Test erzwingt)."""
+    lines = content.splitlines()
+    string_lines = _get_string_literal_lines(content)
+    violations: list[Violation] = []
+    for lineno, line in enumerate(lines, start=1):
+        if not rule.pattern.search(line) or lineno in string_lines or line.lstrip().startswith("#"):
+            continue
+        lo, hi = max(0, lineno - 1 - _R23_FENSTER), min(len(lines), lineno + _R23_FENSTER)
+        if any(_R23_NOTFALL_MARKER in nachbar for nachbar in lines[lo:hi]):
+            continue
+        violations.append(
+            Violation(
+                rule_id=rule.id,
+                severity=rule.severity,
+                file=path_str,
+                line=lineno,
+                text=line.rstrip(),
+                description=rule.description,
+            )
+        )
+    return violations
+
+
 def scan_file(path: Path, rules: list[Rule], check_fstrings: bool = True) -> list[Violation]:
     """Scannt eine einzelne Python-Datei auf VERBOTEN-Regelverstöße und gibt alle Violations zurück."""
     violations: list[Violation] = []
@@ -596,6 +644,10 @@ def scan_file(path: Path, rules: list[Rule], check_fstrings: bool = True) -> lis
 
         if rule.id == "R21":
             violations.extend(_scan_r21_torch_rng(content, path_str, rule))
+            continue
+
+        if rule.id == "R23":
+            violations.extend(_scan_r23_live_ram(content, path_str, rule))
             continue
 
         for lineno, line in enumerate(lines, start=1):

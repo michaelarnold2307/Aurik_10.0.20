@@ -9,6 +9,11 @@ Misst das, was der M9-Pfad nicht konnte: defekt-spezifische Wirkung + Never-wors
   Zwei-Metrik-Messung zu — der zertifizierte musik_mos-Teacher misst den
   Wohlklang-Delta des Kopf-Ausgangs gegen den Schaden-Input als
   Report-only-Zeuge; das Gate-Urteil bleibt defektlast + Never-worsen.
+- Perzeptive Schranke (Zielformel-Verdrahtungs-Vertrag 2026-12-08, D-K3-155):
+  q/NW sind Zeugen, nie Entscheider. Die Annahme verlangt zusätzlich einen
+  gültigen Blind-Paar-Hörbefund (--hoerbeleg, Schema aurik.hoerbeleg/1, Kanal =
+  --klasse, n ≥ 6, signifikant, Richtung Kandidat, Pflicht-Gegenprobe D-K3-161):
+  gate_bestanden = gate_qualitaet_bestanden ∧ perzeptiv_bestanden ∧ Schutz-Arm.
 CPU-only, Seed 42 (§G5 (copilot-instructions.md)), fail-closed, Report-only:
 kein Flag-Flip, kein Produktionskonsument — die Aktivierung bleibt §4 vorbehalten.
 """
@@ -102,19 +107,70 @@ def _lade_produktions_semantik(
     return modul_name, modul_fn, "verifiziert"
 
 
+def _pruefe_hoerbeleg(beleg: Path | None, kanal: str, min_n: int = 6) -> tuple[bool, str]:
+    """Perzeptive Schranke der Annahme (Schema ``aurik.hoerbeleg/1``, D-K3-155).
+
+    Eigenständige, text-identische Kopie der Prüflogik aus
+    ``scripts/perzeptive_schranke.py::pruefe_hoerbeleg`` (EINE Quelle,
+    §G9 (copilot-instructions.md); der Normativ-Pin
+    ``tests/normative/test_perzeptive_schranke_norm.py`` sichert die Parität):
+    Kanal-Match, n ≥ 6, signifikant, Richtung Kandidat und Pflicht-Gegenprobe
+    (Materialunabhängigkeit, D-K3-161). Fail-closed (§V6 (copilot-instructions.md)).
+    """
+    if beleg is None:
+        return False, "fehlt — Annahme erfordert Blind-Paar-Hörbefund (§4)"
+    if not beleg.is_file():
+        return False, f"nicht lesbar: {beleg}"
+    try:
+        daten = json.loads(beleg.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        return False, f"Beleg ungueltig: {exc}"
+    if not isinstance(daten, dict):
+        return False, "Beleg kein Objekt (aurik.hoerbeleg/1)"
+    if daten.get("kanal") != kanal:
+        return False, f"Kanal {daten.get('kanal')!r} != {kanal!r}"
+    n = daten.get("n")
+    if not isinstance(n, int) or n < min_n:
+        return False, f"nicht entscheidungsreif (n={n!r}, < {min_n})"
+    if daten.get("signifikant") is not True:
+        return False, "nicht signifikant"
+    if daten.get("richtung") != "kandidat":
+        return False, f"Richtung {daten.get('richtung')!r} != 'kandidat'"
+    gegenprobe = daten.get("gegenprobe")
+    if not isinstance(gegenprobe, dict):
+        return (
+            False,
+            "Gegenprobe fehlt — Materialunabhängigkeit ist Annahme-Kriterium (Zielformel-Vertrag 2026-12-08, D-K3-161)",
+        )
+    gp_n = gegenprobe.get("n")
+    if not isinstance(gp_n, int) or gp_n < min_n:
+        return False, f"Gegenprobe nicht entscheidungsreif (n={gp_n!r}, < {min_n})"
+    if gegenprobe.get("signifikant") is not True:
+        return False, "Gegenprobe nicht signifikant"
+    if gegenprobe.get("richtung") != "kandidat":
+        return False, f"Gegenprobe Richtung {gegenprobe.get('richtung')!r} != 'kandidat'"
+    return True, f"bestanden: n={n}, kandidat/bestand={daten.get('kandidat')}/{daten.get('bestand')} (inkl. Gegenprobe)"
+
+
 def _belege_produktions_semantik(
     ergebnis: dict[str, Any],
     modul_name: str | None,
     modul_fn: Any,
     status: str,
+    perzeptiv_bestanden: bool = False,
+    perzeptiv_status: str = "fehlt — Annahme erfordert Blind-Paar-Hörbefund (§4)",
 ) -> dict[str, Any]:
+    """Zielformel-Verdrahtung (D-K3-155): q/NW bleiben Zeugen; die Annahme ist
+    gate_qualitaet ∧ perzeptiv ∧ Schutz-Arm (Produktions-Semantik)."""
     qualitaets_gate_bestanden = bool(ergebnis["gate_bestanden"])
     ergebnis["gate_qualitaet_bestanden"] = qualitaets_gate_bestanden
+    ergebnis["perzeptiv_bestanden"] = bool(perzeptiv_bestanden)
+    ergebnis["perzeptiv_status"] = perzeptiv_status
     ergebnis["produktions_semantik_verifiziert"] = modul_fn is not None
     ergebnis["schutz_arm_modul"] = modul_name
     ergebnis["schutz_arm_semantik"] = "produktions_dsp" if modul_fn is not None else "roher_kopf_diagnostisch"
     ergebnis["schutz_arm_status"] = status
-    ergebnis["gate_bestanden"] = qualitaets_gate_bestanden and modul_fn is not None
+    ergebnis["gate_bestanden"] = qualitaets_gate_bestanden and bool(perzeptiv_bestanden) and modul_fn is not None
     return ergebnis
 
 
@@ -324,6 +380,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="DRT-8/10-Zwei-Metrik-Messung (musik_mos-Teacher, Report-only) — Default AUS",
     )
+    ap.add_argument(
+        "--hoerbeleg",
+        default=None,
+        help="aurik.hoerbeleg/1-Beleg (Blind-Paar-Hörbefund inkl. Gegenprobe) — Pflicht für die Annahme (D-K3-155)",
+    )
     args = ap.parse_args(argv)
     checkpoint = (
         Path(args.checkpoint)
@@ -351,7 +412,12 @@ def main(argv: list[str] | None = None) -> int:
             f"({semantik_status}); Rohkopf-Messung ist diagnostisch und kann das Gate nicht bestehen."
         )
     ergebnis = messe(kopf, witness, hold, modul_fn, mos_messen=args.mos)
-    ergebnis = _belege_produktions_semantik(ergebnis, modul_name, modul_fn, semantik_status)
+    perzeptiv_ok, perzeptiv_status = _pruefe_hoerbeleg(Path(args.hoerbeleg) if args.hoerbeleg else None, args.klasse)
+    if not perzeptiv_ok:
+        print(f"WARNUNG: perzeptive Schranke nicht bestanden ({perzeptiv_status}) — Gate kann nicht bestehen.")
+    ergebnis = _belege_produktions_semantik(
+        ergebnis, modul_name, modul_fn, semantik_status, perzeptiv_ok, perzeptiv_status
+    )
     beleg = {
         "schema": SCHEMA,
         "datum": date.today().isoformat(),

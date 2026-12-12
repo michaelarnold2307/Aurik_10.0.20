@@ -121,3 +121,15 @@ def test_uv3_verdrahtung_drei_produktionspfade() -> None:
     # Kopier-Lesestellen für den DRT-10-Original-Zeugen (Befund 28.11.) —
     # kein Gate entscheidet über den Zeugen, die Hör-Instanz entscheidet.
     assert quelle.count('"sii_zeuge"') == 7
+
+
+def test_sii_delta_lokaler_ausfall_am_titelende() -> None:
+    """Ein Ausfall in den letzten 5 s eines 65-s-Titels darf nicht über 65 s verdünnt werden."""
+    sr = 16000
+    sig = _band_limited(sr, 65.0, 100.0, 7000.0)
+    broken = sig.copy()
+    broken[-sr * 5 :] = 0.0
+    d = sii_delta(sig, broken, sr)
+    assert d["verschlechterung"] is True
+    assert d["delta"] < -SII_JND_VORBELEGUNG
+    assert d["schlechtester_abschnitt_s"] >= 50.0

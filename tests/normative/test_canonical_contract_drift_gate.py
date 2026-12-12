@@ -317,12 +317,18 @@ def test_release_mode_surface_remains_two_button_only() -> None:
     assert "--policy" not in cli_src
 
 
+def _bridge_family_src() -> str:
+    """Quelltext der Bridge-Modulfamilie (N11: Definition im Submodul, Re-Export in bridge.py)."""
+    api = _ROOT / "backend" / "api"
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(api.glob("bridge*.py")))
+
+
 @pytest.mark.normative
 @pytest.mark.timeout(20)
 def test_cli_mode_aliases_use_bridge_normalizer() -> None:
     """Mode-Alias-Normalisierung darf nicht parallel in der CLI driften."""
     cli_src = _CLI.read_text(encoding="utf-8")
-    bridge_src = (_ROOT / "backend" / "api" / "bridge.py").read_text(encoding="utf-8")
+    bridge_src = _bridge_family_src()
 
     assert "def normalize_user_mode(" in bridge_src, (
         "Bridge muss den zentralen normalize_user_mode()-Resolver bereitstellen."
@@ -340,7 +346,7 @@ def test_cli_mode_aliases_use_bridge_normalizer() -> None:
 def test_frontend_mode_aliases_use_bridge_normalizer() -> None:
     """Frontend darf Mode-Aliase nicht lokal driften lassen."""
     ui_src = _FRONTEND.read_text(encoding="utf-8")
-    bridge_src = (_ROOT / "backend" / "api" / "bridge.py").read_text(encoding="utf-8")
+    bridge_src = _bridge_family_src()
 
     assert "def normalize_user_mode(" in bridge_src, (
         "Bridge muss den zentralen normalize_user_mode()-Resolver bereitstellen."

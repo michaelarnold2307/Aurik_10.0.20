@@ -45,7 +45,11 @@ def test_uv3_integrates_lge_in_restore_pipeline() -> None:
 @pytest.mark.timeout(10)
 def test_bridge_exports_lge_function() -> None:
     """Bridge must expose the §2.36 access function for UI and batch usage."""
-    content = Path("backend/api/bridge.py").read_text(encoding="utf-8")
+    # N11: Definition in bridge_audio.py, Re-Export (Import + __all__) in bridge.py.
+    api = Path("backend/api")
+    bridge = (api / "bridge.py").read_text(encoding="utf-8")
+    audio = (api / "bridge_audio.py").read_text(encoding="utf-8")
 
-    assert "def get_lyrics_guided_enhancement_fn" in content
-    assert "from backend.core.lyrics_guided_enhancement import get_lyrics_guided_enhancement" in content
+    assert "def get_lyrics_guided_enhancement_fn" in audio
+    assert "get_lyrics_guided_enhancement_fn" in bridge
+    assert "from backend.core.lyrics_guided_enhancement import get_lyrics_guided_enhancement" in audio

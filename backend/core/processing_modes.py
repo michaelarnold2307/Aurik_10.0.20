@@ -147,15 +147,8 @@ class ProcessingConfig:
     spectral_repair_hole_threshold_db: float = -60.0
     """Threshold for detecting spectral holes in dB below peak."""
 
-    # === CD Noise Profile (§G8 (GEBOTE.md), §V14) ===
-
-    enable_cd_noise_profile: bool = True
-    """Enable CD-characteristic noise profile injection on export.
-
-    Applies to BOTH Restoration and Studio 2026 modes (§V14).
-    Noise is psychoacoustically masked (§G15 (copilot-instructions.md)) — only injected where
-    the human ear would perceive silence/gaps.
-    """
+    # CD-Rauschprofil: kein Schalter — §G4 (copilot-instructions.md) verlangt die Injektion in JEDEM Export
+    # (Exporter, psychoakustisch maskiert; D-K3-169 C6: der frühere Flag hatte keinen Verbraucher).
 
     # === Enhancement ===
 
@@ -298,8 +291,6 @@ PROCESSING_CONFIGS: dict[ProcessingMode, ProcessingConfig] = {
         enable_spectral_repair=False,
         spectral_repair_strength=0.7,
         spectral_repair_hole_threshold_db=-60.0,
-        # CD Noise Profile (§G8 (GEBOTE.md), §V14)
-        enable_cd_noise_profile=True,
         # Enhancement
         enable_enhancement=True,
         enhancement_strength=0.50,
@@ -340,8 +331,6 @@ PROCESSING_CONFIGS: dict[ProcessingMode, ProcessingConfig] = {
         enable_spectral_repair=True,
         spectral_repair_strength=0.8,  # Strong repair for professional quality
         spectral_repair_hole_threshold_db=-60.0,
-        # CD Noise Profile (§G8 (GEBOTE.md), §V14)
-        enable_cd_noise_profile=True,
         # Strong enhancement
         enable_enhancement=True,
         enhancement_strength=0.70,

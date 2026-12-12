@@ -4,7 +4,7 @@ SOTA CD-Rauschprofil-Generator (§G8 (GEBOTE.md), §G15–§G19, §G30–§G45)
 Wissenschaftliche Basis:
   Simultaneous masking (Zwicker & Fastl, 1999)
   Zeitlich lokal begrenzte Cosinus-Blenden
-  CD converter noise model (POW-r Type 3 + clock artifacts + 1/f flicker)
+  Synthetisches Wandlerrauschen mit Höhenanhebung und Tieftonfärbung, kein Quantisierungsdither.
 
 Pipeline: NACH allen Phasen, VOR Dithering (§G40).
 
@@ -20,6 +20,7 @@ from typing import cast
 import numpy as np
 
 from backend.core.audio_layout import normalize_channels_first
+from backend.core.dsp.zwicker_loudness import DB_SPL_FULL_SCALE
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ _CD_NOISE_FLOOR_DBFS_24BIT: float = -114.0  # 24-bit converter ENOB ≈ 19 bits 
 _CD_NOISE_MAX_DBFS: float = -85.0
 
 # Masking: scientifically grounded thresholds
-_MASKING_ASSUMED_DB_SPL: float = 100.0  # 0 dBFS = 100 dB SPL
+_MASKING_ASSUMED_DB_SPL: float = DB_SPL_FULL_SCALE
 _MASKING_THRESHOLD_DBFS: float = -70.0  # §G44 (GEBOTE.md): 50-ms-RMS
 _SILENCE_THRESHOLD_DBFS: float = -140.0  # true digital black only
 
@@ -142,7 +143,7 @@ def _compute_erb_band_gain(audio_mono, sr, noise_db=-96.0):
         - 6.5 * np.exp(-0.6 * (f / 1000.0 - 3.3) ** 2)
         + np.where(f < 1000, 1e-3 * (f / 1000.0) ** 4, 0.0)
     )
-    th_dbfs = np.clip(th_spl - 100.0, -140.0, 0.0)
+    th_dbfs = np.clip(th_spl - _MASKING_ASSUMED_DB_SPL, -140.0, 0.0)
     mask_db = np.maximum(mask_db, th_dbfs)
     gain = (noise_db > mask_db).astype(np.float64)
     gain[mag_db > -40.0] = 0.0
@@ -180,9 +181,9 @@ def _generate_sota_cd_noise(
     """SOTA CD-Wandler-Rauschmodell.
 
     Modelliert:
-    1. POW-r-Type-3 geformtes Dither (Craven/Law/Stuart, AES 1987)
-    2. Clock-Einstreuung: -120 dBFS bei 22.05 kHz
-    3. 1/f-Flicker-Rauschen unter 100 Hz
+    1. Höhenanhebung des generierten Gauß-Rauschens (kein POW-r-Dither)
+    2. Spektrallinie vor RMS-Normierung
+    3. Tieftonanhebung unter 100 Hz
     """
     noise = rng.standard_normal(n_samples, dtype=np.float32)
     n_fft = 1
@@ -192,7 +193,7 @@ def _generate_sota_cd_noise(
     freqs = np.fft.rfftfreq(n_fft, d=1.0 / sr)
     shape = np.ones(len(freqs), dtype=np.float64)
 
-    # 1. POW-r Type 3 Shaping: progressive boost above 10 kHz
+    # 1. Progressive Höhenanhebung über 10 kHz
     knee = 10000.0
     above = freqs > knee
     if np.any(above):
@@ -257,27 +258,33 @@ def _compute_masking_envelope(channels: np.ndarray, sr: int) -> np.ndarray:
     return envelope
 
 
+# Onset-Messung: zwei ~43-ms-Fenster (8 Frames; Referenz: Hop 256 bei 48 kHz).
+# Referenzmessung 2026-12-12 (D-K3-169 C6): stationäres Rauschen 0,11, 500-ms-Cosinus-Blende 0,17,
+# 50-ms-Blende 0,74, harte Stufe 0,88. Die frühere Frame-zu-Frame-Differenz auf einem schmalen
+# 215-Hz–4,3-kHz-Band maß die Chi-Quadrat-Schwankung des Rauschens selbst (stationär 0,30 ≈ Stufe 0,33)
+# und warnte deshalb bei jedem Export grundlos.
+_ONSET_SMOOTH_FRAMES = 8
+_ONSET_WARN_THRESHOLD = 0.35
+
+
 def _compute_onset_strength(audio: np.ndarray, sr: int) -> float:
-    if len(audio) < 2048:
+    hop = max(1, round(sr * 256 / 48000))
+    n_fft = 4 * hop
+    n_frames = 1 + (len(audio) - n_fft) // hop
+    m = _ONSET_SMOOTH_FRAMES
+    if n_frames < 2 * m:
         return 0.0
-    n_fft, hop = 1024, 256
     win = np.hanning(n_fft)
-    n_frames = (len(audio) - n_fft) // hop
-    if n_frames < 3:
-        return 0.0
     energies = np.array(
-        [
-            float(np.sum(np.abs(np.fft.rfft(audio[i * hop : i * hop + n_fft] * win)[10:100]) ** 2))
-            for i in range(n_frames)
-        ],
+        [float(np.sum(np.abs(np.fft.rfft(audio[i * hop : i * hop + n_fft] * win)[1:]) ** 2)) for i in range(n_frames)],
         dtype=np.float64,
     )
-    if np.max(energies) < 1e-15:
+    smooth = np.convolve(energies, np.ones(m) / m, mode="valid")
+    peak = float(np.max(smooth))
+    if peak < 1e-15:
         return 0.0
-    energies /= np.max(energies)
-    onset = np.diff(energies)
-    onset = np.maximum(onset, 0.0)
-    return float(np.max(onset))
+    step = np.abs(smooth[m:] - smooth[:-m])
+    return float(np.max(step) / peak)
 
 
 def inject_cd_noise_profile(
@@ -325,10 +332,11 @@ def inject_cd_noise_profile(
     residual = result - channels
     active_samples = int(np.count_nonzero(np.any(residual != 0.0, axis=0)))
     onset = max(_compute_onset_strength(delta, sr) for delta in residual)
-    if onset > 0.1:
+    if onset > _ONSET_WARN_THRESHOLD:
         logger.warning(
-            "CD-Rauschprofil: Onset des hinzugefügten Profils %.3f > 0.1 trotz 500-ms-Blende (§G41 (GEBOTE.md))",
+            "CD-Rauschprofil: Onset des hinzugefügten Profils %.3f > %.2f trotz 500-ms-Blende (§G41 (GEBOTE.md))",
             onset,
+            _ONSET_WARN_THRESHOLD,
         )
 
     # §G39: Monitoring

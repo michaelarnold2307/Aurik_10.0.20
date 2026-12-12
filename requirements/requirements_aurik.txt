@@ -78,6 +78,7 @@ onnxruntime==1.23.2; python_version < "3.11"
 # Auf Systemen ohne passendes onnxruntime-Paket wird CPUExecutionProvider genutzt.
 
 # --- Audio-Qualitätsmetriken ---
+mosqito==1.2.1             # ISO 532-1, DIN 45692 und Daniel-Weber-Rauigkeit; reproduzierbarer Messkern
 # ⚠ VERBOTEN als Musik-Metrik (§10.2, §4.4):
 #   pesq==0.0.4   → Telefonband 300–3400 Hz, strukturell ungeeignet für Vollband-Musik
 #   pystoi==0.4.1 → Sprachverständlichkeit 150–5000 Hz, sinnlos für Instrumentalmusik

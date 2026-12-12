@@ -214,7 +214,7 @@ def get_export_transparency(
     original_sr: int = 48000,
     export_bit_depth: int = 24,
     export_format: str = "FLAC",
-    dither_method: str = "POW-r 3",
+    dither_method: str = "TPDF + Noise-Shaping (Fehlerrückführung)",
 ) -> dict[str, Any]:
     """§v10.700 A5: Export-Transparenz — berechnet Export-Metadaten für die GUI.
 

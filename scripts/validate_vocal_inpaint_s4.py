@@ -4,8 +4,8 @@
 Abschluss-Beweis für den Langlücken-Repair. Gates je 300-ms-Lücke:
 
 1. **ΔSDR ≥ 0 je Segment**: Der Kaskaden-AUSGANG (erster erfolgreicher Arm in
-   phase_55-Priorität: FlowMatching → Consistency → CQTdiff+ → DAC → GaCELA →
-   DiffWave-Vokal → DSP-Fallback) muss je Lücke mindestens die
+   Gesangs-Priorität bei 300 ms: CQTdiff+ → FlowMatching → Consistency → DAC →
+   DiffWave-Vokal → DSP-Fallback; ohne nachgeschaltete Phasen-Guards) muss je Lücke mindestens die
    Stille-Baseline erreichen (Never-worsen, §0).
 2. **Sänger-Identität unverändert**: Resemblyzer-Witness (§2.35c) — cos ≥ 0,92
    zwischen Original-Fenster und repariertem Fenster (Witness-Standard der
@@ -26,6 +26,7 @@ import argparse
 import json
 import sys
 import time
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -98,31 +99,25 @@ def _cos(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (na * nb))
 
 
-def _kaskade_fill(vocals: np.ndarray, p: int, gap_len: int) -> tuple[np.ndarray | None, str]:
-    """Erster erfolgreicher phase_55-Arm in Produktions-Priorität.
-
-    §SOTA-VOCAL-INPAINT S4 (2026-09-16): Für Gesangslücken (≥ 50 ms) versucht
-    phase_55 jetzt CQTdiff+ VOR FlowMatching (A/B-Evidenz S4/Q11); danach
-    Consistency → DAC → GaCELA → DiffWave-Vokal → DSP-Fallback.
-    """
+def _kaskade_fill(vocals: np.ndarray, p: int, gap_len: int) -> tuple[np.ndarray, str]:
+    """Komponentenvergleich für 300-ms-Gesangslücken, ohne Detektor oder Phasen-Gates."""
     from backend.core.phases.phase_55_diffusion_inpainting import (
-        _adaptive_steps,
         _inpaint_gap_dsp,
         _try_consistency_model_inpainting,
         _try_cqtdiff_plus_plugin,
         _try_dac_token_inpainting,
         _try_diffwave_vocal,
         _try_flow_matching_plugin,
-        _try_gacela_plugin,
     )
+    from scripts.benchmark_vocal_inpaint_baseline import masked_gap
 
     end = p + gap_len
-    arms: list[tuple[str, object]] = [
+    vocals = masked_gap(vocals, p, end)
+    arms: list[tuple[str, Callable[[], np.ndarray | None]]] = [
         ("cqtdiff", lambda: _try_cqtdiff_plus_plugin(vocals, p, end, _TARGET_SR)),
         ("flow_matching", lambda: _try_flow_matching_plugin(vocals, p, end, _TARGET_SR)),
         ("consistency", lambda: _try_consistency_model_inpainting(vocals, p, end, _TARGET_SR)),
         ("dac", lambda: _try_dac_token_inpainting(vocals, p, end, _TARGET_SR)),
-        ("gacela", lambda: _try_gacela_plugin(vocals, p, end, _TARGET_SR)),
         ("diffwave_vocal", lambda: _try_diffwave_vocal(vocals, p, end, _TARGET_SR)),
     ]
     for name, arm in arms:
@@ -136,9 +131,7 @@ def _kaskade_fill(vocals: np.ndarray, p: int, gap_len: int) -> tuple[np.ndarray 
         except Exception as _arm_exc:  # pragma: no cover - nur Protokoll
             print(f"    Arm {name}: nicht verfügbar ({_arm_exc})")
     # DSP-Fallback (produktiver Status quo, nie blockierend)
-    gapped = vocals.copy()
-    gapped[p:end] = 0.0
-    fill = _inpaint_gap_dsp(gapped, p, end, _adaptive_steps(_GAP_S * 1000.0))
+    fill = _inpaint_gap_dsp(vocals, p, end, _TARGET_SR)
     return np.asarray(fill, dtype=np.float32), "dsp_fallback"
 
 
@@ -160,6 +153,7 @@ def main() -> int:
 
     sys.path.insert(0, str(_ROOT))
     from plugins.resemblyzer_plugin import ResemblyzerPlugin
+    from scripts.benchmark_vocal_inpaint_baseline import report_sdr
 
     emb_fn = None
     if not args.skip_witness:
@@ -171,9 +165,12 @@ def main() -> int:
             print("Resemblyzer-Witness: NICHT verfügbar — Setup-Fehler")
             return 2
 
-    tracks = sorted(p for p in _MUSDB.glob("*") if p.is_dir())
+    tracks = sorted(p for p in _MUSDB.glob("*") if (p / "vocals.wav").is_file())
+    if not 1 <= args.tracks <= len(tracks) or args.seconds < 1:
+        print("S4: angeforderte Titelzahl oder Dauer nicht verfügbar.", file=sys.stderr)
+        return 2
     rng = np.random.default_rng(args.seed)
-    chosen = [tracks[i] for i in rng.choice(len(tracks), size=min(args.tracks, len(tracks)), replace=False)]
+    chosen = [tracks[i] for i in rng.choice(len(tracks), size=args.tracks, replace=False)]
     chosen.sort()
 
     gap_len = int(_GAP_S * _TARGET_SR)
@@ -188,14 +185,17 @@ def main() -> int:
     deltas: list[float] = []
     cosines: list[float] = []
     arms_used: dict[str, int] = {}
-    det_ok: bool | None = None
+    det_ok = True
 
     for track in chosen:
         print(f"Track: {track.name}")
         vocals = _load_vocals(track, args.seconds, args.seed)
         positions = _pick_gap_positions(vocals, _N_GAPS, gap_len, args.seed)
+        if not positions:
+            print(f"S4: keine aktive Gesangslücke in {track.name}; kein vollständiger Nachweis.", file=sys.stderr)
+            return 2
         row: dict = {"track": track.name, "gaps": []}
-        for gi, p in enumerate(positions):
+        for p in positions:
             orig = vocals[p : p + gap_len]
             fill, arm = _kaskade_fill(vocals, p, gap_len)
             arms_used[arm] = arms_used.get(arm, 0) + 1
@@ -216,18 +216,19 @@ def main() -> int:
                 if cos is not None:
                     cosines.append(cos)
 
-            if gi == 0:
-                fill2, arm2 = _kaskade_fill(vocals, p, gap_len)
-                det_ok = arm2 == arm and bool(np.array_equal(fill, fill2))
-                print(f"    Determinismus (Lücke 1): {'BIT-IDENTISCH' if det_ok else 'ABWEICHUNG'} ({arm}/{arm2})")
+            fill2, arm2 = _kaskade_fill(vocals, p, gap_len)
+            same = arm2 == arm and bool(np.array_equal(fill, fill2))
+            det_ok &= same
+            print(f"    Determinismus: {'BIT-IDENTISCH' if same else 'ABWEICHUNG'} ({arm}/{arm2})")
 
             row["gaps"].append(
                 {
                     "pos_s": round(p / _TARGET_SR, 2),
                     "arm": arm,
-                    "sdr_fill_db": round(fill_sdr, 2),
+                    "bit_identical": same,
+                    "sdr_fill_db": report_sdr(fill_sdr, 2),
                     "sdr_silence_db": round(sil_sdr, 2),
-                    "delta_vs_silence_db": round(delta, 2),
+                    "delta_vs_silence_db": report_sdr(delta, 2),
                     "witness_cos": None if cos is None else round(cos, 4),
                 }
             )
@@ -237,24 +238,27 @@ def main() -> int:
             )
         results["tracks"].append(row)
 
-    delta_ok = bool(all(d >= 0.0 for d in deltas))
-    cos_ok = bool(all(c >= _WITNESS_COS_MIN for c in cosines)) if cosines else (emb_fn is None)
-    verdict_ok = delta_ok and cos_ok and bool(det_ok)
+    if not deltas:
+        print("S4: keine Gesangslücke gemessen; kein Abnahmenachweis.", file=sys.stderr)
+        return 2
+    delta_ok = all(d >= 0.0 for d in deltas)
+    cos_ok = len(cosines) == len(deltas) and all(c >= _WITNESS_COS_MIN for c in cosines)
+    verdict_ok = delta_ok and cos_ok and det_ok
 
     results["summary"] = {
         "n_gaps": len(deltas),
-        "mean_delta_vs_silence_db": float(np.mean(deltas)),
-        "min_delta_vs_silence_db": float(min(deltas)),
+        "mean_delta_vs_silence_db": report_sdr(float(np.mean(deltas))),
+        "min_delta_vs_silence_db": report_sdr(min(deltas)),
         "delta_ge_0_per_segment": delta_ok,
         "witness_cos_min_measured": None if not cosines else float(min(cosines)),
-        "witness_cos_ge_0_92": cos_ok if cosines else "witness_ausgelassen",
+        "witness_cos_ge_0_92": cos_ok if emb_fn is not None else "witness_ausgelassen",
         "determinism_bit_identical": det_ok,
         "arms_used": arms_used,
         "verdict": "S4-BESTANDEN" if verdict_ok else "S4-NICHT-BESTANDEN",
     }
     _REPORT_DIR.mkdir(parents=True, exist_ok=True)
     out = _REPORT_DIR / f"{date.today().isoformat()}_vocal_inpaint_s4.json"
-    out.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    out.write_text(json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     print(f"\nReport: {out}")
     print(json.dumps(results["summary"], indent=2))
     if verdict_ok:
