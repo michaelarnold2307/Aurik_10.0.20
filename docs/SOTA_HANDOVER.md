@@ -966,6 +966,25 @@ Wer eine Lücke schließt: Roadmap-Checkbox mit Beleg abhaken,
 `docs/reports/current/`-Report ablegen, **dieses Dokument §2 aktuell halten**
 (sonst verliert die nächste KI den Faden).
 
+**Letztes Update 2026-12-12 (Commit `96b191f0`, Welle 10.15.0 gepusht):**
+Der 12.12.-Audit-Arbeitsbaum (Mess-/Rekonstruktionspfade 10.15.0: Dither-Kern
+D-K3-171, Energie-Erhalt D-K3-170, Zwicker-/Zeitlautheits-/Rauigkeits-Kerne,
+BMLD C5, CD-Profil-C6, Hörgate C1–C4/C7, Fehlerpfad-Fixes, Beleg-Build-Ratchet,
+R23-NOTFALL, Perzeptive Schranke, MUSHRA-Builder, Janssen-Fill, SOTA-Literatur-
+Audit + Norm-/Evidenzkorrekturen, Register D-K3-168…176) ist verifiziert und
+committet: Unit-Kern-Suiten grün (Dither/Energie/CD-Onset 38, Messkerne 451,
+Hörgate 81, Ratchets 19), Horordnung-Kalibrierung 22/22, mypy-Real-Bug 0,
+compliance 0 Fehler/100 Warnungen (43 R22-Bestand + 57 R23-NOTFALL-Inventar
+= Baseline), spec_drift sauber, Doc-Links-Ratchet grün, Defizit-Gate 206/0.
+Pre-Commit-Lauf komplett grün außer begründetem SKIP: `aurik-wohlklang-system-gate`
+(Sweep-Beleg = vereinbarter letzter Schritt, Zähler noch nicht 0) und `snyk-guard`
+(401: Auth-Token abgelaufen — `snyk auth` durch Nutzer erforderlich, CI-Job deckt ab).
+Kalibrierungs-Guard um `_LUFS_TOLERANCE` (BS.1770-Messtoleranz des MUSHRA-Builders)
+erweitert. Push `f8a4dcfe..96b191f0` → origin/main. **Sweeplauf bleibt der
+vereinbarte allerletzte Schritt** (Nutzer 2026-12-12); die Modus-B-Ablations-
+Kampagne (D-K3-110, ~105 Messungen) und der 10-Titel-Volltitellauf stehen als
+Rechenfenster-Kampagnen davor aus.
+
 **Letztes Update 2026-11-06 (Trainingswelle Modelle):** §2 Zeile 7 ergänzt —
 Echt-Training für WF-V4 (D-K4-7) und TP-V2 (D-K4-8) mit deterministischer
 Trainingsdaten-Synthese (MUSDB18-HQ, Seed 42 (§G5), Manifest sha256)
