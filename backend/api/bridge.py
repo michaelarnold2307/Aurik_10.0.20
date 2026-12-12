@@ -118,6 +118,7 @@ from .bridge_audio import (
     inject_cd_noise_profile,
     limit_quiet_edge_boost,
     normalize_pipeline_health_state,
+    prepare_export_audio,
 )
 from .bridge_cache import (
     _AnalysisLruCache,

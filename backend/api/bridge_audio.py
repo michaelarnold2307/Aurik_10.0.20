@@ -241,6 +241,44 @@ def inject_cd_noise_profile(
         return audio
 
 
+def prepare_export_audio(audio, sample_rate: int, *, bit_depth: int = 24) -> np.ndarray:
+    """Export-Vorbereitung für Fallback-Schreiber (§G4 + §V5 (copilot-instructions.md)).
+
+    Spiegel der AudioExporter-Kette: erst CD-Rauschprofil (§G4 (GEBOTE.md), kein Opt-out),
+    dann noise-geformter TPDF-Dither mit inhaltsabhängigem Seed (§V5 (copilot-instructions.md)/
+    §G5 (GEBOTE.md)), Quantisierung auf das libsndfile-Raster. Für PCM_24/16-Schreiber in
+    GUI-/CLI-Ersatzpfaden, die sonst ungedithert quantisieren würden (D-K3-135).
+    """
+    import hashlib
+
+    audio = np.asarray(np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0), dtype=np.float64)
+    audio = np.clip(audio, -1.0, 1.0)
+    # §G4 (GEBOTE.md): Jeder Export MUSS das CD-charakteristische Rauschprofil enthalten.
+    audio = np.asarray(inject_cd_noise_profile(audio, sample_rate, bit_depth=bit_depth), dtype=np.float64)
+    if bit_depth < 32:
+        _flat = np.asarray(audio, dtype=np.float32).ravel()
+        _seed = int.from_bytes(hashlib.sha256(_flat.tobytes()).digest()[:8], "big")
+        try:
+            from backend.core.dsp.powr_dither import apply_powr_dither  # type: ignore[import]
+
+            audio = apply_powr_dither(audio, sample_rate, bit_depth=bit_depth, seed=_seed)
+        except (
+            Exception
+        ) as _dith_exc:  # §V6 (copilot-instructions.md): Fallback protokollieren, kein stilles Degradieren
+            logger.warning(
+                "§V6 (copilot-instructions.md) noise-geformter Dither nicht verfügbar (%s) — "
+                "TPDF-Ersatzpfad für Fallback-Export",
+                _dith_exc,
+            )
+            _rng = np.random.default_rng(_seed)
+            _noise = _rng.uniform(-0.5, 0.5, audio.shape) + _rng.uniform(-0.5, 0.5, audio.shape)
+            _full = float(2 ** (bit_depth - 1))
+            audio = (
+                np.rint(np.clip(np.asarray(audio, dtype=np.float64) * _full + _noise, -_full, _full - 1.0)) / _full
+            ).astype(np.float64 if bit_depth > 16 else np.float32)
+    return audio
+
+
 # ---------------------------------------------------------------------------
 # Live Preview während Restaurierung (§v10.101)
 # ---------------------------------------------------------------------------

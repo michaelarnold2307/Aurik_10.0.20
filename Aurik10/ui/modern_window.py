@@ -4092,6 +4092,11 @@ class BatchProcessingThread(QThread):
                         _fallback_audio = write_audio  # sicher: Originalzustand
                     try:
                         _fallback_audio = _export_guard(_fallback_audio)
+                        # §G4/§V5 (copilot-instructions.md): auch der Ersatzpfad exportiert
+                        # mit CD-Rauschprofil + noise-geformtem TPDF-Dither (D-K3-135, Audit-Tranche 2)
+                        from backend.api.bridge import prepare_export_audio as _prep_fb_export
+
+                        _fallback_audio = _prep_fb_export(_fallback_audio, write_sr, bit_depth=24)
                         sf.write(_tmp_path, _fallback_audio, write_sr, format="WAV", subtype="PCM_24")
                         os.replace(_tmp_path, item.output_file)
                     finally:
@@ -4147,6 +4152,11 @@ class BatchProcessingThread(QThread):
                         if _out_dir:
                             os.makedirs(_out_dir, exist_ok=True)
                         _tmp = item.output_file + ".degraded.tmp"
+                        # §G4/§V5 (copilot-instructions.md): auch die §0c-degraded-Ausgabe wird
+                        # mit CD-Rauschprofil + noise-geformtem TPDF-Dither geschrieben (D-K3-135)
+                        from backend.api.bridge import prepare_export_audio as _prep_deg_export
+
+                        _src_audio = _prep_deg_export(_src_audio, _src_sr, bit_depth=24)
                         sf.write(_tmp, _src_audio, _src_sr, format="WAV", subtype="PCM_24")
                         os.replace(_tmp, item.output_file)
                         _deg_written = True

@@ -348,6 +348,12 @@ def _export_audio_frontend_parity(
     else:
         tmp_path = str(out_path) + ".wav.tmp"
         try:
+            # §G4/§V5 (copilot-instructions.md): Ersatzpfad mit CD-Rauschprofil + noise-geformtem
+            # TPDF-Dither (D-K3-135, Audit-Tranche 2); CLI/GUI-Funktionsgleichheit über die Bridge
+            if bit_depth < 32:
+                from backend.api.bridge import prepare_export_audio as _prep_export
+
+                write_audio = _prep_export(write_audio, write_sr, bit_depth=bit_depth)
             sf.write(tmp_path, write_audio, write_sr, format="WAV", subtype=_sf_subtype)
             os.replace(tmp_path, out_path)
         finally:
