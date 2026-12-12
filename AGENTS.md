@@ -109,7 +109,7 @@ Details immer in der normativen Kette (§1) nachlesen.
   gescheiterte Fixes bleiben im Defizit-Register offen.
 - **⛔ ML-Domänen-Registry — häufigster KI-Fehlschluss**: Die Behauptung
   „die meisten lokal verfügbaren Modelle sind Sprachmodelle" ist **FALSCH**.
-  Belegt: von **61** Verzeichnissen in `models/` sind **37 musik-trainiert**
+  Belegt: von **62** Verzeichnissen in `models/` sind **38 musik-trainiert**
   (≈ 61 %), nur **11 sprach-trainiert** (≈ 18 %). Aurik ist ein
   **Musik**-Restaurierungssystem — der Signalpfad-Kern (Separation, Pitch,
   Gesang, Inpainting, Deklipper) ist Musik. Kein Domänen-Urteil aus

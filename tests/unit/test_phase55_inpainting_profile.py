@@ -114,6 +114,70 @@ def test_s1_and_s4_never_expose_clean_gap_to_candidate(monkeypatch):
     assert np.all(clean == 0.25)
 
 
+def test_short_gap_probe_hides_gap_from_all_q11_arms(monkeypatch):
+    """Q11-Pfad (8–300 ms): jeder Arm sieht in der Lücke Nullen; Kopieren erzielt 0 dB, nie das Original."""
+    import json
+    from pathlib import Path
+
+    from backend.core.dsp import adaptive_ar_prediction_burg as burg
+    from backend.core.phases import phase_55_diffusion_inpainting as phase55
+    from plugins import flow_audio_sota as flow_mod
+    from scripts import beleg_identity
+    from scripts import benchmark_vocal_inpaint_baseline as s1
+
+    sr = 1000
+    clean = np.random.default_rng(7).standard_normal(sr).astype(np.float32)
+    start = 200
+    seen = {"burg": [], "dsp": [], "flow": []}
+
+    def burg_copy(audio, s, e, order=None, ctx=None):
+        seen["burg"].append(audio[s:e].copy())
+        return audio.copy()  # Kopier-Arm: Kontrollregionen identisch, Lücke bleibt Null
+
+    def dsp_copy(audio, s, e, *args, **kwargs):
+        seen["dsp"].append(audio[s:e].copy())
+        return audio[s:e].copy()  # Kopier-Arm: Lücke bleibt Null
+
+    class FlowCopy:
+        def inpaint(self, audio, s, e, sr_):
+            seen["flow"].append(audio[s:e].copy())
+            return audio.copy()
+
+    monkeypatch.setattr(burg, "ar_fill_gap", burg_copy)
+    monkeypatch.setattr(phase55, "_inpaint_gap_dsp", dsp_copy)
+    monkeypatch.setattr(phase55, "_adaptive_steps", lambda gap_ms: 50)
+    monkeypatch.setattr(flow_mod, "FlowAudioModel", lambda: FlowCopy())
+    monkeypatch.setattr(
+        beleg_identity,
+        "beleg_meta",
+        lambda name, version="": {
+            "schema": name,
+            "version": version,
+            "build": {"commit": "unit-test", "dirty": False},
+        },
+    )
+    monkeypatch.setattr(s1, "_TARGET_SR", sr)
+    monkeypatch.setattr(s1, "_load_vocals", lambda *_: clean)
+    monkeypatch.setattr(s1, "_pick_gap_positions", lambda *_: [start])
+
+    report = s1.short_gap_probe([Path("fake_track")], 1, 42)
+    rows = {row["ms"]: row for row in report["rows"]}
+    assert list(rows) == [8, 20, 50, 80, 150, 300]
+    for arm in ("burg", "dsp", "flow"):
+        assert seen[arm], f"Arm {arm} wurde nie aufgerufen"
+        for view in seen[arm]:
+            assert not np.any(view), f"Arm {arm} sah saubere Samples in der Lücke"
+    # Identitätszeuge: bloßes Kopieren darf nur Stille rekonstruieren (0 dB), nie das Original.
+    for ms_key in (8, 20, 50, 80, 150, 300):
+        row = rows[ms_key]
+        assert row["burg_ar_db"] == 0.0
+        assert row["dsp_50_db"] == 0.0
+        assert row["dsp_adaptive_db"] == 0.0
+        assert row["flow_audio_db"] == 0.0
+        assert row["flow_control_max"] == 0.0
+    json.dumps(report, allow_nan=False)
+
+
 def test_dsp_emergency_budget_reaches_solver(monkeypatch):
     from backend.core.phases import phase_55_diffusion_inpainting as phase55
 

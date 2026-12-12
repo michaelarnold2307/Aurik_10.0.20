@@ -2,8 +2,9 @@
 Defect Scanner for Aurik 10.0.0 - Defect-First Architecture
 =========================================================
 
-Erkennt und bewertet 62 Defekttypen in Audio-Materialien mit material-adaptiven
-Thresholds. Ersetzt das Medium-First Detection System aus v8.0.
+Erkennt und bewertet 65 Defekttypen (62 kanonische + 3 Aliasse: HISS, DISTORTION,
+DROPOUT) in Audio-Materialien mit material-adaptiven Thresholds. Ersetzt das
+Medium-First Detection System aus v8.0.
 
 Performance-Budget: Max 5% der Gesamtzeit (< 30s für 3:45 Audio)
 
@@ -169,7 +170,8 @@ DEFECT_PRESENCE_FLOOR: float = 0.05
 
 
 class DefectType(Enum):
-    """54 Defekttypen für weltklasse Audio-restoration.
+    """65 Defekttypen (62 kanonische + 3 Aliasse: HISS, DISTORTION, DROPOUT) für
+    weltklasse Audio-restoration.
 
     Kern-Defekte (alle analogen/digitalen Quellen):
       CLIPPING        - Amplituden-Übersteuerung (Hard/Soft Clipping)
